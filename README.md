@@ -1,354 +1,162 @@
-# 🌩️ Data Cloud Manager
+# Multi-Agent Architecture Process Flowchart
 
-A comprehensive web application for managing Salesforce Data Cloud. Create data, build relationships, segment audiences, and generate personalized email campaigns - all from a beautiful, easy-to-use interface.
+This repository contains a comprehensive flowchart visualizing the multi-agent architecture for marketing automation, featuring analytical engines, engagement engines, and external MCP tools.
 
-## ✨ Features
+## Architecture Overview
 
-### 🔐 Authentication
-- Secure Salesforce login with username/password
-- Optional security token support
-- Session management
+The flowchart below illustrates the complete process flow from data analysis to customer activation:
 
-### 💾 Data Management
-- **CRUD Operations**: Create, Read, Update, Delete records
-- **Bulk Creation**: Generate multiple records at once
-- **Multi-Object Support**: Individuals, Contacts, Accounts, Campaigns, Opportunities, and more
-- **Real-time Data**: Direct integration with Salesforce API
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 
+    'primaryColor': '#E3F2FD',
+    'primaryTextColor': '#1565C0',
+    'primaryBorderColor': '#1976D2',
+    'lineColor': '#424242',
+    'secondaryColor': '#F3E5F5',
+    'tertiaryColor': '#E8F5E9',
+    'background': '#FFFFFF',
+    'mainBkg': '#FFFFFF',
+    'secondBkg': '#F5F5F5',
+    'textColor': '#212121',
+    'edgeLabelBackground': '#FFFFFF',
+    'clusterBkg': '#FAFAFA',
+    'clusterBorder': '#BDBDBD',
+    'defaultLinkColor': '#424242',
+    'titleColor': '#1565C0',
+    'actorBorder': '#1976D2',
+    'actorBkg': '#E3F2FD',
+    'actorTextColor': '#0D47A1',
+    'actorLineColor': '#1976D2',
+    'signalColor': '#424242',
+    'signalTextColor': '#424242',
+    'labelBoxBkgColor': '#E3F2FD',
+    'labelBoxBorderColor': '#1976D2',
+    'labelTextColor': '#1565C0',
+    'loopTextColor': '#1565C0',
+    'noteBorderColor': '#FFA726',
+    'noteBkgColor': '#FFF9C4',
+    'noteTextColor': '#424242',
+    'activationBorderColor': '#1976D2',
+    'activationBkgColor': '#BBDEFB',
+    'sequenceNumberColor': '#FFFFFF',
+    'sectionBkgColor': '#E8EAF6',
+    'altBkgColor': '#F3E5F5',
+    'altBkgColor2': '#E8F5E9',
+    'cScale0': '#E3F2FD',
+    'cScale1': '#BBDEFB',
+    'cScale2': '#90CAF9'
+}}}%%
+graph TB
+    %% Styling classes for different node types
+    classDef dataStore fill:#E1F5FE,stroke:#0277BD,stroke-width:3px,color:#01579B,font-weight:bold
+    classDef llmAgent fill:#F3E5F5,stroke:#7B1FA2,stroke-width:3px,color:#4A148C,font-weight:bold,font-size:14px
+    classDef dataGraph fill:#E8F5E9,stroke:#388E3C,stroke-width:3px,color:#1B5E20,font-weight:bold
+    classDef router fill:#FFF3E0,stroke:#F57C00,stroke-width:3px,color:#E65100,font-weight:bold
+    classDef externalAPI fill:#FCE4EC,stroke:#C2185B,stroke-width:3px,color:#880E4F,font-weight:bold
+    classDef channel fill:#E0F2F1,stroke:#00796B,stroke-width:3px,color:#004D40,font-weight:bold
 
-### 🔗 Relationship Builder
-- **Discover Relationships**: Automatically detect parent and child relationships
-- **Visualize Connections**: See how objects relate to each other
-- **Create Links**: Connect records across different objects
-- **Relationship Graph**: Visual representation of object relationships
+    subgraph StackA["📊 Stack A: Analytical Engine (Snowflake/GBQ)"]
+        direction TB
+        DW[("🗄️ Deep Analytical<br/>Data Store")]
+        StratAgent["🧠 Marketing Strategy Agent<br/>(LLM)"]
+        DW -->|"Historical Analysis<br/>& Modeling"| StratAgent
+    end
 
-### 🎯 Segmentation Engine
-- **Create Segments**: Filter records based on multiple criteria
-- **Preview Results**: See segment members before saving
-- **Sync to Campaigns**: Automatically create Salesforce Campaigns
-- **Saved Segments**: Store and reuse segment configurations
+    subgraph StackB["⚡ Stack B: Engagement Engine (Salesforce Data Cloud)"]
+        direction TB
+        DCGraph[("🌐 Customer 360 Graph<br/>(IoT, Social, CS Logs, Identity)")]
+        ActAgent["🤖 Activation & Content Agent<br/>(LLM)"]
+        MCPRouter{"🔀 MCP Router<br/>/ Gateway"}
+    end
 
-### 📧 Email Campaign Generator
-- **Personalized Templates**: VIP welcome emails with dynamic content
-- **Engagement-Based**: Customize by engagement level (Exceptional, Outstanding, Excellent)
-- **Unique Promo Codes**: Generate individual discount codes
-- **Batch Sending**: Send to entire segments at once
-- **Preview Emails**: See how emails look before sending
+    subgraph External["🌍 External Ecosystem (MCP Tools)"]
+        direction LR
+        GenAI_Image[("🎨 Generative Image Model API<br/>(DALL-E/Stable Diffusion)")]
+        LiveAPI_Inventory[("📦 Live Inventory API")]
+    end
 
-### 📊 Analytics Dashboard
-- **Real-time Stats**: Track Individuals, Contacts, Campaigns, Opportunities
-- **Segment Analytics**: Monitor segment performance
-- **Email Metrics**: Open rates, click rates, engagement
-- **Visual Reports**: Easy-to-understand charts and graphs
+    subgraph Activation["📤 Activation Channels"]
+        EmailMTPE[("📧 Marketing Cloud MTA")]
+    end
 
-## 🚀 Getting Started
+    %% Main Flow Connections
+    StratAgent -.->|"1️⃣ Zero-Copy Federated Query<br/>(Cohort Analysis)"| DCGraph
+    StratAgent ==>|"2️⃣ A2A Protocol:<br/>Campaign Intent & Constraints"| ActAgent
+    DCGraph ==>|"3️⃣ Deep Profile Resolve<br/>(IoT/Social Signals)"| ActAgent
 
-### Prerequisites
+    %% MCP Tool Usage Flow
+    ActAgent -->|"4️⃣ MCP Tool Call:<br/>Generate Bespoke Image"| MCPRouter
+    MCPRouter -->|"4a. Route Request<br/>with Prompt"| GenAI_Image
+    GenAI_Image -->|"4b. Return Generated<br/>Image URL"| MCPRouter
+    MCPRouter -->|"4c. Hand back<br/>Asset URL"| ActAgent
 
-- Python 3.8 or higher
-- Salesforce Data Cloud org access
-- Salesforce username and password
-- (Optional) Security token if IP not whitelisted
+    ActAgent -->|"5️⃣ MCP Tool Call:<br/>Check Stock"| MCPRouter
+    MCPRouter -->|"5a. API Query"| LiveAPI_Inventory
+    LiveAPI_Inventory -->|"5b. Stock Status"| MCPRouter
 
-### Installation
+    %% Assembly & Activation
+    ActAgent -.->|"6️⃣ Assemble Multimedia Email<br/>(Text + Image)"| ActAgent
+    ActAgent ==>|"7️⃣ Activate Optimal Channel<br/>(Send Email)"| EmailMTPE
 
-1. **Navigate to the app directory:**
-```bash
-cd /Users/bbanerjee/.cursor/DC\ MCP/datacloud_app
+    %% Apply styling classes
+    class DW dataStore
+    class StratAgent,ActAgent llmAgent
+    class DCGraph dataGraph
+    class MCPRouter router
+    class GenAI_Image,LiveAPI_Inventory externalAPI
+    class EmailMTPE channel
+
+    %% Enhanced link styling
+    linkStyle 0 stroke-width:3px,stroke:#0277BD,color:#0277BD
+    linkStyle 1 stroke-width:4px,stroke:#7B1FA2,stroke-dasharray: 8 4,color:#7B1FA2
+    linkStyle 2 stroke-width:4px,stroke:#388E3C,stroke-dasharray: 8 4,color:#388E3C
+    linkStyle 3 stroke-width:3px,stroke:#F57C00,color:#F57C00
+    linkStyle 4 stroke-width:2px,stroke:#C2185B,color:#C2185B
+    linkStyle 5 stroke-width:2px,stroke:#C2185B,color:#C2185B
+    linkStyle 6 stroke-width:3px,stroke:#F57C00,color:#F57C00
+    linkStyle 7 stroke-width:3px,stroke:#F57C00,color:#F57C00
+    linkStyle 8 stroke-width:2px,stroke:#C2185B,color:#C2185B
+    linkStyle 9 stroke-width:2px,stroke:#C2185B,color:#C2185B
+    linkStyle 10 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    linkStyle 11 stroke-width:4px,stroke:#00796B,color:#00796B
 ```
 
-2. **Install dependencies:**
-```bash
-pip3 install -r requirements.txt
-```
+## Component Legend
 
-3. **Run the application:**
-```bash
-python3 app.py
-```
+### Color-Coded Components
 
-4. **Open your browser:**
-Navigate to `http://localhost:5000`
+- **🔵 Blue (Data Stores)**: Deep Analytical Data Store - Historical data repositories
+- **🟣 Purple (LLM Agents)**: AI-powered agents for strategy and activation
+- **🟢 Green (Data Graphs)**: Customer 360 Graph with real-time signals
+- **🟠 Orange (Routers)**: MCP Router/Gateway for tool orchestration
+- **🔴 Pink (External APIs)**: Third-party services and APIs
+- **🟢 Teal (Channels)**: Activation and delivery channels
 
-## 📖 User Guide
+### Flow Types
 
-### Step 1: Login
+- **Solid Thick Lines (==>)**: Primary data flow and protocol communications
+- **Dashed Lines (-.->)**: Federated queries and internal processing
+- **Solid Thin Lines (-->)**: API calls and tool interactions
 
-1. Open `http://localhost:5000`
-2. Enter your Salesforce credentials:
-   - **Username**: your.email@salesforce.com
-   - **Password**: Your Salesforce password
-   - **Security Token**: Leave blank if your IP is whitelisted
-3. Click "Connect to Salesforce"
+## Process Flow Steps
 
-### Step 2: Create Data
+1. **Zero-Copy Federated Query**: Strategy agent queries Customer 360 Graph for cohort analysis
+2. **A2A Protocol**: Agent-to-Agent communication for campaign intent
+3. **Deep Profile Resolve**: Real-time signal processing from IoT, Social, and CS logs
+4. **MCP Tool: Image Generation**: Dynamic content creation via generative AI
+5. **MCP Tool: Inventory Check**: Real-time stock verification
+6. **Content Assembly**: Multi-media email composition
+7. **Channel Activation**: Optimal delivery through Marketing Cloud MTA
 
-1. Go to **Data Management** from the sidebar
-2. Select an object (Individual, Contact, etc.)
-3. Click "Create Records"
-4. Enter the number of records to create
-5. Records will be automatically generated with test data
+## Files
 
-**Example**: Create 100 Individuals
-- Object: Individual
-- Count: 100
-- Template: Auto-generated (Test Person1, Test Person2, etc.)
+- `process-flowchart.mmd` - Raw Mermaid source code
+- `process-flowchart.html` - Standalone HTML renderer
+- `README.md` - This file (displays flowchart on GitHub)
 
-### Step 3: Build Relationships
+## Viewing the Flowchart
 
-1. Go to **Relationship Builder**
-2. Select an object to explore
-3. View parent relationships (lookups)
-4. View child relationships
-5. Create connections between records
-
-**Common Relationships**:
-- Individual → Contact (via IndividualId)
-- Contact → Campaign (via CampaignMember)
-- Individual → ContactPointEmail (via ParentId)
-
-### Step 4: Create Segments
-
-1. Go to **Segments**
-2. Click "Create Segment"
-3. Fill in segment details:
-   - **Name**: "VIP - Highly Engaged"
-   - **Description**: "Top 10% engaged users"
-   - **Base Object**: Individual
-4. Add filters:
-   - Field: Engagement Score
-   - Operator: Greater Than
-   - Value: 4
-5. Click "Preview" to see results
-6. Click "Create Segment" to save
-
-### Step 5: Generate Personalized Emails
-
-1. Go to **Email Campaigns**
-2. Select a segment
-3. Choose email template (VIP Welcome)
-4. Click "Preview" to see sample emails
-5. Click "Generate Emails" to create personalized emails
-6. Review generated emails
-7. Click "Send" to send to all segment members
-
-### Step 6: Monitor Analytics
-
-1. Go to **Analytics**
-2. View segment statistics
-3. Monitor email performance
-4. Track engagement metrics
-
-## 🎨 Email Personalization
-
-The VIP Welcome email template includes:
-
-- **Dynamic Greetings**: Based on recipient rank
-- **Engagement Levels**: 
-  - 🌟🌟🌟 EXCEPTIONAL (Score 7+)
-  - 🌟🌟 OUTSTANDING (Score 5-6)
-  - 🌟 EXCELLENT (Score 4)
-- **Personal Stats**: Email opens, clicks, score, rank
-- **Unique Promo Codes**: VIP01WELCOME, VIP02WELCOME, etc.
-- **Custom Benefits**: VIP-only discounts, priority support
-- **Beautiful Design**: Purple gradient header, gold VIP badge
-
-## 🔧 Configuration
-
-### Modifying Email Templates
-
-Edit templates in: `templates/email_templates/vip_welcome.json`
-
-```json
-{
-  "id": "vip_welcome",
-  "name": "VIP Welcome Email",
-  "subject_template": "🌟 {greeting}, {first_name}!",
-  "html_template": "<!-- Your HTML here -->",
-  "variables": ["greeting", "first_name", "full_name", ...]
-}
-```
-
-### Adding Custom Objects
-
-Objects are automatically loaded from your Salesforce org. To prioritize certain objects, edit `modules/data_manager.py`:
-
-```python
-common_objects = [
-    'Individual', 'Contact', 'Account', 
-    'YourCustomObject__c'  # Add your custom object
-]
-```
-
-## 📁 Project Structure
-
-```
-datacloud_app/
-├── app.py                      # Main Flask application
-├── requirements.txt            # Python dependencies
-├── modules/
-│   ├── salesforce_connector.py # Salesforce authentication
-│   ├── data_manager.py         # Data CRUD operations
-│   ├── relationship_builder.py # Relationship discovery
-│   ├── segmentation_engine.py  # Segment creation/management
-│   └── email_generator.py      # Email generation/sending
-├── templates/
-│   ├── login.html             # Login page
-│   ├── dashboard.html         # Main dashboard
-│   ├── data_management.html   # Data CRUD interface
-│   ├── relationships.html     # Relationship builder
-│   ├── segments.html          # Segmentation interface
-│   ├── emails.html            # Email campaign interface
-│   ├── analytics.html         # Analytics dashboard
-│   └── sidebar.html           # Navigation sidebar
-├── static/
-│   ├── css/
-│   │   └── style.css          # Application styles
-│   └── js/
-│       └── data_management.js # Data management JS
-└── data/
-    └── segments.json          # Saved segments (auto-generated)
-```
-
-## 🎯 Common Use Cases
-
-### Use Case 1: VIP Email Campaign
-
-**Goal**: Send personalized welcome emails to top 11 engaged users
-
-1. Create 100 Individuals (Data Management)
-2. Create ContactPointEmails for each (Relationships)
-3. Simulate engagement data (or use real data)
-4. Create segment: "Engagement Score > 4" (Segments)
-5. Generate VIP emails (Email Campaigns)
-6. Preview and send
-
-**Result**: 11 personalized emails with unique promo codes and engagement stats
-
-### Use Case 2: Lead Nurturing Campaign
-
-**Goal**: Follow up with high-value leads
-
-1. Query Leads with Annual Revenue > $100K
-2. Create segment: "High Value Leads"
-3. Generate follow-up emails
-4. Track opens and clicks (Analytics)
-
-### Use Case 3: Event Invitation
-
-**Goal**: Invite engaged customers to webinar
-
-1. Create segment: "Opened 3+ emails in last month"
-2. Link to Campaign: "Q1 Webinar"
-3. Generate event invitation emails
-4. Track RSVPs
-
-## 🔐 Security Notes
-
-- **Never commit credentials** to version control
-- Use environment variables for production
-- Enable Two-Factor Authentication on Salesforce
-- Whitelist your IP for easier access
-- Rotate security tokens regularly
-
-## 🐛 Troubleshooting
-
-### "Connection Failed" on Login
-
-**Solutions**:
-1. Check username and password
-2. Add security token if IP not whitelisted
-3. Verify Salesforce org is accessible
-4. Check network connectivity
-
-### "No Records Found"
-
-**Solutions**:
-1. Create records using Data Management
-2. Check object permissions
-3. Verify SOQL query syntax
-4. Check field-level security
-
-### "Email Send Failed"
-
-**Solutions**:
-1. Verify email addresses are valid
-2. Check Salesforce email sending limits
-3. Ensure emailSimple API is available
-4. Review Salesforce email deliverability settings
-
-## 📚 API Documentation
-
-### Authentication
-
-**POST** `/login`
-```json
-{
-  "username": "user@example.com",
-  "password": "password",
-  "security_token": "optional"
-}
-```
-
-### Data Operations
-
-**GET** `/api/data/objects` - List available objects
-
-**GET** `/api/data/{object}/records` - Get records
-
-**POST** `/api/data/{object}/create` - Create record
-
-**POST** `/api/data/{object}/bulk-create` - Bulk create records
-
-**PUT** `/api/data/{object}/{id}` - Update record
-
-**DELETE** `/api/data/{object}/{id}` - Delete record
-
-### Segments
-
-**GET** `/api/segments/list` - List all segments
-
-**POST** `/api/segments/create` - Create segment
-
-**GET** `/api/segments/{id}/members` - Get segment members
-
-**POST** `/api/segments/{id}/sync` - Sync to Salesforce Campaign
-
-### Emails
-
-**POST** `/api/emails/generate` - Generate personalized emails
-
-**POST** `/api/emails/send` - Send emails
-
-**POST** `/api/emails/preview` - Preview email
-
-## 🚀 Next Steps
-
-1. **Extend Email Templates**: Create templates for different use cases
-2. **Add More Filters**: Enhance segmentation with advanced criteria
-3. **Email A/B Testing**: Test different subject lines and content
-4. **Scheduled Sends**: Schedule emails for optimal times
-5. **Advanced Analytics**: Add conversion tracking and ROI metrics
-6. **Mobile App**: Build iOS/Android companion apps
-7. **Integration**: Connect with Marketing Cloud, Slack, etc.
-
-## 📞 Support
-
-For questions or issues:
-- Email: bbanerjee@salesforce.com
-- Salesforce Org: https://sftutor.lightning.force.com
-
-## 📄 License
-
-This application is for internal use within Salesforce Data Cloud environments.
-
----
-
-**Built with ❤️ for Salesforce Data Cloud**
-
-**Version**: 1.0.0  
-**Last Updated**: October 30, 2025
-
-
-
-
+- **On GitHub**: The flowchart automatically renders in this README
+- **Locally**: Open `process-flowchart.html` in any web browser
+- **In VS Code**: Install the Mermaid extension and open `process-flowchart.mmd`
 
