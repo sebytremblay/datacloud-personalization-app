@@ -7,29 +7,6 @@ This repository contains a comprehensive flowchart visualizing the multi-agent a
 The flowchart below illustrates the complete process flow from data analysis to customer activation:
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 
-    'primaryColor': '#E3F2FD',
-    'primaryTextColor': '#1565C0',
-    'primaryBorderColor': '#1976D2',
-    'lineColor': '#424242',
-    'secondaryColor': '#F3E5F5',
-    'tertiaryColor': '#E8F5E9',
-    'background': '#FFFFFF',
-    'mainBkg': '#FFFFFF',
-    'secondBkg': '#F5F5F5',
-    'textColor': '#212121',
-    'edgeLabelBackground': '#FFFFFF',
-    'clusterBkg': '#FAFAFA',
-    'clusterBorder': '#424242',
-    'defaultLinkColor': '#424242',
-    'titleColor': '#1565C0'
-}, 'flowchart': {
-    'nodeSpacing': 80,
-    'rankSpacing': 100,
-    'curve': 'basis',
-    'padding': 10,
-    'useMaxWidth': false
-}}}
 graph TB
     %% ============================================
     %% STYLING CLASSES
