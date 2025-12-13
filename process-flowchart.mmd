@@ -11,41 +11,87 @@
     'textColor': '#212121',
     'edgeLabelBackground': '#FFFFFF',
     'clusterBkg': '#FAFAFA',
-    'clusterBorder': '#BDBDBD',
+    'clusterBorder': '#424242',
     'defaultLinkColor': '#424242',
-    'titleColor': '#1565C0',
-    'actorBorder': '#1976D2',
-    'actorBkg': '#E3F2FD',
-    'actorTextColor': '#0D47A1',
-    'actorLineColor': '#1976D2',
-    'signalColor': '#424242',
-    'signalTextColor': '#424242',
-    'labelBoxBkgColor': '#E3F2FD',
-    'labelBoxBorderColor': '#1976D2',
-    'labelTextColor': '#1565C0',
-    'loopTextColor': '#1565C0',
-    'noteBorderColor': '#FFA726',
-    'noteBkgColor': '#FFF9C4',
-    'noteTextColor': '#424242',
-    'activationBorderColor': '#1976D2',
-    'activationBkgColor': '#BBDEFB',
-    'sequenceNumberColor': '#FFFFFF',
-    'sectionBkgColor': '#E8EAF6',
-    'altBkgColor': '#F3E5F5',
-    'altBkgColor2': '#E8F5E9',
-    'cScale0': '#E3F2FD',
-    'cScale1': '#BBDEFB',
-    'cScale2': '#90CAF9'
-}}}%%
+    'titleColor': '#1565C0'
+}, 'flowchart': {
+    'nodeSpacing': 80,
+    'rankSpacing': 100,
+    'curve': 'basis',
+    'padding': 10,
+    'useMaxWidth': false
+}}}
 graph TB
-    %% Styling classes for different node types
+    %% ============================================
+    %% STYLING CLASSES
+    %% ============================================
     classDef dataStore fill:#E1F5FE,stroke:#0277BD,stroke-width:3px,color:#01579B,font-weight:bold
     classDef llmAgent fill:#F3E5F5,stroke:#7B1FA2,stroke-width:3px,color:#4A148C,font-weight:bold,font-size:14px
     classDef dataGraph fill:#E8F5E9,stroke:#388E3C,stroke-width:3px,color:#1B5E20,font-weight:bold
     classDef router fill:#FFF3E0,stroke:#F57C00,stroke-width:3px,color:#E65100,font-weight:bold
     classDef externalAPI fill:#FCE4EC,stroke:#C2185B,stroke-width:3px,color:#880E4F,font-weight:bold
-    classDef channel fill:#E0F2F1,stroke:#00796B,stroke-width:3px,color:#004D40,font-weight:bold
+    classDef adPlatform fill:#E3F2FD,stroke:#1976D2,stroke-width:3px,color:#0D47A1,font-weight:bold
+    classDef biAPI fill:#B2EBF2,stroke:#00BCD4,stroke-width:3px,color:#006064,font-weight:bold
+    classDef channel fill:#E0E0E0,stroke:#757575,stroke-width:3px,color:#424242,font-weight:bold
 
+    %% ============================================
+    %% EXTERNAL ECOSYSTEM (MCP TOOLS) - LEFT SIDE
+    %% ============================================
+    subgraph External["🌍 External Ecosystem (MCP Tools)"]
+        direction TB
+        
+        subgraph ContentTools["🎨 Content & Asset Generation"]
+            direction TB
+            GenAI_Image{{"🎨 Generative Image Model API<br/>(DALL-E/Stable Diffusion)"}}
+        end
+        
+        subgraph AdPlatforms["📈 Advertising Platforms"]
+            direction TB
+            GoogleAds{{"🔵 Google Ads MCP"}}
+            MetaAds{{"📘 Meta Ads MCP"}}
+            LinkedInAds{{"💼 LinkedIn Ads MCP"}}
+        end
+        
+        subgraph BusinessData["📊 Business Intelligence"]
+            direction TB
+            LiveAPI_Inventory{{"📦 Live Inventory API"}}
+            WeatherAPI{{"🌤️ Weather Data API"}}
+        end
+    end
+
+    %% ============================================
+    %% STACK B: ENGAGEMENT ENGINE (CENTER)
+    %% ============================================
+    subgraph StackB["⚡ Stack B: Engagement Engine (Salesforce Data Cloud)"]
+        direction TB
+        Profile360Graph[("🌐 Profile 360<br/>Temporal Graph")]
+        MCPRouter{"🔀 MCP Router<br/>/ Gateway"}
+        ActAgent["🤖 Activation & Content Agent<br/>(LLM)"]
+    end
+
+    %% ============================================
+    %% ACTIVATION CHANNELS (BOTTOM)
+    %% ============================================
+    subgraph Activation["📤 Activation Channels"]
+        direction TB
+        MarketingCloud[📧 Marketing Cloud]
+        PaidMedia[💰 Paid Media]
+        SocialMedia[📱 Social Media]
+    end
+
+    %% ============================================
+    %% DATA SOURCES (FAR RIGHT)
+    %% ============================================
+    subgraph DataSources["📥 Signals from Edge"]
+        direction TB
+        IoT["📡 IoT Devices"]
+        CSLogs["📋 CS Logs"]
+        SocialInteractions["💬 Social Media<br/>Interactions"]
+    end
+
+    %% ============================================
+    %% STACK A: ANALYTICAL ENGINE (FAR RIGHT)
+    %% ============================================
     subgraph StackA["📊 Stack A: Analytical Engine (Snowflake/GBQ)"]
         direction TB
         DW[("🗄️ Deep Analytical<br/>Data Store")]
@@ -53,61 +99,177 @@ graph TB
         DW -->|"Historical Analysis<br/>& Modeling"| StratAgent
     end
 
-    subgraph StackB["⚡ Stack B: Engagement Engine (Salesforce Data Cloud)"]
-        direction TB
-        DCGraph[("🌐 Customer 360 Graph<br/>(IoT, Social, CS Logs, Identity)")]
-        ActAgent["🤖 Activation & Content Agent<br/>(LLM)"]
-        MCPRouter{"🔀 MCP Router<br/>/ Gateway"}
-    end
+    %% ============================================
+    %% MAIN FLOW CONNECTIONS
+    %% ============================================
+    
+    %% Stack A internal
+    %% (DW --> StratAgent) - defined above
+    
+    %% Zero Copy In from Deep Analytical Data Store
+    DW -.->|"Zero Copy In (BYOL)"| Profile360Graph
+    
+    %% Data sources feed into Profile 360
+    IoT -->|"Sensor Data"| Profile360Graph
+    CSLogs -->|"Support History"| Profile360Graph
+    SocialInteractions -->|"Engagement Data"| Profile360Graph
+    
+    %% Step 1: Strategy to Profile 360
+    StratAgent -.->|"Zero-Copy Federated Query"| Profile360Graph
+    
+    %% Step 1a: Strategy requests campaign performance
+    StratAgent -->|"Request Campaign<br/>Performance"| MCPRouter
+    
+    %% Step 1b: MCP Router queries ad platforms
+    MCPRouter -->|"Query"| GoogleAds
+    MCPRouter -->|"Query"| MetaAds
+    MCPRouter -->|"Query"| LinkedInAds
+    
+    %% Step 1c: Ad platforms respond
+    GoogleAds -.->|"Metrics"| MCPRouter
+    MetaAds -.->|"Analytics"| MCPRouter
+    LinkedInAds -.->|"Insights"| MCPRouter
+    
+    %% Step 1d: MCP Router returns to Strategy
+    MCPRouter -->|"Aggregated<br/>Insights"| StratAgent
+    
+    %% Step 2: Strategy to Activation Agent
+    StratAgent ==>|"A2A Protocol:<br/>Campaign Intent"| ActAgent
+    
+    %% Step 3: Profile 360 to Activation Agent
+    Profile360Graph ==>|"Deep Profile Resolve"| ActAgent
 
-    subgraph External["🌍 External Ecosystem (MCP Tools)"]
-        direction LR
-        GenAI_Image[("🎨 Generative Image Model API<br/>(DALL-E/Stable Diffusion)")]
-        LiveAPI_Inventory[("📦 Live Inventory API")]
-    end
+    %% Step 4: Image Generation Flow
+    ActAgent -->|"Generate Image"| MCPRouter
+    MCPRouter -->|"Request"| GenAI_Image
+    GenAI_Image -.->|"Image URL"| MCPRouter
+    MCPRouter -.->|"Asset"| ActAgent
 
-    subgraph Activation["📤 Activation Channels"]
-        EmailMTPE[("📧 Marketing Cloud MTA")]
-    end
+    %% Step 5: Inventory Check Flow
+    ActAgent -->|"Check Stock"| MCPRouter
+    MCPRouter -->|"Query"| LiveAPI_Inventory
+    LiveAPI_Inventory -.->|"Status"| MCPRouter
+    MCPRouter -.->|"Data"| ActAgent
 
-    %% Main Flow Connections
-    StratAgent -.->|"1️⃣ Zero-Copy Federated Query<br/>(Cohort Analysis)"| DCGraph
-    StratAgent ==>|"2️⃣ A2A Protocol:<br/>Campaign Intent & Constraints"| ActAgent
-    DCGraph ==>|"3️⃣ Deep Profile Resolve<br/>(IoT/Social Signals)"| ActAgent
+    %% Step 5d: Weather Context Flow
+    ActAgent -->|"Get Weather"| MCPRouter
+    MCPRouter -->|"Query"| WeatherAPI
+    WeatherAPI -.->|"Conditions"| MCPRouter
+    MCPRouter -.->|"Context"| ActAgent
 
-    %% MCP Tool Usage Flow
-    ActAgent -->|"4️⃣ MCP Tool Call:<br/>Generate Bespoke Image"| MCPRouter
-    MCPRouter -->|"4a. Route Request<br/>with Prompt"| GenAI_Image
-    GenAI_Image -->|"4b. Return Generated<br/>Image URL"| MCPRouter
-    MCPRouter -->|"4c. Hand back<br/>Asset URL"| ActAgent
+    %% Step 6: Content Assembly
+    ActAgent -.->|"Assemble Email"| ActAgent
+    
+    %% Step 7: Channel Activation
+    ActAgent ==>|"Activate Channel"| MarketingCloud
+    ActAgent ==>|"Activate Channel"| PaidMedia
+    ActAgent ==>|"Activate Channel"| SocialMedia
 
-    ActAgent -->|"5️⃣ MCP Tool Call:<br/>Check Stock"| MCPRouter
-    MCPRouter -->|"5a. API Query"| LiveAPI_Inventory
-    LiveAPI_Inventory -->|"5b. Stock Status"| MCPRouter
-
-    %% Assembly & Activation
-    ActAgent -.->|"6️⃣ Assemble Multimedia Email<br/>(Text + Image)"| ActAgent
-    ActAgent ==>|"7️⃣ Activate Optimal Channel<br/>(Send Email)"| EmailMTPE
-
-    %% Apply styling classes
+    %% ============================================
+    %% APPLY STYLING CLASSES
+    %% ============================================
     class DW dataStore
     class StratAgent,ActAgent llmAgent
-    class DCGraph dataGraph
+    class Profile360Graph dataGraph
+    class IoT,CSLogs,SocialInteractions dataStore
     class MCPRouter router
-    class GenAI_Image,LiveAPI_Inventory externalAPI
-    class EmailMTPE channel
+    class GenAI_Image externalAPI
+    class LiveAPI_Inventory,WeatherAPI biAPI
+    class GoogleAds,MetaAds,LinkedInAds adPlatform
+    class MarketingCloud,PaidMedia,SocialMedia channel
 
-    %% Enhanced link styling
-    linkStyle 0 stroke-width:3px,stroke:#0277BD,color:#0277BD
-    linkStyle 1 stroke-width:4px,stroke:#7B1FA2,stroke-dasharray: 8 4,color:#7B1FA2
-    linkStyle 2 stroke-width:4px,stroke:#388E3C,stroke-dasharray: 8 4,color:#388E3C
-    linkStyle 3 stroke-width:3px,stroke:#F57C00,color:#F57C00
-    linkStyle 4 stroke-width:2px,stroke:#C2185B,color:#C2185B
-    linkStyle 5 stroke-width:2px,stroke:#C2185B,color:#C2185B
-    linkStyle 6 stroke-width:3px,stroke:#F57C00,color:#F57C00
-    linkStyle 7 stroke-width:3px,stroke:#F57C00,color:#F57C00
-    linkStyle 8 stroke-width:2px,stroke:#C2185B,color:#C2185B
-    linkStyle 9 stroke-width:2px,stroke:#C2185B,color:#C2185B
-    linkStyle 10 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
-    linkStyle 11 stroke-width:4px,stroke:#00796B,color:#00796B
+    %% ============================================
+    %% LINK STYLING - Colors match destination component
+    %% ============================================
+    %% 0: DW --> StratAgent (Data Store to LLM Agent - purple, request)
+    linkStyle 0 stroke-width:2px,stroke:#7B1FA2,color:#7B1FA2
+    
+    %% 1: DW -.-> Profile360Graph (Zero Copy - green, dotted, thin)
+    linkStyle 1 stroke-width:1.5px,stroke:#388E3C,stroke-dasharray: 2 2,color:#388E3C
+    
+    %% 2-4: Data sources --> Profile360Graph (Data flow to Profile 360 - green, solid, thick)
+    linkStyle 2 stroke-width:4px,stroke:#388E3C,color:#388E3C
+    linkStyle 3 stroke-width:4px,stroke:#388E3C,color:#388E3C
+    linkStyle 4 stroke-width:4px,stroke:#388E3C,color:#388E3C
+    
+    %% 5: StratAgent -.-> Profile360Graph (Zero Copy - green, dotted, thin)
+    linkStyle 5 stroke-width:1.5px,stroke:#388E3C,stroke-dasharray: 2 2,color:#388E3C
+    
+    %% 6: StratAgent --> MCPRouter (Request to Router - orange, solid, thin)
+    linkStyle 6 stroke-width:2px,stroke:#F57C00,color:#F57C00
+    
+    %% 7-9: MCPRouter --> Ad Platforms (Query to Ad Platforms - blue, solid, thin)
+    linkStyle 7 stroke-width:2px,stroke:#1976D2,color:#1976D2
+    linkStyle 8 stroke-width:2px,stroke:#1976D2,color:#1976D2
+    linkStyle 9 stroke-width:2px,stroke:#1976D2,color:#1976D2
+    
+    %% 10-12: Ad Platforms -.-> MCPRouter (Response to Router - orange, dashed)
+    linkStyle 10 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    linkStyle 11 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    linkStyle 12 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    
+    %% 13: MCPRouter --> StratAgent (Response to LLM Agent - purple, solid, thin)
+    linkStyle 13 stroke-width:2px,stroke:#7B1FA2,color:#7B1FA2
+    
+    %% 14: StratAgent ==> ActAgent (A2A Protocol to LLM Agent - purple, thick)
+    linkStyle 14 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
+    
+    %% 15: Profile360Graph ==> ActAgent (Deep Profile Resolve to LLM Agent - purple, thick)
+    linkStyle 15 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
+    
+    %% 16: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
+    linkStyle 16 stroke-width:2px,stroke:#F57C00,color:#F57C00
+    
+    %% 17: MCPRouter --> GenAI_Image (Query to External API - pink, solid, thin)
+    linkStyle 17 stroke-width:2px,stroke:#C2185B,color:#C2185B
+    
+    %% 18: GenAI_Image -.-> MCPRouter (Response to Router - orange, dashed)
+    linkStyle 18 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    
+    %% 19: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
+    linkStyle 19 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 20: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
+    linkStyle 20 stroke-width:2px,stroke:#F57C00,color:#F57C00
+    
+    %% 21: MCPRouter --> LiveAPI_Inventory (Query to BI API - cyan, solid, thin)
+    linkStyle 21 stroke-width:2px,stroke:#00BCD4,color:#00BCD4
+    
+    %% 22: LiveAPI_Inventory -.-> MCPRouter (Response to Router - orange, dashed)
+    linkStyle 22 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    
+    %% 23: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
+    linkStyle 23 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 24: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
+    linkStyle 24 stroke-width:2px,stroke:#F57C00,color:#F57C00
+    
+    %% 25: MCPRouter --> WeatherAPI (Query to BI API - cyan, solid, thin)
+    linkStyle 25 stroke-width:2px,stroke:#00BCD4,color:#00BCD4
+    
+    %% 26: WeatherAPI -.-> MCPRouter (Response to Router - orange, dashed)
+    linkStyle 26 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    
+    %% 27: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
+    linkStyle 27 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 28: ActAgent -.-> ActAgent (Internal processing - purple, dashed)
+    linkStyle 28 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 29-31: ActAgent ==> Activation Channels (Activate to Channels - gray, thick)
+    linkStyle 29 stroke-width:4px,stroke:#757575,color:#757575
+    linkStyle 30 stroke-width:4px,stroke:#757575,color:#757575
+    linkStyle 31 stroke-width:4px,stroke:#757575,color:#757575
+
+    %% ============================================
+    %% CONTAINER BORDER STYLING
+    %% ============================================
+    style StackA stroke-width:5px,stroke:#1976D2
+    style StackB stroke-width:5px,stroke:#1976D2
+    style External stroke-width:5px,stroke:#1976D2
+    style Activation stroke-width:5px,stroke:#1976D2
+    style ContentTools stroke-width:4px,stroke:#1976D2
+    style BusinessData stroke-width:4px,stroke:#00BCD4
+    style AdPlatforms stroke-width:4px,stroke:#1976D2
+    style DataSources stroke-width:4px,stroke:#388E3C
 

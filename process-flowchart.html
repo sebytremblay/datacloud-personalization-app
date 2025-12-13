@@ -22,7 +22,7 @@
                 textColor: '#212121',
                 edgeLabelBackground: '#FFFFFF',
                 clusterBkg: '#FAFAFA',
-                clusterBorder: '#BDBDBD',
+                clusterBorder: '#424242',
                 defaultLinkColor: '#424242',
                 titleColor: '#1565C0',
                 actorBorder: '#1976D2',
@@ -47,6 +47,13 @@
                 cScale0: '#E3F2FD',
                 cScale1: '#BBDEFB',
                 cScale2: '#90CAF9'
+            },
+            flowchart: {
+                nodeSpacing: 80,
+                rankSpacing: 100,
+                curve: 'basis',
+                padding: 10,
+                useMaxWidth: false
             }
         });
     </script>
@@ -60,13 +67,14 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
             background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
             min-height: 100vh;
-            padding: 20px;
+            padding: 10px;
+            margin: 0;
         }
         .container {
             max-width: 1400px;
             margin: 0 auto;
             background-color: white;
-            padding: 40px;
+            padding: 10px;
             border-radius: 12px;
             box-shadow: 0 10px 40px rgba(0,0,0,0.1);
         }
@@ -128,6 +136,60 @@
             font-size: 0.95em;
             color: #424242;
         }
+        /* Make container borders bolder and labels larger */
+        .mermaid .cluster rect {
+            stroke-width: 5px !important;
+            stroke: #1976D2 !important;
+        }
+        .mermaid .cluster-label {
+            font-size: 24px !important;
+            font-weight: bold !important;
+        }
+        .mermaid .cluster .cluster-label {
+            font-size: 24px !important;
+            font-weight: bold !important;
+        }
+        .description {
+            margin-top: 40px;
+            padding: 30px;
+            background: #FFFFFF;
+            border-radius: 8px;
+            line-height: 1.8;
+            color: #424242;
+        }
+        .description h2 {
+            color: #1565C0;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+            border-bottom: 2px solid #E3F2FD;
+            padding-bottom: 10px;
+        }
+        .description h3 {
+            color: #1976D2;
+            margin-top: 25px;
+            margin-bottom: 12px;
+            font-size: 1.4em;
+        }
+        .description h4 {
+            color: #1976D2;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+        .description ul, .description ol {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+        .description li {
+            margin-bottom: 8px;
+        }
+        .description strong {
+            color: #1565C0;
+        }
+        .description p {
+            margin-bottom: 15px;
+        }
     </style>
 </head>
 <body>
@@ -136,14 +198,76 @@
         <p class="subtitle">Process Flowchart - Marketing Automation System</p>
         <div class="mermaid">
 graph TB
-    %% Styling classes for different node types
+    %% ============================================
+    %% STYLING CLASSES
+    %% ============================================
     classDef dataStore fill:#E1F5FE,stroke:#0277BD,stroke-width:3px,color:#01579B,font-weight:bold
     classDef llmAgent fill:#F3E5F5,stroke:#7B1FA2,stroke-width:3px,color:#4A148C,font-weight:bold,font-size:14px
     classDef dataGraph fill:#E8F5E9,stroke:#388E3C,stroke-width:3px,color:#1B5E20,font-weight:bold
     classDef router fill:#FFF3E0,stroke:#F57C00,stroke-width:3px,color:#E65100,font-weight:bold
     classDef externalAPI fill:#FCE4EC,stroke:#C2185B,stroke-width:3px,color:#880E4F,font-weight:bold
-    classDef channel fill:#E0F2F1,stroke:#00796B,stroke-width:3px,color:#004D40,font-weight:bold
+    classDef adPlatform fill:#E3F2FD,stroke:#1976D2,stroke-width:3px,color:#0D47A1,font-weight:bold
+    classDef biAPI fill:#B2EBF2,stroke:#00BCD4,stroke-width:3px,color:#006064,font-weight:bold
+    classDef channel fill:#E0E0E0,stroke:#757575,stroke-width:3px,color:#424242,font-weight:bold
 
+    %% ============================================
+    %% EXTERNAL ECOSYSTEM (MCP TOOLS) - LEFT SIDE
+    %% ============================================
+    subgraph External["🌍 External Ecosystem (MCP Tools)"]
+        direction TB
+        
+        subgraph ContentTools["🎨 Content & Asset Generation"]
+            direction TB
+            GenAI_Image{{"🎨 Generative Image Model API<br/>(DALL-E/Stable Diffusion)"}}
+        end
+        
+        subgraph AdPlatforms["📈 Advertising Platforms"]
+            direction TB
+            GoogleAds{{"🔵 Google Ads MCP"}}
+            MetaAds{{"📘 Meta Ads MCP"}}
+            LinkedInAds{{"💼 LinkedIn Ads MCP"}}
+        end
+        
+        subgraph BusinessData["📊 Business Intelligence"]
+            direction TB
+            LiveAPI_Inventory{{"📦 Live Inventory API"}}
+            WeatherAPI{{"🌤️ Weather Data API"}}
+        end
+    end
+
+    %% ============================================
+    %% STACK B: ENGAGEMENT ENGINE (CENTER)
+    %% ============================================
+    subgraph StackB["⚡ Stack B: Engagement Engine (Salesforce Data Cloud)"]
+        direction TB
+        Profile360Graph[("🌐 Profile 360<br/>Temporal Graph")]
+        MCPRouter{"🔀 MCP Router<br/>/ Gateway"}
+        ActAgent["🤖 Activation & Content Agent<br/>(LLM)"]
+    end
+
+    %% ============================================
+    %% ACTIVATION CHANNELS (BOTTOM)
+    %% ============================================
+    subgraph Activation["📤 Activation Channels"]
+        direction TB
+        MarketingCloud[📧 Marketing Cloud]
+        PaidMedia[💰 Paid Media]
+        SocialMedia[📱 Social Media]
+    end
+
+    %% ============================================
+    %% DATA SOURCES (FAR RIGHT)
+    %% ============================================
+    subgraph DataSources["📥 Signals from Edge"]
+        direction TB
+        IoT["📡 IoT Devices"]
+        CSLogs["📋 CS Logs"]
+        SocialInteractions["💬 Social Media<br/>Interactions"]
+    end
+
+    %% ============================================
+    %% STACK A: ANALYTICAL ENGINE (FAR RIGHT)
+    %% ============================================
     subgraph StackA["📊 Stack A: Analytical Engine (Snowflake/GBQ)"]
         direction TB
         DW[("🗄️ Deep Analytical<br/>Data Store")]
@@ -151,93 +275,341 @@ graph TB
         DW -->|"Historical Analysis<br/>& Modeling"| StratAgent
     end
 
-    subgraph StackB["⚡ Stack B: Engagement Engine (Salesforce Data Cloud)"]
-        direction TB
-        DCGraph[("🌐 Customer 360 Graph<br/>(IoT, Social, CS Logs, Identity)")]
-        ActAgent["🤖 Activation & Content Agent<br/>(LLM)"]
-        MCPRouter{"🔀 MCP Router<br/>/ Gateway"}
-    end
+    %% ============================================
+    %% MAIN FLOW CONNECTIONS
+    %% ============================================
+    
+    %% Stack A internal
+    %% (DW --> StratAgent) - defined above
+    
+    %% Zero Copy In from Deep Analytical Data Store
+    DW -.->|"Zero Copy In (BYOL)"| Profile360Graph
+    
+    %% Data sources feed into Profile 360
+    IoT -->|"Sensor Data"| Profile360Graph
+    CSLogs -->|"Support History"| Profile360Graph
+    SocialInteractions -->|"Engagement Data"| Profile360Graph
+    
+    %% Step 1: Strategy to Profile 360
+    StratAgent -.->|"Zero-Copy Federated Query"| Profile360Graph
+    
+    %% Step 1a: Strategy requests campaign performance
+    StratAgent -->|"Request Campaign<br/>Performance"| MCPRouter
+    
+    %% Step 1b: MCP Router queries ad platforms
+    MCPRouter -->|"Query"| GoogleAds
+    MCPRouter -->|"Query"| MetaAds
+    MCPRouter -->|"Query"| LinkedInAds
+    
+    %% Step 1c: Ad platforms respond
+    GoogleAds -.->|"Metrics"| MCPRouter
+    MetaAds -.->|"Analytics"| MCPRouter
+    LinkedInAds -.->|"Insights"| MCPRouter
+    
+    %% Step 1d: MCP Router returns to Strategy
+    MCPRouter -->|"Aggregated<br/>Insights"| StratAgent
+    
+    %% Step 2: Strategy to Activation Agent
+    StratAgent ==>|"A2A Protocol:<br/>Campaign Intent"| ActAgent
+    
+    %% Step 3: Profile 360 to Activation Agent
+    Profile360Graph ==>|"Deep Profile Resolve"| ActAgent
 
-    subgraph External["🌍 External Ecosystem (MCP Tools)"]
-        direction LR
-        GenAI_Image[("🎨 Generative Image Model API<br/>(DALL-E/Stable Diffusion)")]
-        LiveAPI_Inventory[("📦 Live Inventory API")]
-    end
+    %% Step 4: Image Generation Flow
+    ActAgent -->|"Generate Image"| MCPRouter
+    MCPRouter -->|"Request"| GenAI_Image
+    GenAI_Image -.->|"Image URL"| MCPRouter
+    MCPRouter -.->|"Asset"| ActAgent
 
-    subgraph Activation["📤 Activation Channels"]
-        EmailMTPE[("📧 Marketing Cloud MTA")]
-    end
+    %% Step 5: Inventory Check Flow
+    ActAgent -->|"Check Stock"| MCPRouter
+    MCPRouter -->|"Query"| LiveAPI_Inventory
+    LiveAPI_Inventory -.->|"Status"| MCPRouter
+    MCPRouter -.->|"Data"| ActAgent
 
-    %% Main Flow Connections
-    StratAgent -.->|"1️⃣ Zero-Copy Federated Query<br/>(Cohort Analysis)"| DCGraph
-    StratAgent ==>|"2️⃣ A2A Protocol:<br/>Campaign Intent & Constraints"| ActAgent
-    DCGraph ==>|"3️⃣ Deep Profile Resolve<br/>(IoT/Social Signals)"| ActAgent
+    %% Step 5d: Weather Context Flow
+    ActAgent -->|"Get Weather"| MCPRouter
+    MCPRouter -->|"Query"| WeatherAPI
+    WeatherAPI -.->|"Conditions"| MCPRouter
+    MCPRouter -.->|"Context"| ActAgent
 
-    %% MCP Tool Usage Flow
-    ActAgent -->|"4️⃣ MCP Tool Call:<br/>Generate Bespoke Image"| MCPRouter
-    MCPRouter -->|"4a. Route Request<br/>with Prompt"| GenAI_Image
-    GenAI_Image -->|"4b. Return Generated<br/>Image URL"| MCPRouter
-    MCPRouter -->|"4c. Hand back<br/>Asset URL"| ActAgent
+    %% Step 6: Content Assembly
+    ActAgent -.->|"Assemble Email"| ActAgent
+    
+    %% Step 7: Channel Activation
+    ActAgent ==>|"Activate Channel"| MarketingCloud
+    ActAgent ==>|"Activate Channel"| PaidMedia
+    ActAgent ==>|"Activate Channel"| SocialMedia
 
-    ActAgent -->|"5️⃣ MCP Tool Call:<br/>Check Stock"| MCPRouter
-    MCPRouter -->|"5a. API Query"| LiveAPI_Inventory
-    LiveAPI_Inventory -->|"5b. Stock Status"| MCPRouter
-
-    %% Assembly & Activation
-    ActAgent -.->|"6️⃣ Assemble Multimedia Email<br/>(Text + Image)"| ActAgent
-    ActAgent ==>|"7️⃣ Activate Optimal Channel<br/>(Send Email)"| EmailMTPE
-
-    %% Apply styling classes
+    %% ============================================
+    %% APPLY STYLING CLASSES
+    %% ============================================
     class DW dataStore
     class StratAgent,ActAgent llmAgent
-    class DCGraph dataGraph
+    class Profile360Graph dataGraph
+    class IoT,CSLogs,SocialInteractions dataStore
     class MCPRouter router
-    class GenAI_Image,LiveAPI_Inventory externalAPI
-    class EmailMTPE channel
+    class GenAI_Image externalAPI
+    class LiveAPI_Inventory,WeatherAPI biAPI
+    class GoogleAds,MetaAds,LinkedInAds adPlatform
+    class MarketingCloud,PaidMedia,SocialMedia channel
 
-    %% Enhanced link styling
-    linkStyle 0 stroke-width:3px,stroke:#0277BD,color:#0277BD
-    linkStyle 1 stroke-width:4px,stroke:#7B1FA2,stroke-dasharray: 8 4,color:#7B1FA2
-    linkStyle 2 stroke-width:4px,stroke:#388E3C,stroke-dasharray: 8 4,color:#388E3C
-    linkStyle 3 stroke-width:3px,stroke:#F57C00,color:#F57C00
-    linkStyle 4 stroke-width:2px,stroke:#C2185B,color:#C2185B
-    linkStyle 5 stroke-width:2px,stroke:#C2185B,color:#C2185B
-    linkStyle 6 stroke-width:3px,stroke:#F57C00,color:#F57C00
-    linkStyle 7 stroke-width:3px,stroke:#F57C00,color:#F57C00
-    linkStyle 8 stroke-width:2px,stroke:#C2185B,color:#C2185B
-    linkStyle 9 stroke-width:2px,stroke:#C2185B,color:#C2185B
-    linkStyle 10 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
-    linkStyle 11 stroke-width:4px,stroke:#00796B,color:#00796B
+    %% ============================================
+    %% LINK STYLING - Colors match destination component
+    %% ============================================
+    %% 0: DW --> StratAgent (Data Store to LLM Agent - purple, request)
+    linkStyle 0 stroke-width:2px,stroke:#7B1FA2,color:#7B1FA2
+    
+    %% 1: DW -.-> Profile360Graph (Zero Copy - green, dotted, thin)
+    linkStyle 1 stroke-width:1.5px,stroke:#388E3C,stroke-dasharray: 2 2,color:#388E3C
+    
+    %% 2-4: Data sources --> Profile360Graph (Data flow to Profile 360 - green, solid, thick)
+    linkStyle 2 stroke-width:4px,stroke:#388E3C,color:#388E3C
+    linkStyle 3 stroke-width:4px,stroke:#388E3C,color:#388E3C
+    linkStyle 4 stroke-width:4px,stroke:#388E3C,color:#388E3C
+    
+    %% 5: StratAgent -.-> Profile360Graph (Zero Copy - green, dotted, thin)
+    linkStyle 5 stroke-width:1.5px,stroke:#388E3C,stroke-dasharray: 2 2,color:#388E3C
+    
+    %% 6: StratAgent --> MCPRouter (Request to Router - orange, solid, thin)
+    linkStyle 6 stroke-width:2px,stroke:#F57C00,color:#F57C00
+    
+    %% 7-9: MCPRouter --> Ad Platforms (Query to Ad Platforms - blue, solid, thin)
+    linkStyle 7 stroke-width:2px,stroke:#1976D2,color:#1976D2
+    linkStyle 8 stroke-width:2px,stroke:#1976D2,color:#1976D2
+    linkStyle 9 stroke-width:2px,stroke:#1976D2,color:#1976D2
+    
+    %% 10-12: Ad Platforms -.-> MCPRouter (Response to Router - orange, dashed)
+    linkStyle 10 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    linkStyle 11 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    linkStyle 12 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    
+    %% 13: MCPRouter --> StratAgent (Response to LLM Agent - purple, solid, thin)
+    linkStyle 13 stroke-width:2px,stroke:#7B1FA2,color:#7B1FA2
+    
+    %% 14: StratAgent ==> ActAgent (A2A Protocol to LLM Agent - purple, thick)
+    linkStyle 14 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
+    
+    %% 15: Profile360Graph ==> ActAgent (Deep Profile Resolve to LLM Agent - purple, thick)
+    linkStyle 15 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
+    
+    %% 16: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
+    linkStyle 16 stroke-width:2px,stroke:#F57C00,color:#F57C00
+    
+    %% 17: MCPRouter --> GenAI_Image (Query to External API - pink, solid, thin)
+    linkStyle 17 stroke-width:2px,stroke:#C2185B,color:#C2185B
+    
+    %% 18: GenAI_Image -.-> MCPRouter (Response to Router - orange, dashed)
+    linkStyle 18 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    
+    %% 19: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
+    linkStyle 19 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 20: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
+    linkStyle 20 stroke-width:2px,stroke:#F57C00,color:#F57C00
+    
+    %% 21: MCPRouter --> LiveAPI_Inventory (Query to BI API - cyan, solid, thin)
+    linkStyle 21 stroke-width:2px,stroke:#00BCD4,color:#00BCD4
+    
+    %% 22: LiveAPI_Inventory -.-> MCPRouter (Response to Router - orange, dashed)
+    linkStyle 22 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    
+    %% 23: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
+    linkStyle 23 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 24: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
+    linkStyle 24 stroke-width:2px,stroke:#F57C00,color:#F57C00
+    
+    %% 25: MCPRouter --> WeatherAPI (Query to BI API - cyan, solid, thin)
+    linkStyle 25 stroke-width:2px,stroke:#00BCD4,color:#00BCD4
+    
+    %% 26: WeatherAPI -.-> MCPRouter (Response to Router - orange, dashed)
+    linkStyle 26 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    
+    %% 27: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
+    linkStyle 27 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 28: ActAgent -.-> ActAgent (Internal processing - purple, dashed)
+    linkStyle 28 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 29-31: ActAgent ==> Activation Channels (Activate to Channels - gray, thick)
+    linkStyle 29 stroke-width:4px,stroke:#757575,color:#757575
+    linkStyle 30 stroke-width:4px,stroke:#757575,color:#757575
+    linkStyle 31 stroke-width:4px,stroke:#757575,color:#757575
+
+    %% ============================================
+    %% CONTAINER BORDER STYLING
+    %% ============================================
+    style StackA stroke-width:5px,stroke:#1976D2
+    style StackB stroke-width:5px,stroke:#1976D2
+    style External stroke-width:5px,stroke:#1976D2
+    style Activation stroke-width:5px,stroke:#1976D2
+    style ContentTools stroke-width:4px,stroke:#1976D2
+    style BusinessData stroke-width:4px,stroke:#00BCD4
+    style AdPlatforms stroke-width:4px,stroke:#1976D2
+    style DataSources stroke-width:4px,stroke:#388E3C
+
         </div>
         
-        <div class="legend">
-            <h2>Component Legend</h2>
-            <div class="legend-grid">
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #E1F5FE; border-color: #0277BD;"></div>
-                    <div class="legend-text"><strong>Data Stores</strong> - Historical repositories</div>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #F3E5F5; border-color: #7B1FA2;"></div>
-                    <div class="legend-text"><strong>LLM Agents</strong> - AI-powered agents</div>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #E8F5E9; border-color: #388E3C;"></div>
-                    <div class="legend-text"><strong>Data Graphs</strong> - Real-time customer data</div>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #FFF3E0; border-color: #F57C00;"></div>
-                    <div class="legend-text"><strong>Routers</strong> - Tool orchestration</div>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #FCE4EC; border-color: #C2185B;"></div>
-                    <div class="legend-text"><strong>External APIs</strong> - Third-party services</div>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #E0F2F1; border-color: #00796B;"></div>
-                    <div class="legend-text"><strong>Channels</strong> - Delivery mechanisms</div>
-                </div>
-            </div>
+        <div class="description">
+            <h2>Detailed Architecture Description</h2>
+            
+            <h3>Overview</h3>
+            <p>This flowchart illustrates a comprehensive <strong>Marketing Automation System</strong> built on a multi-agent architecture that leverages Large Language Models (LLMs) to orchestrate intelligent marketing campaigns. The system integrates real-time customer data, historical analytics, external APIs, and multiple activation channels to deliver personalized, context-aware marketing experiences.</p>
+            
+            <h3>Architecture Components</h3>
+            
+            <h4>Stack A: Analytical Engine (Snowflake/GBQ)</h4>
+            <p>Located on the far right of the diagram, this stack handles deep data analysis and strategic decision-making:</p>
+            <ul>
+                <li><strong>Deep Analytical Data Store</strong>: A historical data repository that stores long-term analytical data for trend analysis and modeling</li>
+                <li><strong>Marketing Strategy Agent (LLM)</strong>: An AI-powered agent that analyzes historical data, formulates campaign strategies, and makes strategic marketing decisions</li>
+            </ul>
+            
+            <h4>Stack B: Engagement Engine (Salesforce Data Cloud)</h4>
+            <p>The central engagement platform that orchestrates real-time customer interactions:</p>
+            <ul>
+                <li><strong>Profile 360 Temporal Graph</strong>: A unified, time-series customer profile that aggregates data from multiple sources (IoT, social media, customer service logs) to create a comprehensive customer view</li>
+                <li><strong>MCP Router / Gateway</strong>: A central orchestration hub that routes requests between agents and external MCP (Model Context Protocol) tools</li>
+                <li><strong>Activation & Content Agent (LLM)</strong>: An AI agent responsible for generating personalized content, checking real-time conditions (inventory, weather), and activating marketing channels</li>
+            </ul>
+            
+            <h4>Signals from Edge</h4>
+            <p>Data sources positioned on the far right that feed real-time signals into the system:</p>
+            <ul>
+                <li><strong>IoT Devices</strong>: Sensor data from connected devices</li>
+                <li><strong>CS Logs</strong>: Customer service interaction history</li>
+                <li><strong>Social Media Interactions</strong>: Engagement data from social platforms</li>
+            </ul>
+            
+            <h4>External Ecosystem (MCP Tools)</h4>
+            <p>Located on the left side, this ecosystem provides external capabilities organized into three categories:</p>
+            
+            <p><strong>Content & Asset Generation</strong></p>
+            <ul>
+                <li><strong>Generative Image Model API</strong>: Creates custom images using DALL-E or Stable Diffusion for marketing content</li>
+            </ul>
+            
+            <p><strong>Advertising Platforms</strong></p>
+            <ul>
+                <li><strong>Google Ads MCP</strong>: Campaign performance metrics and insights</li>
+                <li><strong>Meta Ads MCP</strong>: Facebook and Instagram advertising analytics</li>
+                <li><strong>LinkedIn Ads MCP</strong>: B2B campaign performance data</li>
+            </ul>
+            
+            <p><strong>Business Intelligence</strong></p>
+            <ul>
+                <li><strong>Live Inventory API</strong>: Real-time stock and inventory status</li>
+                <li><strong>Weather Data API</strong>: Location-based weather conditions for contextual personalization</li>
+            </ul>
+            
+            <h4>Activation Channels</h4>
+            <p>Located at the bottom, these are the delivery mechanisms for marketing content:</p>
+            <ul>
+                <li><strong>Marketing Cloud</strong>: Email marketing platform</li>
+                <li><strong>Paid Media</strong>: Paid advertising channels</li>
+                <li><strong>Social Media</strong>: Social media marketing channels</li>
+            </ul>
+            
+            <h3>Data Flow and Process</h3>
+            
+            <h4>1. Data Ingestion and Profile Building</h4>
+            <ul>
+                <li><strong>Signals from Edge</strong> (IoT, CS Logs, Social Media) send real-time data to the <strong>Profile 360 Temporal Graph</strong> via thick green arrows (data flow)</li>
+                <li><strong>Deep Analytical Data Store</strong> sends historical data to <strong>Profile 360</strong> via a dotted green arrow (Zero Copy In - BYOL)</li>
+                <li>The <strong>Profile 360 Temporal Graph</strong> aggregates all customer signals into a unified temporal profile</li>
+            </ul>
+            
+            <h4>2. Strategic Analysis</h4>
+            <ul>
+                <li><strong>Deep Analytical Data Store</strong> provides historical analysis and modeling to the <strong>Marketing Strategy Agent</strong></li>
+                <li><strong>Marketing Strategy Agent</strong> performs a Zero-Copy Federated Query to <strong>Profile 360</strong> (dotted green arrow) to access customer data without data duplication</li>
+                <li><strong>Marketing Strategy Agent</strong> requests campaign performance data from advertising platforms via the <strong>MCP Router</strong></li>
+                <li>The <strong>MCP Router</strong> queries Google Ads, Meta Ads, and LinkedIn Ads, receiving metrics, analytics, and insights back</li>
+                <li>Aggregated insights are returned to the <strong>Marketing Strategy Agent</strong> for strategic decision-making</li>
+            </ul>
+            
+            <h4>3. Campaign Intent and Activation</h4>
+            <ul>
+                <li><strong>Marketing Strategy Agent</strong> sends campaign intent to the <strong>Activation & Content Agent</strong> via A2A Protocol (thick purple arrow)</li>
+                <li><strong>Profile 360 Temporal Graph</strong> provides deep profile resolution to the <strong>Activation & Content Agent</strong> (thick purple arrow)</li>
+            </ul>
+            
+            <h4>4. Content Generation and Context Gathering</h4>
+            <p>The <strong>Activation & Content Agent</strong> orchestrates multiple operations through the <strong>MCP Router</strong>:</p>
+            <ul>
+                <li><strong>Image Generation</strong>: Requests custom images from the Generative Image Model API</li>
+                <li><strong>Inventory Check</strong>: Queries Live Inventory API for stock availability</li>
+                <li><strong>Weather Context</strong>: Retrieves location-based weather data from Weather Data API</li>
+                <li>All responses flow back through the <strong>MCP Router</strong> to the <strong>Activation & Content Agent</strong></li>
+            </ul>
+            
+            <h4>5. Content Assembly and Delivery</h4>
+            <ul>
+                <li><strong>Activation & Content Agent</strong> assembles the final marketing content (email, ads, etc.) using all gathered context</li>
+                <li>The agent activates the appropriate channels:
+                    <ul>
+                        <li><strong>Marketing Cloud</strong> for email delivery</li>
+                        <li><strong>Paid Media</strong> for advertising campaigns</li>
+                        <li><strong>Social Media</strong> for social marketing</li>
+                    </ul>
+                </li>
+            </ul>
+            
+            <h3>Arrow Styles and Conventions</h3>
+            
+            <h4>Arrow Styles</h4>
+            <ul>
+                <li><strong>Thick Solid Lines (4px)</strong>: Data flow from edge sources to Profile 360</li>
+                <li><strong>Thin Solid Lines (2px)</strong>: Requests and queries between components</li>
+                <li><strong>Dashed Lines (3px)</strong>: Responses and data returns</li>
+                <li><strong>Dotted Lines (1.5px)</strong>: Zero Copy operations (federated queries, BYOL data transfer)</li>
+                <li><strong>Thick Lines (4px)</strong>: Major protocol interactions (A2A Protocol, Deep Profile Resolve, Channel Activation)</li>
+            </ul>
+            
+            <h4>Arrow Colors (Match Destination Component)</h4>
+            <ul>
+                <li><strong>Orange</strong>: Arrows to/from MCP Router</li>
+                <li><strong>Green</strong>: Arrows to/from Profile 360 and Data Sources</li>
+                <li><strong>Purple</strong>: Arrows to/from LLM Agents</li>
+                <li><strong>Cyan</strong>: Arrows to/from Business Intelligence APIs</li>
+                <li><strong>Blue</strong>: Arrows to/from Data Store and Ad Platforms</li>
+                <li><strong>Pink</strong>: Arrows to/from Content Generation APIs</li>
+                <li><strong>Gray</strong>: Arrows to Activation Channels</li>
+            </ul>
+            
+            <h3>Key Technologies and Patterns</h3>
+            
+            <h4>Zero-Copy Architecture</h4>
+            <p>The system implements zero-copy data sharing patterns:</p>
+            <ul>
+                <li><strong>Zero Copy In (BYOL)</strong>: Direct data transfer from Deep Analytical Data Store to Profile 360 without duplication</li>
+                <li><strong>Zero-Copy Federated Query</strong>: Direct query access from Marketing Strategy Agent to Profile 360 without data movement</li>
+            </ul>
+            
+            <h4>Agent-to-Agent (A2A) Protocol</h4>
+            <p>A communication protocol between LLM agents that enables:</p>
+            <ul>
+                <li>Strategic intent transmission from Marketing Strategy Agent to Activation & Content Agent</li>
+                <li>Structured data exchange between AI agents</li>
+            </ul>
+            
+            <h4>Model Context Protocol (MCP)</h4>
+            <p>The MCP Router acts as a gateway that:</p>
+            <ul>
+                <li>Abstracts external API complexity</li>
+                <li>Provides unified interface for LLM agents to access external tools</li>
+                <li>Routes requests and aggregates responses from multiple MCP services</li>
+            </ul>
+            
+            <h3>System Benefits</h3>
+            <ol>
+                <li><strong>Real-Time Personalization</strong>: Combines historical analytics with real-time customer signals for dynamic personalization</li>
+                <li><strong>Intelligent Orchestration</strong>: LLM agents make context-aware decisions about content, timing, and channel selection</li>
+                <li><strong>Scalable Architecture</strong>: Zero-copy patterns and federated queries minimize data duplication and improve efficiency</li>
+                <li><strong>Comprehensive Context</strong>: Integrates multiple data sources (IoT, social, service, inventory, weather) for rich contextual understanding</li>
+                <li><strong>Multi-Channel Activation</strong>: Supports email, paid media, and social media channels through a unified activation system</li>
+            </ol>
         </div>
     </div>
 </body>
