@@ -1,0 +1,45 @@
+{% extends "shared/base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom:24px;color:var(--sf-dark);">Multi-Agent Marketing Platform</h1>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;">
+    <div class="card">
+        <h3>🧠 Marketing Strategy</h3>
+        <p>Create campaigns from briefs and hand off to segmentation agents via Slack.</p>
+        <div class="btn-group">
+            <a href="{{ data_cloud_url }}/lightning/n/Data_360_Home" target="_blank" class="btn btn-primary">Open Data Cloud</a>
+        </div>
+    </div>
+    <div class="card">
+        <h3>🔍 Segmentation</h3>
+        <p>Build audience segments with recommended inclusion/exclusion rules and analytics.</p>
+        <div class="btn-group">
+            <a href="/segment/create" class="btn btn-outline">Create Segment</a>
+        </div>
+    </div>
+    <div class="card">
+        <h3>✅ Approval</h3>
+        <p>Review and approve segments and content through Slack-integrated workflows.</p>
+    </div>
+    <div class="card">
+        <h3>🧭 Orchestration</h3>
+        <p>Configure multi-channel journey flows with decision splits, dispatches, and event triggers.</p>
+    </div>
+</div>
+
+<div class="card" style="margin-top:24px;">
+    <h2>How It Works</h2>
+    <ol style="padding-left:20px;line-height:2;">
+        <li>Campaign Manager shares a brief with <strong>Marketing Strategy Agent</strong> on Slack</li>
+        <li>Agent creates campaign in Data Cloud and asks follow-up questions</li>
+        <li><strong>Segmentation Agent</strong> recommends segments or helps create new ones</li>
+        <li>Segment is saved and sent for approval to the <strong>Approval Agent</strong></li>
+        <li>Activation begins — <strong>Consent</strong>, <strong>Content</strong>, and <strong>Orchestration</strong> steps</li>
+        <li>Content is approved by <strong>Content Approval Agent</strong></li>
+        <li><strong>Orchestration Agent</strong> generates a multi-channel journey flow</li>
+        <li>Campaign Manager approves the flow — activation goes live!</li>
+    </ol>
+</div>
+{% endblock %}

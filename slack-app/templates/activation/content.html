@@ -1,0 +1,322 @@
+{% extends "shared/base.html" %}
+{% block title %}Content Management{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:4px;">
+        <h2 style="margin:0;">✏️ Content Enrichment & Personalisation</h2>
+        <button class="btn btn-outline" style="margin-left:auto;" onclick="document.getElementById('content-audit-section').style.display=document.getElementById('content-audit-section').style.display==='none'?'block':'none'">
+            📜 Audit Trail
+        </button>
+    </div>
+    {% if role == 'specialist' and (not activation or activation.status != 'Content Approved') %}
+    <div style="background:#fff3cd;border:1px solid #ffc107;padding:12px 16px;border-radius:8px;margin-bottom:16px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:18px;">⏳</span>
+        <span style="font-weight:600;color:#856404;">Status: Awaiting Content Approval</span>
+    </div>
+    {% endif %}
+    {% if activation and activation.status == 'Content Approved' %}
+    <div style="background:#d4edda;border:1px solid #28a745;padding:12px 16px;border-radius:8px;margin-bottom:16px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:18px;">✅</span>
+        <span style="font-weight:600;color:#155724;">Status: Content Approved</span>
+    </div>
+    {% endif %}
+
+    <details open style="margin-bottom:16px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">📋 Attributes</summary>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Name" checked onchange="rebuildContent()"> Name</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Gender" onchange="rebuildContent()"> Gender</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Last 5 Purchases" onchange="rebuildContent()"> Last 5 Purchases</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Country of Residence" onchange="rebuildContent()"> Country of Residence</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Loyalty Tier" checked onchange="rebuildContent()"> Loyalty Tier</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Email" onchange="rebuildContent()"> Email</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Phone" onchange="rebuildContent()"> Phone</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Age Group" onchange="rebuildContent()"> Age Group</label>
+        </div>
+    </details>
+
+    <details open style="margin-bottom:16px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">📊 Structured Insights</summary>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="LTV" onchange="rebuildContent()"> LTV</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="RFM Score" onchange="rebuildContent()"> RFM Score</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Total Order Value" onchange="rebuildContent()"> Total Order Value</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Loyalty Balance" onchange="rebuildContent()"> Loyalty Balance</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Preferred Channel" checked onchange="rebuildContent()"> Preferred Channel</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Purchase Frequency" onchange="rebuildContent()"> Purchase Frequency</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Average Order Value" onchange="rebuildContent()"> Average Order Value</label>
+        </div>
+    </details>
+
+    <details open style="margin-bottom:16px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">💬 Unstructured Insights</summary>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Sentiment" checked onchange="rebuildContent()"> Sentiment</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Hobbies" onchange="rebuildContent()"> Hobbies</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Purchase Intent" checked onchange="rebuildContent()"> Purchase Intent</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Lifestyle Quotient" onchange="rebuildContent()"> Lifestyle Quotient</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Favourite Brands" onchange="rebuildContent()"> Favourite Brands (multi)</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Favourite Destinations" onchange="rebuildContent()"> Favourite Destinations (multi)</label>
+        </div>
+    </details>
+</div>
+
+<div class="card">
+    <h2>👤 Content Preview</h2>
+    <div class="form-group">
+        <label>Select Contact</label>
+        <select class="form-control" id="contact-select" onchange="showContact(this.value)" style="width:300px;">
+            <option value="0">Priya Sharma — Gold • WhatsApp</option>
+            <option value="1">James Carter — Platinum • Email</option>
+            <option value="2">Aisha Khan — Silver • SMS</option>
+        </select>
+    </div>
+
+    <div id="contact-detail">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0;">
+            <div>
+                <h3>Enrichment Fields</h3>
+                <table id="enrichment-table" style="width:100%;font-size:13px;border-collapse:collapse;">
+                </table>
+            </div>
+            <div>
+                <h3>Generated Prompt</h3>
+                <div id="gen-prompt" style="background:var(--sf-light);padding:12px;border-radius:6px;font-size:13px;font-style:italic;">
+                </div>
+                <h3 style="margin-top:16px;">Generated Content</h3>
+                <div id="gen-content" style="background:#e8f5e9;padding:12px;border-radius:6px;font-size:13px;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="btn-group">
+        {% if activation and activation.status == 'Content Approved' %}
+        <span style="background:#d4edda;color:#155724;padding:8px 16px;font-size:14px;border-radius:16px;font-weight:600;">✅ Content Approved</span>
+        {% else %}
+            {% if role != 'specialist' %}
+        <button class="btn btn-primary" onclick="submitForApproval()">📤 Submit for Content Approval</button>
+            {% endif %}
+            {% if role == 'specialist' %}
+        <button class="btn btn-success" onclick="approve()">✅ Approve</button>
+        <button class="btn btn-danger" onclick="reject()">❌ Reject</button>
+            {% endif %}
+        {% endif %}
+        <a href="/activation/{{ activation.id if activation else '' }}" class="btn btn-outline">↩️ Back</a>
+    </div>
+</div>
+
+<div class="card" id="content-audit-section" style="display:none;">
+    <h2>📜 Audit Trail</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <tr style="background:var(--sf-gray-1);font-weight:600;">
+            <td style="padding:10px;">Timestamp</td>
+            <td style="padding:10px;">Action</td>
+            <td style="padding:10px;">By</td>
+            <td style="padding:10px;">Role</td>
+        </tr>
+        {% if activation and activation.audit_trail %}
+            {% for entry in activation.audit_trail %}
+            <tr style="border-bottom:1px solid var(--sf-gray-2);">
+                <td style="padding:10px;color:var(--sf-gray-3);white-space:nowrap;">{{ entry.timestamp[:19] if entry.timestamp else '' }}</td>
+                <td style="padding:10px;"><strong>{{ entry.action }}</strong></td>
+                <td style="padding:10px;">{{ entry.by if entry.by else '—' }}</td>
+                <td style="padding:10px;">
+                    {% if entry.role == 'AI Agent' %}
+                        <span class="badge" style="background:#e8f5e9;color:#2e844a;">{{ entry.role }}</span>
+                    {% elif entry.role %}
+                        <span class="badge" style="background:#e3f2fd;color:#0176d3;">{{ entry.role }}</span>
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr><td colspan="4" style="padding:10px;color:var(--sf-gray-3);">No audit entries yet.</td></tr>
+        {% endif %}
+    </table>
+</div>
+
+<style>
+.enrich-check {
+    display:flex; align-items:center; gap:6px; font-size:13px;
+    padding:6px 10px; background:var(--sf-gray-1); border-radius:6px; cursor:pointer;
+}
+.enrich-check:hover { background:var(--sf-light); }
+.enrich-check input { margin:0; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const contacts = [
+    {
+        name:'Priya Sharma', tier:'Gold', intent:'High', sentiment:'Happy', channel:'WhatsApp',
+        gender:'Female', country:'India', email:'priya@example.com', phone:'+91-98765-43210',
+        ageGroup:'30-39', ltv:'$2,450', rfm:'A1', totalOrderValue:'$8,320', loyaltyBalance:'12,500 pts',
+        purchaseFrequency:'2.3/month', avgOrderValue:'$185', hobby:'Travel, Cooking',
+        lifestyle:'Premium Urban', favBrands:'Zara, H&M, Nike', favDestinations:'Bali, Paris',
+        last5Purchases:'Silk Saree, Handbag, Perfume, Shoes, Jacket'
+    },
+    {
+        name:'James Carter', tier:'Platinum', intent:'Medium', sentiment:'Satisfied', channel:'Email',
+        gender:'Male', country:'United Kingdom', email:'james@example.com', phone:'+44-7700-900123',
+        ageGroup:'40-49', ltv:'$5,820', rfm:'A2', totalOrderValue:'$15,640', loyaltyBalance:'28,000 pts',
+        purchaseFrequency:'1.8/month', avgOrderValue:'$310', hobby:'Sports, Reading',
+        lifestyle:'Affluent Suburban', favBrands:'Ralph Lauren, Hugo Boss', favDestinations:'Maldives, Tokyo',
+        last5Purchases:'Watch, Blazer, Golf Set, Wine, Laptop'
+    },
+    {
+        name:'Aisha Khan', tier:'Silver', intent:'High', sentiment:'Excited', channel:'SMS',
+        gender:'Female', country:'UAE', email:'aisha@example.com', phone:'+971-50-123-4567',
+        ageGroup:'25-29', ltv:'$1,180', rfm:'B1', totalOrderValue:'$3,540', loyaltyBalance:'5,200 pts',
+        purchaseFrequency:'3.1/month', avgOrderValue:'$95', hobby:'Music, Gaming',
+        lifestyle:'Digital Native', favBrands:'Apple, Samsung, Sephora', favDestinations:'London, Dubai Mall',
+        last5Purchases:'Headphones, Skincare Set, Phone Case, Sneakers, Book'
+    },
+];
+
+const fieldMap = {
+    'Name': c => c.name,
+    'Gender': c => c.gender,
+    'Last 5 Purchases': c => c.last5Purchases,
+    'Country of Residence': c => c.country,
+    'Loyalty Tier': c => c.tier,
+    'Email': c => c.email,
+    'Phone': c => c.phone,
+    'Age Group': c => c.ageGroup,
+    'LTV': c => c.ltv,
+    'RFM Score': c => c.rfm,
+    'Total Order Value': c => c.totalOrderValue,
+    'Loyalty Balance': c => c.loyaltyBalance,
+    'Preferred Channel': c => c.channel,
+    'Purchase Frequency': c => c.purchaseFrequency,
+    'Average Order Value': c => c.avgOrderValue,
+    'Sentiment': c => c.sentiment,
+    'Hobbies': c => c.hobby,
+    'Purchase Intent': c => c.intent,
+    'Lifestyle Quotient': c => c.lifestyle,
+    'Favourite Brands': c => c.favBrands,
+    'Favourite Destinations': c => c.favDestinations,
+};
+
+function getSelectedFields() {
+    return Array.from(document.querySelectorAll('.enrich-field:checked')).map(el => el.dataset.field);
+}
+window.getSelectedFields = getSelectedFields;
+
+function showContact(idx) {
+    rebuildContent();
+}
+
+function rebuildContent() {
+    const idx = document.getElementById('contact-select').value;
+    const c = contacts[idx];
+    const selected = getSelectedFields();
+
+    // Rebuild enrichment table
+    const table = document.getElementById('enrichment-table');
+    let html = '';
+    for (const field of selected) {
+        const val = fieldMap[field] ? fieldMap[field](c) : '—';
+        html += `<tr style="border-bottom:1px solid var(--sf-gray-2);">
+            <td style="padding:6px;font-weight:600;">${field}</td>
+            <td style="padding:6px;">${val}</td></tr>`;
+    }
+    table.innerHTML = html || '<tr><td style="padding:6px;color:var(--sf-gray-3);">No fields selected</td></tr>';
+
+    // Build prompt from selected fields
+    const parts = [];
+    if (selected.includes('Preferred Channel')) parts.push(`a personalised ${c.channel} message`);
+    else parts.push('a personalised message');
+    parts.push(`for ${c.name}`);
+    if (selected.includes('Loyalty Tier')) parts.push(`a ${c.tier} tier customer`);
+    if (selected.includes('Purchase Intent')) parts.push(`with ${c.intent} purchase intent`);
+    if (selected.includes('Sentiment')) parts.push(`who is feeling ${c.sentiment}`);
+    if (selected.includes('LTV')) parts.push(`LTV ${c.ltv}`);
+    if (selected.includes('Hobbies')) parts.push(`who enjoys ${c.hobby}`);
+    if (selected.includes('Favourite Brands')) parts.push(`who loves ${c.favBrands}`);
+    if (selected.includes('Country of Residence')) parts.push(`based in ${c.country}`);
+    if (selected.includes('Age Group')) parts.push(`age group ${c.ageGroup}`);
+    if (selected.includes('Lifestyle Quotient')) parts.push(`lifestyle: ${c.lifestyle}`);
+
+    const prompt = `Generate ${parts.join(', ')}.`;
+    document.getElementById('gen-prompt').textContent = prompt;
+
+    // Generate content dynamically
+    const firstName = c.name.split(' ')[0];
+    let content = `Hi ${firstName}! 🎉`;
+    if (selected.includes('Loyalty Tier')) content += ` As a valued ${c.tier} member,`;
+    content += ` we have an exclusive offer just for you.`;
+    if (selected.includes('Hobbies')) content += ` We know you enjoy ${c.hobby} —`;
+    if (selected.includes('Favourite Brands')) content += ` and love ${c.favBrands}.`;
+    if (selected.includes('Purchase Intent') && c.intent === 'High') content += ` Based on your interests,`;
+    content += ` enjoy 20% off your next purchase. Shop now!`;
+    document.getElementById('gen-content').textContent = content;
+}
+
+function submitForApproval() {
+    fetch('/api/activation/{{ activation.id if activation else "unknown" }}/content', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({status:'Submitted for Approval', contacts: contacts.map(c=>c.name), fields: getSelectedFields()})
+    }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.slack_redirect_url) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:12px;background:#d4edda;">Content submitted for approval! Redirecting to Slack…</p>'); setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200); }
+        else alert('Content submitted for approval!');
+    });
+}
+function approve() {
+    fetch('/api/activation/{{ activation.id if activation else "unknown" }}/content/approve', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({by: 'Senior Content Specialist'})
+    }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.slack_redirect_url) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:12px;background:#d4edda;">Content approved! Redirecting to Slack…</p>'); setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200); }
+        else alert('Content approved!');
+    });
+}
+function reject() {
+    fetch('/api/activation/{{ activation.id if activation else "unknown" }}/content/reject', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({by: 'Senior Content Specialist'})
+    }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.slack_redirect_url) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:12px;background:#f8d7da;">Content rejected. Redirecting to Slack…</p>'); setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200); }
+        else alert('Content rejected — please revise.');
+    });
+}
+
+// Apply stored enrichment fields (so Content Specialist sees manually added insights)
+function applyEnrichmentFields(fieldList) {
+    if (!Array.isArray(fieldList) || fieldList.length === 0) return;
+    document.querySelectorAll('.enrich-field').forEach(function(cb) {
+        cb.checked = fieldList.indexOf(cb.dataset.field) !== -1;
+    });
+    if (typeof rebuildContent === 'function') rebuildContent();
+}
+const initialEnrichmentFields = {{ enrichment_fields | tojson | safe }};
+applyEnrichmentFields(initialEnrichmentFields);
+
+// Fetch latest from API so Specialist always sees saved insights (avoids stale or overwritten state)
+var contentActivationId = '{{ activation.id if activation else "" }}';
+if (contentActivationId) {
+    fetch('/api/activation/' + contentActivationId + '/content')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var saved = data.fields || data.enrichment_fields;
+            if (Array.isArray(saved) && saved.length > 0) {
+                applyEnrichmentFields(saved);
+            }
+        })
+        .catch(function() {});
+}
+
+{% if role == 'specialist' or (activation and activation.status == 'Content Approved') %}
+document.querySelectorAll('.enrich-field').forEach(function(cb) { cb.disabled = true; });
+document.querySelectorAll('.enrich-check').forEach(function(el) { el.style.opacity = '0.6'; el.style.cursor = 'not-allowed'; });
+{% endif %}
+</script>
+{% endblock %}
+
+{% block agent_panel %}
+{% include "shared/activation_agent.html" %}
+{% endblock %}

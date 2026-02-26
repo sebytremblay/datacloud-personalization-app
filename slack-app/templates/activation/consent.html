@@ -1,0 +1,67 @@
+{% extends "shared/base.html" %}
+{% block title %}Consent Management{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>🔒 Consent Management</h2>
+    <p style="color:var(--sf-gray-4);margin-bottom:20px;">Review and manage channel consent for the segment audience.</p>
+
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;">
+        <div style="background:#d4edda;padding:16px;border-radius:8px;">
+            <div style="font-size:24px;font-weight:700;color:#155724;">92%</div>
+            <div style="font-size:14px;color:#155724;">📧 Email Consent</div>
+            <div style="font-size:12px;color:#2e844a;">13,425 / 14,592 opted in</div>
+        </div>
+        <div style="background:#d4edda;padding:16px;border-radius:8px;">
+            <div style="font-size:24px;font-weight:700;color:#155724;">87%</div>
+            <div style="font-size:14px;color:#155724;">💬 WhatsApp Consent</div>
+            <div style="font-size:12px;color:#2e844a;">12,695 / 14,592 opted in</div>
+        </div>
+        <div style="background:#d4edda;padding:16px;border-radius:8px;">
+            <div style="font-size:24px;font-weight:700;color:#155724;">78%</div>
+            <div style="font-size:14px;color:#155724;">📱 SMS Consent</div>
+            <div style="font-size:12px;color:#2e844a;">11,382 / 14,592 opted in</div>
+        </div>
+        <div style="background:#fff3cd;padding:16px;border-radius:8px;">
+            <div style="font-size:24px;font-weight:700;color:#856404;">65%</div>
+            <div style="font-size:14px;color:#856404;">🔔 Push Consent</div>
+            <div style="font-size:12px;color:#856404;">9,485 / 14,592 opted in</div>
+        </div>
+    </div>
+
+    <div style="margin-top:20px;padding:14px;background:var(--sf-light);border-radius:6px;font-size:13px;">
+        ℹ️ Members without consent for a specific channel will be automatically excluded from that channel's activation.
+        Consent data is sourced from Data Cloud Contact Point objects.
+    </div>
+
+    <div class="btn-group">
+        <button class="btn btn-primary" onclick="saveConsent()">✅ Confirm Consent</button>
+        <a href="/activation/{{ activation.id if activation else '' }}" class="btn btn-outline">↩️ Back</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function saveConsent() {
+    fetch('/api/activation/{{ activation.id if activation else "unknown" }}/consent', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({email:92, whatsapp:87, sms:78, push:65})
+    }).then(function() {
+        return fetch('/api/activation/{{ activation.id if activation else "unknown" }}/consent/confirm', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({by: 'Campaign Manager'})
+        });
+    }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.slack_redirect_url) window.location.href = d.slack_redirect_url;
+        else window.location.href = '/activation/content/{{ activation.id }}?from={{ request.args.get("from","") }}&role={{ request.args.get("role","") }}';
+    });
+}
+</script>
+{% endblock %}
+
+{% block agent_panel %}
+{% include "shared/activation_agent.html" %}
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends "shared/base.html" %}
+{% block title %}Create Campaign{% endblock %}
+
+{% block sidebar %}
+{{ super() }}
+<a href="#" class="active">Configuration</a>
+<a href="#">Business Outcomes</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;gap:24px;">
+    <div style="flex:1;">
+        <div class="card">
+            <h2>📋 Campaign Configuration</h2>
+
+            <div class="form-group">
+                <label>Special Occasion</label>
+                <input class="form-control" id="occasion" value="{{ campaign.get('occasion','') }}" placeholder="e.g. Diwali, Black Friday">
+            </div>
+
+            <h3>Segment Configuration</h3>
+            <div class="form-group">
+                <label>Associated Campaign</label>
+                <div style="background:var(--sf-light);padding:12px;border-radius:6px;border-left:3px solid var(--sf-blue);font-style:italic;">
+                    {{ campaign.get('brief', 'No brief provided') }}
+                </div>
+            </div>
+
+            <h3>Segment Rules</h3>
+            <div id="rules-container">
+                {% if campaign.get('rules') %}
+                    {% for rule in campaign['rules'].get('inclusion', []) %}
+                    <div class="rule-row">
+                        <span class="rule-field">{{ rule.field }}</span>
+                        <span class="rule-op">{{ rule.operator }}</span>
+                        <span class="rule-val">{{ rule.value }}</span>
+                        <span class="rule-toggle"></span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="rule-row">
+                        <span class="rule-field">Sentiment</span>
+                        <span class="rule-op">IN</span>
+                        <span class="rule-val">('Happy', 'Elated', 'Excited', 'Satisfied', 'Pleased')</span>
+                        <span class="rule-toggle"></span>
+                    </div>
+                    <div class="rule-row">
+                        <span class="rule-field">Churn Risk</span>
+                        <span class="rule-op">&lt;=</span>
+                        <span class="rule-val">0.1</span>
+                        <span class="rule-toggle"></span>
+                    </div>
+                    <div class="rule-row">
+                        <span class="rule-field">Channel Engagement Score</span>
+                        <span class="rule-op">&gt;=</span>
+                        <span class="rule-val">0.8</span>
+                        <span class="rule-toggle"></span>
+                    </div>
+                    <div class="rule-row">
+                        <span class="rule-field">Loyalty Tier</span>
+                        <span class="rule-op">IN</span>
+                        <span class="rule-val">('Gold', 'Platinum')</span>
+                        <span class="rule-toggle"></span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <h3 style="margin-top:16px;">Exclusions</h3>
+            <div class="rule-row" style="border-left:3px solid var(--sf-danger);">
+                <span class="rule-field">Conversion Date</span>
+                <span class="rule-op">&gt;=</span>
+                <span class="rule-val">3 days ago</span>
+                <span class="rule-toggle"></span>
+            </div>
+
+            <div class="form-group" style="margin-top:16px;">
+                <label>Segment Name</label>
+                <input class="form-control" id="seg-name" value="{{ campaign.get('brief','Campaign Segment')[:80] }}">
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-outline" onclick="addRule()">+ Add Rule</button>
+                <button class="btn btn-primary" onclick="saveSegment()">💾 Save Segment</button>
+                <a href="/" class="btn btn-outline">↩️ Exit to Slack</a>
+            </div>
+        </div>
+    </div>
+
+    <div style="width:340px;">
+        <div class="card">
+            <h2>📊 Business Outcomes</h2>
+            <div style="text-align:center;padding:20px 0;">
+                <div style="font-size:11px;color:var(--sf-gray-3);">22 mappings</div>
+                <div style="margin:12px 0;font-size:13px;">⬇️</div>
+                <div style="padding:10px;background:var(--sf-gray-1);border-radius:6px;margin-bottom:8px;">
+                    <div>🔄 Identity Resolution</div>
+                    <div style="font-size:12px;color:var(--sf-gray-3);">8,230 profiles</div>
+                </div>
+                <div style="font-size:13px;">⬇️</div>
+                <div style="padding:10px;background:var(--sf-gray-1);border-radius:6px;margin-bottom:8px;">
+                    📋 Campaign
+                </div>
+                <div style="font-size:13px;">⬇️</div>
+                <div style="padding:10px;background:var(--sf-gray-1);border-radius:6px;">
+                    👥 Segmentation
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block agent_panel %}
+<div class="agent-panel">
+    <div class="agent-header">
+        C360 Builder Agent
+        <div class="status">Online</div>
+    </div>
+    <div class="agent-messages" id="agent-messages">
+        <div class="agent-msg bot">
+            👋 I've set up the segment rules based on your campaign brief. You can:
+            <ul style="margin:8px 0 0 16px;font-size:12px;">
+                <li>Toggle rules on/off using the switches</li>
+                <li>Add new rules conversationally</li>
+                <li>Set the publish schedule</li>
+                <li>Preview & analyse the audience</li>
+            </ul>
+        </div>
+        <div class="agent-msg bot" style="margin-top:12px;">
+            What time of day would you like to publish? Please enter the time in 24-hour format (e.g., 09:00, 14:30) or type it in chat.
+        </div>
+    </div>
+    <div class="agent-input">
+        <input type="text" id="agent-input" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendAgentMsg()">
+        <button onclick="sendAgentMsg()">Send</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addRule() {
+    const container = document.getElementById('rules-container');
+    const row = document.createElement('div');
+    row.className = 'rule-row';
+    row.innerHTML = `
+        <input class="form-control" style="width:180px" placeholder="Field">
+        <select class="form-control" style="width:80px">
+            <option>=</option><option>!=</option><option>&gt;=</option><option>&lt;=</option><option>IN</option>
+        </select>
+        <input class="form-control" style="flex:1" placeholder="Value">
+        <span class="rule-toggle"></span>
+    `;
+    container.appendChild(row);
+}
+
+function saveSegment() {
+    const name = document.getElementById('seg-name').value;
+    fetch('/api/segment', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name: name, status: 'Draft'})
+    })
+    .then(r => r.json())
+    .then(d => {
+        addBotMsg(`✅ Segment "${d.name}" saved as Draft with ${d.member_count || 0} members. You can now exit to Slack or continue editing.`);
+    });
+}
+
+function sendAgentMsg() {
+    const input = document.getElementById('agent-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    const msgs = document.getElementById('agent-messages');
+    msgs.innerHTML += `<div class="agent-msg user">${text}</div>`;
+
+    setTimeout(() => {
+        if (text.match(/\d{1,2}:\d{2}/)) {
+            addBotMsg(`Publish schedule set: Daily at ${text}. Ready to save the segment? You can also add more rules or inspect profiles to see why they qualify.`);
+        } else {
+            addBotMsg(`Got it! I'll incorporate "${text}" into the segment configuration.`);
+        }
+    }, 600);
+    msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addBotMsg(text) {
+    const msgs = document.getElementById('agent-messages');
+    msgs.innerHTML += `<div class="agent-msg bot">${text}</div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+}
+</script>
+{% endblock %}

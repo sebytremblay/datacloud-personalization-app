@@ -1,0 +1,709 @@
+{% extends "shared/base.html" %}
+{% block title %}Create Segment{% endblock %}
+
+{% block sidebar %}
+{{ super() }}
+<a href="#" class="active">Segment Builder</a>
+<a href="#" onclick="showPreview();return false;">Preview</a>
+<a href="#" onclick="showAnalytics();return false;">Analytics</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
+        <h2 style="margin:0;">➕ Create New Segment</h2>
+        <div id="audience-badge" style="background:var(--sf-blue);color:#fff;padding:6px 16px;border-radius:20px;font-weight:700;font-size:16px;margin-left:auto;">
+            👥 <span id="audience-count">14,592</span> members
+        </div>
+    </div>
+    <p style="color:var(--sf-gray-4);margin-bottom:16px;">
+        Campaign: <em>{{ (campaign or {}).get('brief', 'N/A') }}</em>
+    </p>
+    <div class="form-group">
+        <label>Segment Name</label>
+        <input class="form-control" id="seg-name" value="{{ (segment.name if segment and segment.name else 'Win-back High Value At-Risk Customers')|e }}">
+    </div>
+    <div class="form-group">
+        <label>Description</label>
+        <textarea class="form-control" id="seg-desc" rows="2">{{ (segment.description if segment and segment.description else 'Auto-generated segment for win-back campaign targeting high-value customers at risk of churn')|e }}</textarea>
+    </div>
+
+    <h3>Inclusion Rules</h3>
+    <div id="inclusion-rules"></div>
+
+    <h3 style="margin-top:16px;">Exclusion Rules</h3>
+    <div id="exclusion-rules"></div>
+
+    <h3 style="margin-top:16px;">Publish Frequency</h3>
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">
+        <div class="form-group" style="margin:0;">
+            <select class="form-control" id="publish-freq" style="width:180px;" onchange="onFreqChange(this.value)">
+                <option value="">Select frequency…</option>
+                <option value="on-demand">On-demand</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+            </select>
+        </div>
+        <div id="freq-detail" class="form-group" style="margin:0;display:none;"></div>
+    </div>
+</div>
+
+<div class="card" id="preview-section" style="display:none;">
+    <h2>👁️ Audience Preview</h2>
+    <div id="preview-content" style="font-size:13px;"></div>
+</div>
+
+<div class="card" id="overlap-section" style="display:none;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <h2 style="margin:0;">🔄 Segment Overlap Analysis</h2>
+        <span style="font-size:12px;color:var(--sf-gray-4);margin-left:auto;">Showing overlap with existing segments</span>
+    </div>
+    <div id="venn-container" style="display:flex;justify-content:center;margin-bottom:20px;"></div>
+    <div id="overlap-details" style="margin-top:16px;"></div>
+    <div id="overlap-warning" style="display:none;margin-top:16px;padding:12px 16px;background:#fff8e1;border-left:4px solid #ff9800;border-radius:4px;font-size:13px;"></div>
+</div>
+
+<div class="card" id="analytics-section" style="display:none;">
+    <h2>📊 Segment Analytics</h2>
+    <p style="font-size:12px;color:var(--sf-gray-4);margin-bottom:12px;">Click any slice to see matching members.</p>
+    <div id="analytics-charts" style="display:flex;gap:24px;flex-wrap:wrap;"></div>
+    <div class="card" id="slice-members" style="display:none;margin-top:16px;">
+        <h3 id="slice-title"></h3>
+        <div id="slice-content" style="font-size:13px;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block agent_panel %}
+<div class="agent-panel">
+    <div class="agent-header">
+        🔍 Segmentation Agent
+        <div class="status">Online</div>
+    </div>
+    <div class="agent-messages" id="agent-messages">
+        <div class="agent-msg bot">
+            I've set up rules based on the campaign brief. Use sliders to adjust thresholds, or type natural phrases to add rules — you can add multiple at once with commas, e.g. <em>Happy customers, Big spenders</em>.
+        </div>
+    </div>
+    <div class="agent-input">
+        <input type="text" id="agent-input" placeholder="e.g. Happy customers, Big spenders…" onkeydown="if(event.key==='Enter')sendAgentMsg()">
+        <button onclick="sendAgentMsg()">Send</button>
+    </div>
+</div>
+
+<style>
+.agent-action-btn {
+    padding: 5px 12px; font-size: 11px; border: 1px solid var(--sf-gray-2);
+    border-radius: 16px; background: #fff; cursor: pointer; transition: all .15s;
+    color: var(--sf-blue); font-weight: 600; display: inline-block; text-decoration: none;
+}
+.agent-action-btn:hover { background: var(--sf-light); }
+.agent-action-btn.save { background: var(--sf-success); color: #fff; border-color: var(--sf-success); }
+.agent-action-btn.exit { background: var(--sf-dark); color: #fff; border-color: var(--sf-dark); }
+.rule-card {
+    background: var(--sf-gray-1); border-radius: 8px; padding: 14px 16px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 12px;
+}
+.rule-card .rule-label { font-weight: 600; color: var(--sf-dark); font-size: 14px; flex:1; }
+.rule-card .rule-val-display {
+    min-width: 60px; text-align: center; font-weight: 700; color: var(--sf-blue); font-size: 15px;
+    background: #fff; border-radius: 4px; padding: 4px 8px; border: 1px solid var(--sf-gray-2);
+}
+.rule-card .rule-btn {
+    font-size: 11px; padding: 3px 8px; border: 1px solid var(--sf-gray-2); border-radius: 4px;
+    background: #fff; cursor: pointer; color: var(--sf-gray-4); transition: all .15s;
+}
+.rule-card .rule-btn:hover { border-color: var(--sf-blue); color: var(--sf-blue); }
+.rule-card .rule-btn.del:hover { border-color: var(--sf-danger); color: var(--sf-danger); }
+input[type="range"] {
+    -webkit-appearance: none; height: 6px; border-radius: 3px; width: 180px;
+    background: linear-gradient(to right, var(--sf-blue) 0%, var(--sf-gray-2) 100%); outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--sf-blue); cursor: pointer; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.pivot-select { font-size: 12px; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--sf-gray-2); margin-bottom: 8px; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const segmentId = new URLSearchParams(window.location.search).get('segment') || 'latest';
+let segmentStatus = 'Draft';
+let baseAudience = 14592;
+let initialRuleCount = 0;
+
+const defaultRules = [
+    {id:'r0', field:'Loyalty Tier', op:'IN', value:"Gold, Platinum", type:'select'},
+    {id:'r1', field:'Churn Risk', op:'>', value:0.8, type:'slider', min:0, max:1, step:0.05},
+    {id:'r2', field:'Last Purchase', op:'>=', value:30, type:'slider', min:0, max:120, step:5, unit:' days'},
+];
+let rules = [...defaultRules];
+let exclusionRules = [];
+
+function normalizeRuleFromApi(r, i, prefix) {
+    const op = r.operator != null ? r.operator : r.op;
+    const val = r.value;
+    const numVal = typeof val === 'number' ? val : parseFloat(val);
+    const isNum = !isNaN(numVal) && (val === numVal || String(val).trim() === String(numVal));
+    const couldBeNum = !isNum && !isNaN(numVal);
+    const treatAsNum = isNum || (couldBeNum && r.type === 'slider');
+    const type = r.type || (isNum ? 'slider' : (couldBeNum ? 'slider' : 'select'));
+    const range = (treatAsNum && numVal <= 1) ? { min: 0, max: 1, step: 0.05 } : (treatAsNum ? { min: 0, max: Math.max(200, numVal * 2), step: numVal <= 1 ? 0.05 : 5 } : { min: 0, max: 200, step: 5 });
+    const unit = r.unit || (r.field && r.field.toLowerCase().includes('purchase') ? ' days' : (r.field && r.field.toLowerCase().includes('value') ? '$' : ''));
+    return {
+        id: (prefix || 'r') + i,
+        field: r.field,
+        op: op,
+        value: treatAsNum ? numVal : val,
+        type: type,
+        min: parseFloat(r.min) != null && !isNaN(parseFloat(r.min)) ? parseFloat(r.min) : range.min,
+        max: parseFloat(r.max) != null && !isNaN(parseFloat(r.max)) ? parseFloat(r.max) : range.max,
+        step: parseFloat(r.step) != null && !isNaN(parseFloat(r.step)) ? parseFloat(r.step) : range.step,
+        unit: r.unit != null ? r.unit : unit,
+    };
+}
+
+const ruleMap = {
+    'happy customers': {field:'Sentiment', op:'IN', value:'Happy, Pleased, Elated', type:'select', audienceDelta:-2100},
+    'happy': {field:'Sentiment', op:'IN', value:'Happy, Pleased, Elated', type:'select', audienceDelta:-2100},
+    'highly engaged customers': {field:'Engagement Score', op:'>=', value:0.8, type:'slider', min:0, max:1, step:0.05, audienceDelta:-3200},
+    'highly engaged': {field:'Engagement Score', op:'>=', value:0.8, type:'slider', min:0, max:1, step:0.05, audienceDelta:-3200},
+    'big spenders': {field:'Lifetime Value', op:'>=', value:500, type:'slider', min:0, max:2000, step:50, unit:'$', audienceDelta:-4500},
+    'high spenders': {field:'Lifetime Value', op:'>=', value:500, type:'slider', min:0, max:2000, step:50, unit:'$', audienceDelta:-4500},
+    'email lovers': {field:'Preferred Channel', op:'=', value:'Email', type:'select', audienceDelta:-5800},
+    'whatsapp users': {field:'Preferred Channel', op:'=', value:'WhatsApp', type:'select', audienceDelta:-6100},
+    'high purchase intent': {field:'Purchase Intent', op:'>=', value:0.8, type:'slider', min:0, max:1, step:0.05, audienceDelta:-3800},
+    'low churn risk': {field:'Churn Risk', op:'<=', value:0.3, type:'slider', min:0, max:1, step:0.05, audienceDelta:-2900},
+    'millennials': {field:'Age Group', op:'=', value:'Millennial (25-40)', type:'select', audienceDelta:-4200},
+    'recent visitors': {field:'Last Website Visit', op:'<=', value:7, type:'slider', min:0, max:90, step:1, unit:' days', audienceDelta:-5100},
+};
+
+const pivotData = {
+    'Purchase Intent': {High:35, Medium:40, Low:25},
+    'Loyalty Tier': {Gold:20, Silver:45, Bronze:35},
+    'Channel Affinity': {Email:28, SMS:18, WhatsApp:27, Push:15, Web:12},
+    'Sentiment': {Happy:25, Elated:15, Satisfied:30, Pleased:20, Neutral:10},
+    'Hobby': {Sports:22, Music:18, Travel:20, Reading:15, Cooking:12, Gaming:13},
+    'Churn Risk': {Low:50, Medium:30, High:20},
+};
+const pivotNames = Object.keys(pivotData);
+
+const allProfiles = [
+    {name:'Priya Sharma', tier:'Gold', intent:'High', sentiment:'Happy', engagement:0.92, churn:0.85, lastPurchase:42, hobby:'Travel', channel:'WhatsApp', ltv:820},
+    {name:'James Carter', tier:'Platinum', intent:'Medium', sentiment:'Satisfied', engagement:0.85, churn:0.91, lastPurchase:55, hobby:'Sports', channel:'Email', ltv:1200},
+    {name:'Aisha Khan', tier:'Gold', intent:'High', sentiment:'Excited', engagement:0.88, churn:0.83, lastPurchase:38, hobby:'Music', channel:'SMS', ltv:650},
+    {name:'Raj Patel', tier:'Gold', intent:'High', sentiment:'Pleased', engagement:0.91, churn:0.87, lastPurchase:47, hobby:'Reading', channel:'WhatsApp', ltv:780},
+    {name:'Emily Chen', tier:'Platinum', intent:'Medium', sentiment:'Happy', engagement:0.87, churn:0.82, lastPurchase:33, hobby:'Cooking', channel:'Email', ltv:950},
+    {name:'Carlos Mendez', tier:'Silver', intent:'Low', sentiment:'Neutral', engagement:0.65, churn:0.45, lastPurchase:72, hobby:'Gaming', channel:'Push', ltv:320},
+    {name:'Sophie Martin', tier:'Gold', intent:'High', sentiment:'Elated', engagement:0.94, churn:0.88, lastPurchase:40, hobby:'Travel', channel:'Email', ltv:1100},
+    {name:'Kenji Tanaka', tier:'Bronze', intent:'Medium', sentiment:'Satisfied', engagement:0.72, churn:0.55, lastPurchase:60, hobby:'Sports', channel:'SMS', ltv:410},
+    {name:'Fatima Al-Rashid', tier:'Gold', intent:'High', sentiment:'Happy', engagement:0.90, churn:0.86, lastPurchase:35, hobby:'Music', channel:'WhatsApp', ltv:890},
+    {name:'Oliver Wright', tier:'Platinum', intent:'Medium', sentiment:'Pleased', engagement:0.83, churn:0.80, lastPurchase:50, hobby:'Reading', channel:'Email', ltv:1050},
+];
+
+async function loadRules() {
+    try {
+        const resp = await fetch(`/api/segment/${segmentId}/rules`);
+        const data = await resp.json();
+        const segRules = data.rules || {};
+        if (segRules.inclusion && segRules.inclusion.length > 0) {
+            rules = segRules.inclusion.map((r, i) => normalizeRuleFromApi(r, i, 'r'));
+        }
+        if (segRules.exclusion && segRules.exclusion.length > 0) {
+            exclusionRules = segRules.exclusion.map((r, i) => normalizeRuleFromApi(r, i, 'ex'));
+        } else {
+            exclusionRules = [];
+        }
+        segmentStatus = data.status || 'Draft';
+        if (data.member_count && data.member_count > 0) {
+            baseAudience = data.member_count;
+            for (let i = 0; i < rules.length; i++) {
+                baseAudience += (800 + i * 350);
+            }
+        }
+        initialRuleCount = rules.length;
+    } catch(e) {}
+    renderRules();
+    renderExclusionRules();
+    recalcAudience();
+    showActionButtons();
+}
+
+function recalcAudience() {
+    let count = baseAudience;
+    rules.forEach((r, i) => {
+        let reduction = 800 + i * 350;
+        if (r.type === 'slider' && typeof r.value === 'number' && r.max > 0) {
+            const ratio = Math.abs(r.value - (r.min || 0)) / (r.max - (r.min || 0));
+            const tightness = (r.op === '>=' || r.op === '>') ? (1 - ratio) : ratio;
+            reduction = Math.round(reduction * (0.4 + tightness * 1.2));
+        }
+        count -= reduction;
+    });
+    exclusionRules.forEach((r, i) => {
+        count -= (400 + i * 200);
+    });
+    count = Math.max(count, 820);
+    document.getElementById('audience-count').textContent = count.toLocaleString();
+    return count;
+}
+
+function renderRules() {
+    const container = document.getElementById('inclusion-rules');
+    container.innerHTML = '';
+    const editable = !['Active','Approved'].includes(segmentStatus);
+    rules.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'rule-card';
+        let controlHtml = '';
+        if (r.type === 'slider' && typeof r.value === 'number') {
+            const unit = r.unit || '';
+            controlHtml = `
+                <input type="range" min="${r.min||0}" max="${r.max||1}" step="${r.step||0.05}" value="${r.value}"
+                    oninput="updateSlider('${r.id}', this.value)">
+                <span class="rule-val-display" id="val-${r.id}">${r.unit==='$'?'$'+r.value:r.value+(unit||'')}</span>`;
+        } else {
+            controlHtml = `<span class="rule-val-display">${r.value}</span>`;
+        }
+        let actionsHtml = editable ? `
+            <button class="rule-btn" onclick="editRule('${r.id}')">✏️ Edit</button>
+            <button class="rule-btn del" onclick="deleteRule('${r.id}')">🗑️</button>` : '';
+        div.innerHTML = `<div class="rule-label">${r.field} <span style="color:var(--sf-blue);font-size:12px;">${r.op}</span></div>${controlHtml}${actionsHtml}`;
+        container.appendChild(div);
+    });
+}
+
+function renderExclusionRules() {
+    const container = document.getElementById('exclusion-rules');
+    if (!container) return;
+    container.innerHTML = '';
+    const editable = !['Active','Approved'].includes(segmentStatus);
+    exclusionRules.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'rule-card';
+        let controlHtml = '';
+        if (r.type === 'slider' && typeof r.value === 'number') {
+            const unit = r.unit || '';
+            controlHtml = `
+                <input type="range" min="${r.min||0}" max="${r.max||1}" step="${r.step||0.05}" value="${r.value}"
+                    oninput="updateExclusionSlider('${r.id}', this.value)">
+                <span class="rule-val-display" id="val-${r.id}">${r.unit==='$'?'$'+r.value:r.value+(unit||'')}</span>`;
+        } else {
+            controlHtml = `<span class="rule-val-display">${r.value}</span>`;
+        }
+        let actionsHtml = editable ? `
+            <button class="rule-btn" onclick="editExclusionRule('${r.id}')">✏️ Edit</button>
+            <button class="rule-btn del" onclick="deleteExclusionRule('${r.id}')">🗑️</button>` : '';
+        div.innerHTML = `<div class="rule-label">🚫 ${r.field} <span style="color:var(--sf-blue);font-size:12px;">${r.op}</span></div>${controlHtml}${actionsHtml}`;
+        container.appendChild(div);
+    });
+}
+
+function updateExclusionSlider(id, val) {
+    const rule = exclusionRules.find(r => r.id === id);
+    if (!rule) return;
+    rule.value = parseFloat(val);
+    const el = document.getElementById('val-' + id);
+    if (el) el.textContent = rule.unit === '$' ? '$' + val : val + (rule.unit || '');
+    recalcAudience(); syncRules(); scheduleOverlapRefresh();
+}
+function editExclusionRule(id) {
+    const rule = exclusionRules.find(r => r.id === id);
+    if (!rule) return;
+    const nv = prompt('Edit exclusion "' + rule.field + '" value:', rule.value);
+    if (nv !== null) { rule.value = isNaN(nv) ? nv : parseFloat(nv); renderExclusionRules(); recalcAudience(); syncRules(); showActionButtons(); }
+}
+function deleteExclusionRule(id) {
+    const rule = exclusionRules.find(r => r.id === id);
+    if (!rule) return;
+    exclusionRules = exclusionRules.filter(r => r.id !== id);
+    renderExclusionRules(); recalcAudience(); syncRules(); showActionButtons(); scheduleOverlapRefresh();
+}
+
+function updateSlider(id, val) {
+    const rule = rules.find(r => r.id === id);
+    if (!rule) return;
+    rule.value = parseFloat(val);
+    const unit = rule.unit || '';
+    document.getElementById('val-' + id).textContent = rule.unit==='$' ? '$'+val : val+unit;
+    recalcAudience();
+    syncRules();
+    scheduleOverlapRefresh();
+}
+
+function editRule(id) {
+    const rule = rules.find(r => r.id === id);
+    if (!rule) return;
+    const nv = prompt(`Edit "${rule.field}" value:`, rule.value);
+    if (nv !== null) { rule.value = isNaN(nv) ? nv : parseFloat(nv); renderRules(); recalcAudience(); syncRules(); addBotMsg(`✏️ Updated <strong>${rule.field}</strong> → <strong>${rule.value}</strong>.`); showActionButtons(); scheduleOverlapRefresh(); }
+}
+
+function deleteRule(id) {
+    const rule = rules.find(r => r.id === id);
+    if (!rule) return;
+    rules = rules.filter(r => r.id !== id);
+    renderRules(); recalcAudience(); syncRules();
+    addBotMsg(`🗑️ Removed: <strong>${rule.field}</strong>. Audience: <strong>${recalcAudience().toLocaleString()}</strong>.`);
+    showActionButtons();
+    scheduleOverlapRefresh();
+}
+
+function syncRules() {
+    const payload = {
+        rules: {
+            inclusion: rules.map(r => ({field:r.field,operator:r.op,value:String(r.value),type:r.type,min:r.min,max:r.max,step:r.step,unit:r.unit})),
+            exclusion: exclusionRules.map(r => ({field:r.field,operator:r.op,value:String(r.value),type:r.type,min:r.min,max:r.max,step:r.step,unit:r.unit})),
+        },
+    };
+    return fetch(`/api/segment/${segmentId}/rules`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+}
+
+function showActionButtons() {
+    addBotHtml(`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+        <button class="agent-action-btn" onclick="agentAction('add_rule')">+ Add Rule</button>
+        <button class="agent-action-btn" onclick="agentAction('inspect')">🔎 Inspect</button>
+        <button class="agent-action-btn" onclick="agentAction('preview')">👁️ Preview</button>
+        <button class="agent-action-btn" onclick="agentAction('analytics')">📊 Analytics</button>
+        <button class="agent-action-btn" onclick="agentAction('overlap')" style="background:#7c4dff;color:#fff;border-color:#7c4dff;">🔄 Overlap Analysis</button>
+        <button class="agent-action-btn save" onclick="agentAction('save')">💾 Save</button>
+        <button class="agent-action-btn exit" onclick="agentAction('exit')">↩️ Exit to Slack</button>
+    </div>`);
+}
+
+function onFreqChange(val) {
+    const detail = document.getElementById('freq-detail');
+    detail.style.display = 'block';
+    if (val === 'daily') {
+        detail.innerHTML = '<label style="font-size:12px;font-weight:600;">Time of day</label><input type="time" class="form-control" style="width:140px;" id="freq-time" value="15:00" onchange="onFreqDetailChange()">';
+        addBotMsg(`✅ Frequency: <strong>Daily</strong>. Select the time of day.`);
+    } else if (val === 'weekly') {
+        detail.innerHTML = '<label style="font-size:12px;font-weight:600;">Day of week</label><select class="form-control" style="width:160px;" id="freq-day" onchange="onFreqDetailChange()"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>';
+        addBotMsg(`✅ Frequency: <strong>Weekly</strong>. Select the day of the week.`);
+    } else if (val === 'monthly') {
+        detail.innerHTML = '<label style="font-size:12px;font-weight:600;">Day of month</label><select class="form-control" style="width:120px;" id="freq-dom" onchange="onFreqDetailChange()">' + Array.from({length:28},(_,i)=>`<option>${i+1}</option>`).join('') + '</select>';
+        addBotMsg(`✅ Frequency: <strong>Monthly</strong>. Select the day of the month.`);
+    } else if (val === 'on-demand') {
+        detail.innerHTML = '<label style="font-size:12px;font-weight:600;">Trigger event</label><select class="form-control" style="width:200px;" id="freq-event" onchange="onFreqDetailChange()"><option>Checkout</option><option>Add to Cart</option><option>Page View</option><option>Sign Up</option><option>Abandoned Cart</option><option>Purchase Complete</option></select>';
+        addBotMsg(`✅ Frequency: <strong>On-demand</strong>. Select the trigger event.`);
+    } else {
+        detail.style.display = 'none';
+    }
+    showActionButtons();
+}
+
+function onFreqDetailChange() {
+    const freq = document.getElementById('publish-freq').value;
+    let detail = '';
+    if (freq === 'daily') detail = document.getElementById('freq-time')?.value || '';
+    else if (freq === 'weekly') detail = document.getElementById('freq-day')?.value || '';
+    else if (freq === 'monthly') detail = 'Day ' + (document.getElementById('freq-dom')?.value || '');
+    else if (freq === 'on-demand') detail = document.getElementById('freq-event')?.value || '';
+    addBotMsg(`⏰ Schedule: <strong>${freq}</strong> — ${detail}`);
+    showActionButtons();
+}
+
+function extractName(text) {
+    return text.toLowerCase()
+        .replace(/^(is|does|can you find|find|search for|look for|check if|check)\s+/i, '')
+        .replace(/\s+(in the segment|in this segment|there|in segment|exist|exists|present|found)\??$/i, '')
+        .replace(/\?$/,'').trim();
+}
+
+function findProfile(q) { return allProfiles.find(p => p.name.toLowerCase().includes(q.toLowerCase())); }
+
+function agentAction(action) {
+    switch(action) {
+        case 'add_rule': addBotMsg("Type phrases separated by commas, e.g. <em>Happy customers, Big spenders</em>"); break;
+        case 'inspect': addBotMsg("🔎 Type a name or ask <em>Is Raj Patel in the segment?</em>"); break;
+        case 'preview': showPreview(); addBotMsg("👁️ Preview shown. Click any row for details."); showActionButtons(); break;
+        case 'analytics': showAnalytics(); addBotMsg("📊 Analytics shown. Click any slice to see matching members."); showActionButtons(); break;
+        case 'overlap': showOverlapAnalysis(); break;
+        case 'save': saveSegment(); break;
+        case 'exit': addBotMsg("↩️ Syncing rules & navigating to Slack…"); syncRules().then(()=>{window.location.href='{{ slack_url|default("https://app.slack.com/client/T0AGXGXA4SU") }}/{{ campaign_channel or "C0AGY1PUBHN" }}';}); break;
+    }
+}
+
+function showPreview() {
+    const s = document.getElementById('preview-section'); s.style.display = 'block';
+    let h = '<table style="width:100%;border-collapse:collapse;">';
+    h += '<tr style="background:var(--sf-gray-1);"><th style="padding:8px;text-align:left;">Name</th><th>Tier</th><th>Intent</th><th>Sentiment</th><th>Churn</th><th>Last Purchase</th><th>LTV</th></tr>';
+    allProfiles.forEach(p => {
+        h += `<tr style="border-bottom:1px solid var(--sf-gray-2);cursor:pointer;" onclick="addBotMsg('👤 <strong>${p.name}</strong>: ${p.tier}, ${p.sentiment}, churn ${p.churn}, LTV $${p.ltv}');showActionButtons()"><td style="padding:8px;">${p.name}</td><td>${p.tier}</td><td>${p.intent}</td><td>${p.sentiment}</td><td>${p.churn}</td><td>${p.lastPurchase}d</td><td>$${p.ltv}</td></tr>`;
+    });
+    document.getElementById('preview-content').innerHTML = h + '</table>';
+    s.scrollIntoView({behavior:'smooth'});
+}
+
+let chartInstances = [];
+function showAnalytics() {
+    document.getElementById('analytics-section').style.display = 'block';
+    renderAnalyticsCharts(['Purchase Intent','Channel Affinity','Sentiment']);
+    document.getElementById('analytics-section').scrollIntoView({behavior:'smooth'});
+}
+
+function renderAnalyticsCharts(sel) {
+    chartInstances.forEach(c=>c.destroy()); chartInstances = [];
+    const container = document.getElementById('analytics-charts'); container.innerHTML = '';
+    const colors = ['#0176d3','#2e844a','#fe9339','#ea001e','#706e6b','#9c27b0','#00bcd4'];
+    sel.forEach((piv,idx) => {
+        const wrap = document.createElement('div'); wrap.style.cssText = 'min-width:240px;';
+        const s = document.createElement('select'); s.className = 'pivot-select';
+        pivotNames.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;if(p===piv)o.selected=true;s.appendChild(o);});
+        s.onchange = function(){sel[idx]=this.value;renderAnalyticsCharts(sel);};
+        wrap.appendChild(s);
+        const h3=document.createElement('h3');h3.textContent=piv;h3.style.fontSize='14px';wrap.appendChild(h3);
+        const cd=document.createElement('div');cd.className='chart-container';
+        const cv=document.createElement('canvas');cd.appendChild(cv);wrap.appendChild(cd);container.appendChild(wrap);
+        const data=pivotData[piv]||{};const labels=Object.keys(data);const values=Object.values(data);
+        chartInstances.push(new Chart(cv,{type:'pie',data:{labels,datasets:[{data:values,backgroundColor:colors}]},
+            options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},
+            onClick:(evt,el)=>{if(el.length>0)showSliceMembers(piv,labels[el[0].index],values[el[0].index]);}}}));
+    });
+}
+
+function showSliceMembers(pivot, label, pct) {
+    const fieldMap = {'Purchase Intent':'intent','Loyalty Tier':'tier','Channel Affinity':'channel','Sentiment':'sentiment','Hobby':'hobby','Churn Risk':'churnBucket'};
+    const field = fieldMap[pivot];
+    let filtered = allProfiles.filter(p => {
+        if (field==='churnBucket') { if(label==='Low')return p.churn<0.5;if(label==='Medium')return p.churn>=0.5&&p.churn<0.8;return p.churn>=0.8; }
+        return (p[field]||'').toLowerCase()===label.toLowerCase();
+    });
+    if(!filtered.length) filtered = allProfiles.slice(0,3);
+    const sec=document.getElementById('slice-members');sec.style.display='block';
+    document.getElementById('slice-title').textContent=`👥 ${filtered.length} members — ${pivot}: ${label} (${pct}%)`;
+    let h='<table style="width:100%;border-collapse:collapse;"><tr style="background:var(--sf-gray-1);"><th style="padding:6px;text-align:left;">Name</th><th>Tier</th><th>Sentiment</th><th>Channel</th><th>Hobby</th><th>Churn</th><th>LTV</th></tr>';
+    filtered.slice(0,10).forEach(p=>{h+=`<tr style="border-bottom:1px solid var(--sf-gray-2);"><td style="padding:6px;">${p.name}</td><td>${p.tier}</td><td>${p.sentiment}</td><td>${p.channel}</td><td>${p.hobby}</td><td>${p.churn}</td><td>$${p.ltv}</td></tr>`;});
+    document.getElementById('slice-content').innerHTML=h+'</table>';sec.scrollIntoView({behavior:'smooth'});
+    addBotMsg(`👥 <strong>${filtered.length}</strong> members for <strong>${pivot}: ${label}</strong>.`);showActionButtons();
+}
+
+function saveSegment() {
+    syncRules();
+    const name=document.getElementById('seg-name').value, desc=document.getElementById('seg-desc').value;
+    const count = recalcAudience();
+    const rulesPayload = {
+        inclusion: rules.map(r=>({field:r.field,operator:r.op,value:String(r.value),type:r.type,min:r.min,max:r.max,step:r.step,unit:r.unit})),
+        exclusion: exclusionRules.map(r=>({field:r.field,operator:r.op,value:String(r.value),type:r.type,min:r.min,max:r.max,step:r.step,unit:r.unit})),
+    };
+    fetch('/api/segment',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id:segmentId!=='latest'?segmentId:undefined,name,description:desc,member_count:count,status:'Draft',
+            rules:rulesPayload})
+    }).then(r=>r.json()).then(d=>{
+        addBotMsg(`✅ Segment <strong>"${d.name}"</strong> saved!\n• Status: <strong>Draft</strong>\n• Members: <strong>${(d.member_count||0).toLocaleString()}</strong>${d.slack_redirect_url ? '\n\nRedirecting to Slack…' : ''}`);
+        showActionButtons();
+        if (d.slack_redirect_url) setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1500);
+    });
+}
+
+function sendAgentMsg() {
+    const input=document.getElementById('agent-input');const text=input.value.trim();if(!text)return;
+    input.value='';addUserMsg(text);
+    const lower=text.toLowerCase();
+
+    const isInspect = /^(is |does |find |search |look for |check |who is )/i.test(lower) || /(in the segment|in this segment|there\??|exist|found|present)/i.test(lower);
+    if (isInspect) {
+        const name=extractName(text);
+        setTimeout(()=>{
+            const p=findProfile(name);
+            if(p) addBotMsg(`✅ <strong>${p.name}</strong> found!\n• Tier: ${p.tier} • Churn: ${p.churn}\n• Last Purchase: ${p.lastPurchase}d • LTV: $${p.ltv}\n• Sentiment: ${p.sentiment} • Channel: ${p.channel}`);
+            else addBotMsg(`❌ <strong>${name}</strong> not found in this segment.`);
+            showActionButtons();
+        },500);
+        return;
+    }
+
+    // Handle comma-separated multiple rules
+    const parts = text.split(',').map(s=>s.trim()).filter(Boolean);
+    let added = [];
+    setTimeout(()=>{
+        parts.forEach(part => {
+            const rule = interpretRule(part);
+            if (rule) {
+                rules.push(rule);
+                added.push(`<strong>${rule.field}</strong> ${rule.op} <strong>${rule.value}</strong>`);
+            }
+        });
+        if (added.length > 0) {
+            renderRules(); syncRules();
+            const count = recalcAudience();
+            addBotMsg(`✅ Added ${added.length} rule(s):\n• ${added.join('\n• ')}\n\nAudience: <strong>${count.toLocaleString()} members</strong>.`);
+            checkOverlapPrompt();
+        } else {
+            const p = findProfile(text);
+            if(p) addBotMsg(`✅ <strong>${p.name}</strong> found! Tier: ${p.tier}, Churn: ${p.churn}`);
+            else addBotMsg(`Try: <em>Happy customers, Big spenders</em> or <em>Is Priya in the segment?</em>`);
+        }
+        showActionButtons();
+    },500);
+}
+
+function interpretRule(text) {
+    const lower=text.toLowerCase().trim();
+    for(const[key,rule] of Object.entries(ruleMap)){if(lower.includes(key))return{...rule,id:'r'+Date.now()+Math.random().toString(36).slice(2,5)};}
+    const m=lower.match(/^(\w[\w\s]*?)\s*(>=|<=|>|<|=|!=|in)\s*(.+)$/i);
+    if(m){const v=isNaN(m[3].trim())?m[3].trim():parseFloat(m[3].trim());return{id:'r'+Date.now(),field:m[1].trim(),op:m[2],value:v,type:typeof v==='number'?'slider':'select',min:0,max:typeof v==='number'?v*2:1,step:typeof v==='number'?v/20:0.1};}
+    return null;
+}
+
+function addBotMsg(t){const m=document.getElementById('agent-messages');m.innerHTML+=`<div class="agent-msg bot">${t}</div>`;m.scrollTop=m.scrollHeight;}
+function addBotHtml(h){const m=document.getElementById('agent-messages');m.innerHTML+=`<div class="agent-msg bot">${h}</div>`;m.scrollTop=m.scrollHeight;}
+function addUserMsg(t){const m=document.getElementById('agent-messages');m.innerHTML+=`<div class="agent-msg user">${t}</div>`;m.scrollTop=m.scrollHeight;}
+
+/* ======= Overlap Analysis & Venn Diagram ======= */
+let overlapData = null;
+let overlapVisible = false;
+let rulesAddedCount = 0;
+let overlapPromptShown = false;
+let overlapRefreshTimer = null;
+
+function getOverlapParams() {
+    const rc = rules.length + exclusionRules.length;
+    const mc = parseInt((document.getElementById('audience-count').textContent || '14592').replace(/,/g, ''), 10) || 14592;
+    return `rule_count=${rc}&member_count=${mc}`;
+}
+
+function showOverlapAnalysis(silent) {
+    if (!silent) addBotMsg("🔄 Running overlap analysis…");
+    fetch(`/api/segment/${segmentId}/overlap?${getOverlapParams()}`)
+        .then(r => r.json())
+        .then(data => {
+            overlapData = data.overlap || [];
+            const seg = data.segment || {};
+            seg.member_count = parseInt((document.getElementById('audience-count').textContent || '14592').replace(/,/g, ''), 10) || seg.member_count;
+            renderVennDiagram(seg, overlapData);
+            renderOverlapDetails(seg, overlapData);
+            document.getElementById('overlap-section').style.display = 'block';
+            overlapVisible = true;
+            if (!silent) {
+                document.getElementById('overlap-section').scrollIntoView({behavior:'smooth'});
+                addBotMsg(`📊 Overlap analysis complete — found overlap with <strong>${overlapData.length}</strong> existing segments. Check the Venn Diagram below.`);
+                const high = overlapData.filter(o => o.overlap_pct >= 50);
+                if (high.length > 0) {
+                    const names = high.map(o => `<strong>${o.name}</strong> (${o.overlap_pct}%)`).join(', ');
+                    addBotMsg(`⚠️ <strong>High overlap</strong> detected with ${names}. Consider refining rules to reduce audience fatigue.`);
+                }
+                showActionButtons();
+            }
+        })
+        .catch(() => { if (!silent) { addBotMsg("Could not load overlap data."); showActionButtons(); } });
+}
+
+function scheduleOverlapRefresh() {
+    if (!overlapVisible) return;
+    clearTimeout(overlapRefreshTimer);
+    overlapRefreshTimer = setTimeout(() => showOverlapAnalysis(true), 600);
+}
+
+function renderVennDiagram(segment, overlaps) {
+    const container = document.getElementById('venn-container');
+    const W = 720, H = 440;
+    const segName = (segment.name || 'Current Segment').length > 25
+        ? (segment.name || 'Current Segment').substring(0, 22) + '…'
+        : (segment.name || 'Current Segment');
+    const segCount = segment.member_count || 14592;
+
+    const colors = ['#0176d3','#2e844a','#fe9339','#ea001e','#9c27b0','#00bcd4'];
+    const top = overlaps.slice(0, 3);
+
+    let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="font-family:system-ui,-apple-system,sans-serif;">`;
+    svg += `<defs>`;
+    svg += `<filter id="shadow" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.15"/></filter>`;
+    svg += `</defs>`;
+
+    const cx = W / 2, cy = H / 2 - 10;
+    const mainR = 125;
+
+    svg += `<circle cx="${cx}" cy="${cy}" r="${mainR}" fill="#0176d3" fill-opacity="0.22" stroke="#0176d3" stroke-width="2.5" filter="url(#shadow)"/>`;
+    svg += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="13" font-weight="700" fill="#013a6b">${segName}</text>`;
+    svg += `<text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="11" fill="#0176d3">${segCount.toLocaleString()} members</text>`;
+
+    const angleOffsets = [-0.5 * Math.PI, -0.5 * Math.PI + 2.094, -0.5 * Math.PI + 4.189];
+
+    top.forEach((o, i) => {
+        const pct = o.overlap_pct;
+        const overlapR = 50 + (pct / 100) * 55;
+        const maxOverlap = mainR + overlapR;
+        const dist = maxOverlap * (1.0 - pct / 130);
+        const angle = angleOffsets[i];
+        const ox = cx + dist * Math.cos(angle);
+        const oy = cy + dist * Math.sin(angle);
+
+        const color = colors[i % colors.length];
+        const oName = o.name.length > 22 ? o.name.substring(0, 20) + '…' : o.name;
+        const opacity = 0.12 + (pct / 100) * 0.18;
+
+        svg += `<circle cx="${ox}" cy="${oy}" r="${overlapR}" fill="${color}" fill-opacity="${opacity.toFixed(2)}" stroke="${color}" stroke-width="2" filter="url(#shadow)"/>`;
+
+        const midX = cx + (ox - cx) * 0.45;
+        const midY = cy + (oy - cy) * 0.45;
+        svg += `<rect x="${midX - 24}" y="${midY - 11}" width="48" height="22" rx="11" fill="${color}" fill-opacity="0.9"/>`;
+        svg += `<text x="${midX}" y="${midY + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${pct}%</text>`;
+
+        const labelX = ox + (ox - cx) * 0.35;
+        const labelY = oy + (oy - cy) * 0.28;
+        svg += `<text x="${labelX}" y="${labelY - 7}" text-anchor="middle" font-size="11" font-weight="600" fill="${color}">${oName}</text>`;
+        svg += `<text x="${labelX}" y="${labelY + 7}" text-anchor="middle" font-size="10" fill="#706e6b">${o.shared_members.toLocaleString()} shared</text>`;
+    });
+
+    svg += `<text x="${W/2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#706e6b">Venn Diagram — Segment overlap percentages are approximate</text>`;
+    svg += `</svg>`;
+    container.innerHTML = svg;
+}
+
+function renderOverlapDetails(segment, overlaps) {
+    const details = document.getElementById('overlap-details');
+    let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+    h += '<tr style="background:var(--sf-gray-1);font-weight:600;"><td style="padding:10px;">Segment</td><td style="padding:10px;">Members</td><td style="padding:10px;">Overlap</td><td style="padding:10px;">Shared</td><td style="padding:10px;width:200px;">Visual</td></tr>';
+    overlaps.forEach(o => {
+        const pct = o.overlap_pct;
+        const barColor = pct >= 60 ? '#ea001e' : pct >= 40 ? '#fe9339' : '#2e844a';
+        h += `<tr style="border-bottom:1px solid var(--sf-gray-2);">
+            <td style="padding:10px;font-weight:600;">${o.name}</td>
+            <td style="padding:10px;">${(o.member_count||0).toLocaleString()}</td>
+            <td style="padding:10px;font-weight:700;color:${barColor};">${pct}%</td>
+            <td style="padding:10px;">${(o.shared_members||0).toLocaleString()}</td>
+            <td style="padding:10px;">
+                <div style="background:var(--sf-gray-2);border-radius:4px;height:16px;position:relative;overflow:hidden;">
+                    <div style="background:${barColor};height:100%;width:${pct}%;border-radius:4px;transition:width .5s;"></div>
+                </div>
+            </td>
+        </tr>`;
+    });
+    h += '</table>';
+    details.innerHTML = h;
+
+    const high = overlaps.filter(o => o.overlap_pct >= 50);
+    const warning = document.getElementById('overlap-warning');
+    if (high.length > 0) {
+        const names = high.map(o => `<strong>${o.name}</strong> (${o.overlap_pct}%)`).join(', ');
+        warning.innerHTML = `⚠️ <strong>High overlap detected</strong> with ${names}. Consider refining inclusion/exclusion rules to reduce audience fatigue or merging similar segments.`;
+        warning.style.display = 'block';
+    } else {
+        warning.style.display = 'none';
+    }
+}
+
+function checkOverlapPrompt() {
+    rulesAddedCount++;
+    if (rulesAddedCount >= 2 && !overlapPromptShown) {
+        overlapPromptShown = true;
+        setTimeout(() => {
+            addBotMsg("💡 You've added a couple of rules now. Want to see how this segment overlaps with your existing segments?");
+            addBotHtml(`<div style="margin-top:6px;">
+                <button class="agent-action-btn" onclick="showOverlapAnalysis()" style="background:#7c4dff;color:#fff;border-color:#7c4dff;font-size:12px;padding:6px 14px;">🔄 Overlap Analysis</button>
+            </div>`);
+        }, 800);
+    }
+    scheduleOverlapRefresh();
+}
+
+if (new URLSearchParams(window.location.search).get('show') === 'overlap') {
+    setTimeout(() => showOverlapAnalysis(), 600);
+}
+
+loadRules();
+</script>
+{% endblock %}

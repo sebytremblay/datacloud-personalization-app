@@ -1,0 +1,864 @@
+"""
+Segmentation & Activation Agent
+Manages segment creation, inspection, analytics, saving, approval routing,
+and activation (consent, content, orchestration) workflows.
+"""
+
+import uuid
+import json
+import logging
+from datetime import datetime
+from agents.base import BaseAgent
+
+logger = logging.getLogger(__name__)
+
+RECOMMEND_RULES_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
+Given a campaign brief, recommend inclusion and exclusion rules for a customer segment.
+Return ONLY valid JSON with this structure (no markdown, no commentary):
+{
+  "inclusion": [
+    {"field": "...", "operator": "...", "value": "...", "type": "slider|select", "min": 0, "max": 100, "step": 1, "unit": ""}
+  ],
+  "exclusion": []
+}
+Rules for field types:
+- Numeric fields (scores, days, amounts): use type "slider" with appropriate min/max/step.
+  Store value as a plain number string (e.g. "50", "0.8"). Put unit separately (e.g. " days", "$").
+- Categorical fields (tier, status, sentiment): use type "select". operator is usually "IN" or "=".
+Available fields: Loyalty Tier, Churn Risk, Last Purchase, Engagement Score, Status,
+Sentiment, Lifetime Value, Preferred Channel, Purchase Intent, Age Group, Case Status.
+Operators: >=, <=, >, <, =, !=, IN.
+Generate 3-5 inclusion rules that are most relevant to the campaign brief.
+IMPORTANT: Always include an exclusion rule to exclude members who have a Case in
+"Open" status (field: "Case Status", operator: "!=", value: "Open", type: "select").
+This ensures we do not target customers with unresolved support cases."""
+
+INSPECT_PERSON_SYSTEM = """You are a Salesforce Data Cloud segmentation analyst.
+Given a person's name, segment name, and the segment's inclusion rules,
+generate a realistic inspection result showing whether this person qualifies.
+Return ONLY valid JSON (no markdown):
+{
+  "found": true,
+  "reasons": [
+    {"attribute": "...", "value": "...", "rule_summary": "..."}
+  ]
+}
+Generate 4-6 realistic attribute values that explain why they qualify (or don't).
+Use realistic values that would match the segment rules."""
+
+APPROVAL_RECOMMENDATION_SYSTEM = """You are a Salesforce Data Cloud segment approval agent.
+Given a segment's name, description, rules, member count, and the original campaign brief,
+provide a brief (2-3 sentence) recommendation for the Marketing Manager.
+Assess whether the segment aligns with the campaign objectives.
+Return plain text only, no JSON, no markdown formatting."""
+
+
+class SegmentationActivationAgent(BaseAgent):
+    agent_name = "Segmentation & Activation Agent"
+    agent_emoji = "🔍"
+
+    # ------------------------------------------------------------------
+    # Choose an existing segment
+    # ------------------------------------------------------------------
+    def handle_choose_segment(self, body, say):
+        channel = body["channel"]["id"]
+        user = body["user"]["id"]
+        action = body["actions"][0]
+        segment_id = action["value"]
+
+        segment = self.state.get_segment(segment_id)
+        if not segment:
+            say(channel=channel, text="Segment not found.")
+            return
+
+        self.state.set_current("segment_id", segment_id)
+        segment["status"] = "Selected"
+        segment["audit_trail"] = segment.get("audit_trail", [])
+        segment["audit_trail"].append({
+            "action": "Selected by marketer",
+            "by": user,
+            "timestamp": datetime.now().isoformat(),
+        })
+        self.state.save_segment(segment)
+
+        blocks = [
+            self._header(f"✅ Segment Selected: {segment['name']}"),
+            self._section(
+                f"_{segment.get('description', '')}_\n"
+                f"👥 *Members:* {segment.get('member_count', 0):,}\n"
+                f"📊 *Status:* `{segment['status']}`"
+            ),
+            self._divider(),
+            self._actions([
+                self._button("🔎 Inspect", "inspect_segment", segment_id),
+                self._button("📊 Analyse", "analyse_segment", segment_id),
+                self._button("🔄 Overlap Analysis", "overlap_analysis", segment_id),
+                self._button("💾 Save Segment", "save_segment", segment_id, style="primary"),
+            ]),
+            self._actions([
+                self._button("🌐 View in Data Cloud", "view_segment", segment_id, url=f"{self.app_url}/segment/{segment_id}"),
+            ]),
+        ]
+        self.post(channel, text=f"Segment '{segment['name']}' selected.", blocks=blocks)
+
+    # ------------------------------------------------------------------
+    # Create new segment
+    # ------------------------------------------------------------------
+    def handle_create_segment(self, body, say):
+        channel = body["channel"]["id"]
+        action_value = body.get("actions", [{}])[0].get("value", "")
+        campaign_id = self.state.get_current("campaign_id")
+        if not campaign_id and action_value and action_value != "new":
+            campaign_id = action_value
+            self.state.set_current("campaign_id", campaign_id)
+
+        segment_id = str(uuid.uuid4())
+        campaign = self.state.get_campaign(campaign_id) if campaign_id else {}
+        brief = campaign.get("brief", "")
+
+        recommended_rules = self._recommend_rules(brief)
+
+        segment = self.state.save_segment({
+            "id": segment_id,
+            "name": f"Segment for: {brief[:60]}",
+            "description": "Auto-generated segment from campaign brief",
+            "campaign_id": campaign_id,
+            "rules": recommended_rules,
+            "member_count": 14592,
+            "status": "Creating",
+        })
+        self.state.set_current("segment_id", segment_id)
+
+        url = f"{self.app_url}/segment/create?campaign={campaign_id or ''}&segment={segment_id}"
+
+        blocks = [
+            self._header("➕ Create New Segment"),
+            self._section(
+                "I'll take you through the segment creation process in Data Cloud.\n\n"
+                "Based on the campaign brief, here are my *recommended rules*:"
+            ),
+            self._divider(),
+        ]
+
+        for rule in recommended_rules["inclusion"]:
+            blocks.append(self._section(f"✅  `{rule['field']}` {rule['operator']} `{rule['value']}`"))
+
+        if recommended_rules.get("exclusion"):
+            blocks.append(self._section("*Exclusions:*"))
+            for rule in recommended_rules["exclusion"]:
+                blocks.append(self._section(f"🚫  `{rule['field']}` {rule['operator']} `{rule['value']}`"))
+
+        blocks.extend([
+            self._divider(),
+            self._section(
+                f"You can add more rules, set publish frequency, and preview the audience in the Segment Builder.\n"
+                f"🔗 <{url}|Open Segment Builder in Data Cloud>"
+            ),
+            self._actions([
+                self._button("🌐 Open Segment Builder", "open_segment_builder", segment_id, style="primary", url=url),
+                self._button("💾 Save Segment", "save_segment", segment_id),
+                self._button("🔎 Inspect", "inspect_segment", segment_id),
+                self._button("📊 Analyse", "analyse_segment", segment_id),
+            ]),
+        ])
+        self.post(channel, text="Opening segment builder…", blocks=blocks)
+
+        self._post_overlap_prompt(channel, segment_id)
+
+    # ------------------------------------------------------------------
+    # Inspect
+    # ------------------------------------------------------------------
+    def handle_inspect(self, body, say):
+        channel = body["channel"]["id"]
+        segment_id = body["actions"][0]["value"]
+
+        blocks = [
+            self._section(
+                "🔎 *Inspect Segment*\n"
+                "Please type the name of a person to search for in this segment."
+            ),
+        ]
+        self.post(channel, text="Who would you like to look up?", blocks=blocks)
+
+        self.state.set_current("pending_action", "inspect")
+        self.state.set_current("inspect_segment_id", segment_id)
+
+    def handle_message(self, channel, user, text, thread_ts, say):
+        pending = self.state.get_current("pending_action")
+        if pending == "inspect":
+            self._inspect_person(channel, user, text, say)
+            self.state.set_current("pending_action", "")
+            return
+
+    def _inspect_person(self, channel, user, name, say):
+        segment_id = self.state.get_current("inspect_segment_id")
+        segment = self.state.get_segment(segment_id) if segment_id else None
+
+        inspect_text = self._llm_inspect(name.strip(), segment)
+        if not inspect_text:
+            inspect_text = self._fallback_inspect(name.strip(), segment)
+
+        blocks = [
+            self._header(f"🔎 Inspect Result: {name.strip()}"),
+            self._section(inspect_text),
+        ]
+
+        blocks.append(self._divider())
+        blocks.extend(self._segment_action_blocks(segment_id))
+        self.post(channel, text=f"Inspect result for {name.strip()}", blocks=blocks)
+
+    def _llm_inspect(self, name: str, segment: dict | None) -> str | None:
+        if not self.llm or not self.llm.available or not segment:
+            return None
+        rules = segment.get("rules", {}).get("inclusion", [])
+        rules_text = json.dumps(rules, default=str)
+        try:
+            result = self.llm.generate_json(
+                INSPECT_PERSON_SYSTEM,
+                f"Person: {name}\nSegment: {segment.get('name', '')}\nInclusion rules: {rules_text}",
+            )
+            if not result or not isinstance(result, dict):
+                return None
+            found = result.get("found", True)
+            reasons = result.get("reasons", [])
+            if found:
+                lines = [f"✅ *{name}* exists in segment *{segment.get('name', 'N/A')}*\n", "*Why they qualify:*"]
+                for r in reasons:
+                    lines.append(f"• {r.get('attribute', '')}: `{r.get('value', '')}` ({r.get('rule_summary', '')})")
+                return "\n".join(lines)
+            else:
+                lines = [f"❌ *{name}* was not found in this segment.\n", "*Why they don't qualify:*"]
+                for r in reasons:
+                    lines.append(f"• {r.get('attribute', '')}: `{r.get('value', '')}` ({r.get('rule_summary', '')})")
+                return "\n".join(lines)
+        except Exception as e:
+            logger.exception("LLM inspect failed: %s", e)
+            return None
+
+    def _fallback_inspect(self, name: str, segment: dict | None) -> str:
+        seg_name = segment["name"] if segment else "N/A"
+        return (
+            f"✅ *{name}* exists in segment *{seg_name}*\n\n"
+            f"*Why they qualify:*\n"
+            f"• Sentiment: `Happy` (IN inclusion rule)\n"
+            f"• Churn Risk: `0.08` (≤ 0.1 threshold)\n"
+            f"• Channel Engagement Score: `0.85` (≥ 0.8)\n"
+            f"• Loyalty Tier: `Gold` (IN Gold, Platinum)\n"
+            f"• Last Purchase: 42 days ago"
+        )
+
+    # ------------------------------------------------------------------
+    # Analyse
+    # ------------------------------------------------------------------
+    def handle_analyse(self, body, say):
+        channel = body["channel"]["id"]
+        segment_id = body["actions"][0]["value"]
+        analytics = self.state.get_segment_analytics(segment_id)
+        segment = self.state.get_segment(segment_id)
+
+        default_pivots = ["Purchase Intent", "Channel Affinity", "Sentiment"]
+        self._post_analytics(channel, segment_id, segment, analytics, default_pivots)
+
+    def _post_analytics(self, channel, segment_id, segment, analytics, selected_pivots):
+        all_pivots = {
+            "Purchase Intent": {"High": 35, "Medium": 40, "Low": 25},
+            "Loyalty Tier": {"Gold": 20, "Silver": 45, "Bronze": 35},
+            "Channel Affinity": {"Email": 28, "SMS": 18, "WhatsApp": 27, "Push": 15, "Web": 12},
+            "Sentiment": {"Happy": 25, "Elated": 15, "Satisfied": 30, "Pleased": 20, "Neutral": 10},
+            "Hobby": {"Sports": 22, "Music": 18, "Travel": 20, "Reading": 15, "Cooking": 12, "Gaming": 13},
+            "Churn Risk": {"Low": 50, "Medium": 30, "High": 20},
+        }
+
+        blocks = [
+            self._header(f"📊 Segment Analytics: {segment['name'] if segment else ''}"),
+            self._section(f"👥 *Total Members:* {analytics.get('total_members', 0):,}"),
+            self._divider(),
+        ]
+
+        for pivot_name in selected_pivots:
+            distribution = all_pivots.get(pivot_name, {})
+            bar_parts = []
+            for k, v in distribution.items():
+                filled = "█" * (v // 5)
+                bar_parts.append(f"`{k:12s}` {filled} *{v}%*")
+            blocks.append(self._section(f"📈 *{pivot_name}*\n" + "\n".join(bar_parts)))
+
+            preview_buttons = [
+                self._button(f"👥 {k}", f"preview_slice_{pivot_name.replace(' ','_')}_{k}", f"{segment_id}|{pivot_name}|{k}")
+                for k in list(distribution.keys())[:5]
+            ]
+            blocks.append(self._actions(preview_buttons))
+
+        other_pivots = [p for p in all_pivots if p not in selected_pivots]
+        if other_pivots:
+            change_buttons = [
+                self._button(f"📊 {p}", f"change_pivot_{p.replace(' ','_')}", f"{segment_id}|{p}")
+                for p in other_pivots[:3]
+            ]
+            blocks.append(self._divider())
+            blocks.append(self._section("*Change pivot:*"))
+            blocks.append(self._actions(change_buttons))
+
+        blocks.append(self._divider())
+        blocks.extend(self._segment_action_blocks(segment_id))
+        self.post(channel, text="Segment analytics", blocks=blocks)
+
+    def handle_preview_slice(self, body, say):
+        channel = body["channel"]["id"]
+        value = body["actions"][0]["value"]
+        parts = value.split("|")
+        segment_id, pivot, slice_label = parts[0], parts[1], parts[2]
+
+        sample_members = {
+            "High": ["Priya Sharma (Gold, Happy)", "Raj Patel (Gold, Pleased)", "Sophie Martin (Gold, Elated)", "Fatima Al-Rashid (Gold, Happy)", "Aisha Khan (Gold, Excited)"],
+            "Medium": ["James Carter (Platinum, Satisfied)", "Emily Chen (Platinum, Happy)", "Oliver Wright (Platinum, Pleased)", "Kenji Tanaka (Bronze, Satisfied)"],
+            "Low": ["Carlos Mendez (Silver, Neutral)"],
+            "Gold": ["Priya Sharma (Churn 0.85)", "Aisha Khan (Churn 0.83)", "Raj Patel (Churn 0.87)", "Sophie Martin (Churn 0.88)", "Fatima Al-Rashid (Churn 0.86)"],
+            "Platinum": ["James Carter (Churn 0.91)", "Emily Chen (Churn 0.82)", "Oliver Wright (Churn 0.80)"],
+            "Silver": ["Carlos Mendez (Churn 0.45)"],
+            "Bronze": ["Kenji Tanaka (Churn 0.55)"],
+            "Email": ["James Carter (Platinum)", "Emily Chen (Platinum)", "Sophie Martin (Gold)", "Oliver Wright (Platinum)"],
+            "WhatsApp": ["Priya Sharma (Gold)", "Raj Patel (Gold)", "Fatima Al-Rashid (Gold)"],
+            "SMS": ["Aisha Khan (Gold)", "Kenji Tanaka (Bronze)"],
+            "Push": ["Carlos Mendez (Silver)"],
+            "Happy": ["Priya Sharma (Gold)", "Emily Chen (Platinum)", "Fatima Al-Rashid (Gold)"],
+            "Elated": ["Sophie Martin (Gold)"],
+            "Satisfied": ["James Carter (Platinum)", "Kenji Tanaka (Bronze)"],
+            "Pleased": ["Raj Patel (Gold)", "Oliver Wright (Platinum)"],
+            "Neutral": ["Carlos Mendez (Silver)"],
+            "Sports": ["James Carter (Platinum)", "Kenji Tanaka (Bronze)"],
+            "Music": ["Aisha Khan (Gold)", "Fatima Al-Rashid (Gold)"],
+            "Travel": ["Priya Sharma (Gold)", "Sophie Martin (Gold)"],
+            "Reading": ["Raj Patel (Gold)", "Oliver Wright (Platinum)"],
+            "Cooking": ["Emily Chen (Platinum)"],
+            "Gaming": ["Carlos Mendez (Silver)"],
+        }
+
+        members = sample_members.get(slice_label, ["No members found"])
+        member_list = "\n".join(f"• {m}" for m in members[:10])
+
+        blocks = [
+            self._section(f"👥 *{pivot}: {slice_label}* — {len(members)} members\n\n{member_list}"),
+            self._divider(),
+        ]
+        blocks.extend(self._segment_action_blocks(segment_id))
+        self.post(channel, text=f"Members for {pivot}: {slice_label}", blocks=blocks)
+
+    def handle_change_pivot(self, body, say):
+        channel = body["channel"]["id"]
+        value = body["actions"][0]["value"]
+        parts = value.split("|")
+        segment_id, new_pivot = parts[0], parts[1]
+
+        segment = self.state.get_segment(segment_id)
+        analytics = self.state.get_segment_analytics(segment_id)
+
+        current = ["Purchase Intent", "Channel Affinity", "Sentiment"]
+        if new_pivot not in current:
+            current[-1] = new_pivot
+
+        self._post_analytics(channel, segment_id, segment, analytics, current)
+
+    # ------------------------------------------------------------------
+    # Overlap Analysis
+    # ------------------------------------------------------------------
+    def handle_overlap_analysis(self, body, say):
+        channel = body["channel"]["id"]
+        segment_id = body["actions"][0]["value"]
+        segment = self.state.get_segment(segment_id)
+        if not segment:
+            say(channel=channel, text="Segment not found.")
+            return
+
+        overlap = self.state.get_segment_overlap(segment_id)
+        url = f"{self.app_url}/segment/create?campaign={self.state.get_current('campaign_id') or ''}&segment={segment_id}&show=overlap"
+        view_url = f"{self.app_url}/segment/{segment_id}?show=overlap"
+
+        blocks = [
+            self._header(f"🔄 Overlap Analysis: {segment['name']}"),
+            self._section(
+                f"👥 *{segment.get('member_count', 0):,} members* in this segment\n"
+                "Here's how this segment overlaps with existing segments:"
+            ),
+            self._divider(),
+        ]
+
+        for item in overlap[:5]:
+            pct = item["overlap_pct"]
+            bar = "█" * (pct // 5) + "░" * ((100 - pct) // 5)
+            blocks.append(self._section(
+                f"*{item['name']}*\n"
+                f"`{bar}` *{pct}%* overlap ({item['shared_members']:,} shared members)"
+            ))
+
+        high_overlap = [o for o in overlap if o["overlap_pct"] >= 50]
+        if high_overlap:
+            names = ", ".join(f"*{o['name']}*" for o in high_overlap)
+            blocks.append(self._divider())
+            blocks.append(self._section(
+                f"⚠️ *High overlap detected* with {names}. "
+                "Consider refining rules to reduce audience fatigue or merge segments."
+            ))
+
+        status = (segment.get("status", "") or "").lower()
+        is_saved = any(s in status for s in ["draft", "active", "approved"])
+        awaiting_approval = "waiting" in status
+
+        blocks.extend([
+            self._divider(),
+            self._section(
+                "📊 View the interactive Venn Diagram in Data Cloud for a visual breakdown.\n"
+                f"🔗 <{url}|Open Venn Diagram in Segment Builder>"
+            ),
+            self._actions([
+                self._button("🔎 Inspect", "inspect_segment", segment_id),
+                self._button("📊 Analyse", "analyse_segment", segment_id),
+                self._button("🌐 View Venn Diagram", "open_segment_builder", segment_id, url=url),
+            ]),
+        ])
+        if awaiting_approval:
+            blocks.append(self._actions([
+                self._button("✅ Approve", "approve_segment", segment_id, style="primary"),
+                self._button("❌ Reject", "reject_segment", segment_id, style="danger"),
+                self._button("🌐 View in Data Cloud", "view_segment", segment_id, url=view_url),
+            ]))
+        elif is_saved:
+            blocks.append(self._actions([
+                self._button("📤 Send for Approval", "send_for_approval", segment_id, style="primary"),
+                self._button("🌐 View in Data Cloud", "view_segment", segment_id, url=view_url),
+            ]))
+        else:
+            blocks.append(self._actions([
+                self._button("💾 Save Segment", "save_segment", segment_id, style="primary"),
+            ]))
+
+        self.post(channel, text=f"Overlap analysis for '{segment['name']}'", blocks=blocks)
+
+    def _post_overlap_prompt(self, channel: str, segment_id: str):
+        """Auto-prompt the marketer with an overlap analysis suggestion after rules are added."""
+        segment = self.state.get_segment(segment_id)
+        if not segment:
+            return
+        blocks = [
+            self._section(
+                "💡 Now that you've defined your segment rules, would you like to check "
+                "how this segment overlaps with your existing segments? This can help "
+                "avoid audience fatigue and identify opportunities to refine targeting."
+            ),
+            self._actions([
+                self._button("🔄 Overlap Analysis", "overlap_analysis", segment_id, style="primary"),
+            ]),
+        ]
+        self.post(channel, text="Would you like to run an overlap analysis?", blocks=blocks)
+
+    # ------------------------------------------------------------------
+    # Save segment
+    # ------------------------------------------------------------------
+    def handle_save(self, body, say):
+        channel = body["channel"]["id"]
+        user = body["user"]["id"]
+        segment_id = body["actions"][0]["value"]
+        segment = self.state.get_segment(segment_id)
+        if not segment:
+            say(channel=channel, text="Segment not found.")
+            return
+
+        segment["status"] = "Draft"
+        if not segment.get("member_count"):
+            segment["member_count"] = 14592
+        segment["audit_trail"] = segment.get("audit_trail", [])
+        if not segment["audit_trail"]:
+            segment["audit_trail"].append({
+                "action": "Segment created in Draft state",
+                "by": "Segmentation Agent",
+                "role": "AI Agent",
+                "timestamp": datetime.now().isoformat(),
+            })
+        segment["audit_trail"].append({
+            "action": "Saved as Draft",
+            "by": self._get_user_name(user),
+            "role": "Campaign Manager",
+            "timestamp": datetime.now().isoformat(),
+        })
+        self.state.save_segment(segment)
+
+        schedule_text = ""
+        if segment.get("publish_schedule"):
+            schedule_text = f"\n🔁 Publish Schedule: `{segment['publish_schedule']}`"
+        elif segment.get("frequency"):
+            schedule_text = f"\n🔁 Frequency: `{segment['frequency']}`"
+
+        blocks = [
+            self._header("💾 Segment Saved"),
+            self._section(
+                f"*{segment['name']}*\n"
+                f"_{segment.get('description', '')}_\n"
+                f"👥 {segment.get('member_count', 0):,} members\n"
+                f"📊 Status: `Draft`"
+                f"{schedule_text}"
+            ),
+            self._divider(),
+            self._actions([
+                self._button("🔎 Inspect", "inspect_segment", segment_id),
+                self._button("📊 Analyse", "analyse_segment", segment_id),
+                self._button("🔄 Overlap Analysis", "overlap_analysis", segment_id),
+                self._button("🌐 View in Data Cloud", "view_segment", segment_id, url=f"{self.app_url}/segment/{segment_id}"),
+                self._button("📤 Send for Approval", "send_for_approval", segment_id, style="primary"),
+            ]),
+        ]
+        self.post(channel, text=f"Segment '{segment['name']}' saved as Draft.", blocks=blocks)
+
+    # ------------------------------------------------------------------
+    # Notify Slack when action was taken from Data Cloud
+    # ------------------------------------------------------------------
+    def notify_segment_saved_from_datacloud(self, segment_id: str):
+        segment = self.state.get_segment(segment_id)
+        if not segment:
+            return
+        campaign_channel = self.state.get_current("campaign_channel") or ""
+        if not campaign_channel:
+            return
+        schedule_text = ""
+        if segment.get("publish_schedule"):
+            schedule_text = f"\n🔁 Publish Schedule: `{segment['publish_schedule']}`"
+        elif segment.get("frequency"):
+            schedule_text = f"\n🔁 Frequency: `{segment['frequency']}`"
+        blocks = [
+            self._header("💾 Segment Saved (from Data Cloud)"),
+            self._section(
+                f"*{segment['name']}*\n"
+                f"_{segment.get('description', '')}_\n"
+                f"👥 {segment.get('member_count', 0):,} members\n"
+                f"📊 Status: `Draft`"
+                f"{schedule_text}"
+            ),
+            self._divider(),
+            self._actions([
+                self._button("🔎 Inspect", "inspect_segment", segment_id),
+                self._button("📊 Analyse", "analyse_segment", segment_id),
+                self._button("🔄 Overlap Analysis", "overlap_analysis", segment_id),
+                self._button("🌐 View in Data Cloud", "view_segment", segment_id, url=f"{self.app_url}/segment/{segment_id}"),
+                self._button("📤 Send for Approval", "send_for_approval", segment_id, style="primary"),
+            ]),
+        ]
+        self.post(campaign_channel, text=f"Segment '{segment['name']}' saved as Draft.", blocks=blocks)
+
+    def notify_send_for_approval_from_datacloud(self, segment_id: str, sender_name: str):
+        segment = self.state.get_segment(segment_id)
+        if not segment:
+            return
+        segment["status"] = "Draft - Waiting for Approval"
+        segment.setdefault("audit_trail", [])
+        segment["audit_trail"].append({
+            "action": "Sent for approval to Marketing Manager",
+            "by": sender_name,
+            "role": "Campaign Manager",
+            "timestamp": datetime.now().isoformat(),
+        })
+        self.state.save_segment(segment)
+
+        campaign_channel = self.state.get_current("campaign_channel") or ""
+        approval_channel = self.state.get_current("approval_channel") or ""
+
+        if campaign_channel:
+            self.post(
+                campaign_channel,
+                text=f"📤 Segment *{segment['name']}* sent for approval (from Data Cloud). "
+                     "The Approval Agent has been notified in the approval channel.",
+            )
+        if approval_channel:
+            url = f"{self.app_url}/segment/{segment_id}?from=approval&role=manager"
+            recommendation = self._llm_approval_recommendation(segment) or (
+                "The *Segment Approval Agent* has validated this segment against the campaign brief. "
+                "Marketing Manager — please review and decide:"
+            )
+            blocks = [
+                self._header("📋 Segment Approval Request (from Data Cloud)"),
+                self._section(
+                    f"*Segment:* {segment['name']}\n"
+                    f"_{segment.get('description', '')}_\n"
+                    f"👥 {segment.get('member_count', 0):,} members\n"
+                    f"📊 Status: `{segment['status']}`"
+                ),
+                self._divider(),
+                self._section(recommendation),
+                self._section("Review the segment before deciding:"),
+                self._actions([
+                    self._button("🔎 Inspect", "inspect_segment", segment_id),
+                    self._button("📊 Analyse", "analyse_segment", segment_id),
+                    self._button("🔄 Overlap Analysis", "overlap_analysis", segment_id),
+                    self._button("🌐 View in Data Cloud", "open_data_cloud", url, url=url),
+                ]),
+                self._divider(),
+                self._actions([
+                    self._button("✅ Approve", "approve_segment", segment_id, style="primary"),
+                    self._button("❌ Reject", "reject_segment", segment_id, style="danger"),
+                ]),
+                self._context(f"Segment ID: `{segment_id}`"),
+            ]
+            self.post(approval_channel, text="Segment approval request", blocks=blocks)
+
+    # ------------------------------------------------------------------
+    # Exit to Slack from Data Cloud
+    # ------------------------------------------------------------------
+    def handle_exit_to_slack(self, body, say):
+        channel = body["channel"]["id"]
+        segment_id = body["actions"][0]["value"]
+        segment = self.state.get_segment(segment_id)
+        if not segment:
+            segment_id = self.state.get_current("segment_id") or segment_id
+            segment = self.state.get_segment(segment_id)
+
+        schedule_text = ""
+        if segment and segment.get("publish_schedule"):
+            schedule_text = f"\n🔁 Publish Schedule: `{segment['publish_schedule']}`"
+        elif segment and segment.get("frequency"):
+            schedule_text = f"\n🔁 Frequency: `{segment['frequency']}`"
+
+        blocks = [
+            self._header("↩️ Back in Slack"),
+            self._section(
+                f"Segment: *{segment['name'] if segment else 'N/A'}*\n"
+                f"👥 {segment.get('member_count', 0):,} members\n"
+                f"Status: `{segment.get('status', 'Draft') if segment else 'Unknown'}`"
+                f"{schedule_text}"
+            ),
+        ]
+
+        if segment and segment.get("rules", {}).get("inclusion"):
+            blocks.append(self._section("*Current Rules:*"))
+            for rule in segment["rules"]["inclusion"]:
+                blocks.append(self._section(
+                    f"✅  `{rule.get('field','')}` {rule.get('operator','')} `{rule.get('value','')}`"
+                ))
+
+        blocks.extend([
+            self._divider(),
+            self._actions([
+                self._button("🔎 Inspect", "inspect_segment", segment_id),
+                self._button("📊 Analyse", "analyse_segment", segment_id),
+                self._button("🔄 Overlap Analysis", "overlap_analysis", segment_id),
+                self._button("💾 Save Segment", "save_segment", segment_id, style="primary"),
+            ]),
+            self._actions([
+                self._button("🌐 Open Segment Builder", "open_segment_builder", segment_id, url=f"{self.app_url}/segment/create?campaign={self.state.get_current('campaign_id') or ''}&segment={segment_id}"),
+                self._button("📤 Send for Approval", "send_for_approval", segment_id),
+            ]),
+        ])
+        self.post(channel, text="Back in Slack — here are your current rules.", blocks=blocks)
+
+    # ------------------------------------------------------------------
+    # Send segment for approval
+    # ------------------------------------------------------------------
+    def handle_send_for_approval(self, body, say):
+        channel = body["channel"]["id"]
+        user = body["user"]["id"]
+        segment_id = body["actions"][0]["value"]
+        segment = self.state.get_segment(segment_id)
+        if not segment:
+            say(channel=channel, text="Segment not found.")
+            return
+
+        segment["status"] = "Draft - Waiting for Approval"
+        segment.setdefault("audit_trail", [])
+        segment["audit_trail"].append({
+            "action": "Sent for approval to Marketing Manager",
+            "by": self._get_user_name(user),
+            "role": "Campaign Manager",
+            "timestamp": datetime.now().isoformat(),
+        })
+        self.state.save_segment(segment)
+
+        self.post(
+            channel,
+            text=f"📤 Segment *{segment['name']}* sent for approval. "
+                 "The Approval Agent has been notified in the approval channel.",
+        )
+
+        approval_channel = self.state.get_current("approval_channel") or channel
+
+        recommendation = self._llm_approval_recommendation(segment) or (
+            "The *Segment Approval Agent* has validated this segment against the campaign brief. "
+            "It recommends *Approval*. Marketing Manager — please review and decide:"
+        )
+
+        dc_url = f"{self.app_url}/segment/{segment_id}?from=approval"
+        blocks = [
+            self._header("📋 Segment Approval Request"),
+            self._section(
+                f"*Segment:* {segment['name']}\n"
+                f"_{segment.get('description', '')}_\n"
+                f"👥 {segment.get('member_count', 0):,} members\n"
+                f"📊 Status: `{segment['status']}`"
+            ),
+            self._divider(),
+            self._section(recommendation),
+            self._section("Review the segment before deciding:"),
+            self._actions([
+                self._button("🔎 Inspect", "inspect_segment", segment_id),
+                self._button("📊 Analyse", "analyse_segment", segment_id),
+                self._button("🔄 Overlap Analysis", "overlap_analysis", segment_id),
+                self._button("🌐 View in Data Cloud", "open_data_cloud", dc_url, url=dc_url),
+            ]),
+            self._divider(),
+            self._actions([
+                self._button("✅ Approve", "approve_segment", segment_id, style="primary"),
+                self._button("❌ Reject", "reject_segment", segment_id, style="danger"),
+            ]),
+            self._context(f"Segment ID: `{segment_id}`"),
+        ]
+        self.post(approval_channel, text="Segment approval request", blocks=blocks)
+
+    # ------------------------------------------------------------------
+    # Activate
+    # ------------------------------------------------------------------
+    def handle_activate(self, body, say):
+        channel = body["channel"]["id"]
+        segment_id = body["actions"][0]["value"]
+        segment = self.state.get_segment(segment_id)
+
+        activation_id = str(uuid.uuid4())
+        self.state.save_activation({
+            "id": activation_id,
+            "segment_id": segment_id,
+            "segment_name": segment["name"] if segment else "",
+            "member_count": segment.get("member_count", 0) if segment else 0,
+            "status": "Draft",
+        })
+        self.state.set_current("activation_id", activation_id)
+
+        blocks = [
+            self._header("🚀 Activate Segment"),
+            self._section(
+                f"Segment: *{segment['name'] if segment else 'N/A'}* is now `Active`.\n"
+                "Choose a step to proceed with activation:"
+            ),
+            self._divider(),
+            self._actions([
+                self._button("🔒 Consent Management", "consent_management", activation_id),
+                self._button("✏️ Content Management", "content_management", activation_id),
+                self._button("🧭 Journey Orchestration", "journey_orchestration", activation_id),
+            ]),
+            self._context(f"Activation ID: `{activation_id}`"),
+        ]
+        self.post(channel, text="Activation options", blocks=blocks)
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+    def _segment_action_blocks(self, segment_id: str) -> list:
+        segment = self.state.get_segment(segment_id) if segment_id else None
+        status = (segment.get("status", "") if segment else "").lower()
+        saved = any(s in status for s in ["draft", "active", "approved"])
+        awaiting_approval = "waiting" in status
+
+        row1 = [
+            self._button("🔎 Inspect", "inspect_segment", segment_id or ""),
+            self._button("📊 Analyse", "analyse_segment", segment_id or ""),
+            self._button("🔄 Overlap Analysis", "overlap_analysis", segment_id or ""),
+        ]
+        if awaiting_approval:
+            dc_url = f"{self.app_url}/segment/{segment_id or 'latest'}?from=approval"
+            row1.append(self._button("🌐 View in Data Cloud", "open_data_cloud", dc_url, url=dc_url))
+        elif saved:
+            row1.append(self._button("📤 Send for Approval", "send_for_approval", segment_id or "", style="primary"))
+        else:
+            row1.append(self._button("💾 Save Segment", "save_segment", segment_id or "", style="primary"))
+
+        blocks = [self._actions(row1)]
+
+        if awaiting_approval:
+            blocks.append(self._actions([
+                self._button("✅ Approve", "approve_segment", segment_id or "", style="primary"),
+                self._button("❌ Reject", "reject_segment", segment_id or "", style="danger"),
+            ]))
+        else:
+            row2 = [
+                self._button("🌐 View in Data Cloud", "view_segment", segment_id or "",
+                             url=f"{self.app_url}/segment/{segment_id or 'latest'}"),
+            ]
+            if saved:
+                row2.append(self._button("💾 Save Segment", "save_segment", segment_id or ""))
+            blocks.append(self._actions(row2))
+
+        return blocks
+
+    def _recommend_rules(self, brief: str) -> dict:
+        llm_rules = self._llm_recommend_rules(brief)
+        if llm_rules:
+            return llm_rules
+        return self._fallback_recommend_rules(brief)
+
+    def _llm_recommend_rules(self, brief: str) -> dict | None:
+        if not self.llm or not self.llm.available or not (brief or "").strip():
+            return None
+        try:
+            result = self.llm.generate_json(
+                RECOMMEND_RULES_SYSTEM,
+                f"Campaign brief: {brief}",
+            )
+            if isinstance(result, dict) and result.get("inclusion"):
+                for rule in result["inclusion"]:
+                    rule.setdefault("operator", ">=")
+                    rule.setdefault("type", "select")
+                result.setdefault("exclusion", [])
+                self._ensure_open_case_exclusion(result)
+                return result
+        except Exception as e:
+            logger.exception("LLM _recommend_rules failed: %s", e)
+        return None
+
+    def _fallback_recommend_rules(self, brief: str) -> dict:
+        brief_lower = (brief or "").lower().replace("-", " ")
+        rules: dict = {"inclusion": [], "exclusion": []}
+
+        if any(w in brief_lower for w in ["win back", "at risk", "churn", "declining", "high value", "lapsed", "retain", "retention"]):
+            rules["inclusion"] = [
+                {"field": "Loyalty Tier", "operator": "IN", "value": "Gold, Platinum"},
+                {"field": "Churn Risk", "operator": ">", "value": "0.8", "type": "slider", "min": 0, "max": 1, "step": 0.05},
+                {"field": "Last Purchase", "operator": ">=", "value": "30", "type": "slider", "min": 0, "max": 120, "step": 5, "unit": " days"},
+            ]
+        elif any(w in brief_lower for w in ["engagement", "drop", "inactive", "re engage", "reengage"]):
+            rules["inclusion"] = [
+                {"field": "Engagement Score", "operator": ">=", "value": "50", "type": "slider", "min": 0, "max": 100, "step": 1},
+                {"field": "Status", "operator": "=", "value": "Active"},
+                {"field": "Last Purchase", "operator": ">=", "value": "30", "type": "slider", "min": 0, "max": 120, "step": 5, "unit": " days"},
+            ]
+        else:
+            rules["inclusion"] = [
+                {"field": "Engagement Score", "operator": ">=", "value": "50", "type": "slider", "min": 0, "max": 100, "step": 1},
+                {"field": "Status", "operator": "=", "value": "Active"},
+            ]
+        self._ensure_open_case_exclusion(rules)
+        return rules
+
+    @staticmethod
+    def _ensure_open_case_exclusion(rules: dict) -> None:
+        """Guarantee that an exclusion rule for open support cases is always present."""
+        open_case_rule = {"field": "Case Status", "operator": "!=", "value": "Open", "type": "select"}
+        exclusions = rules.get("exclusion", [])
+        if not any(r.get("field") == "Case Status" for r in exclusions):
+            exclusions.append(open_case_rule)
+        rules["exclusion"] = exclusions
+
+    def _llm_approval_recommendation(self, segment: dict) -> str | None:
+        if not self.llm or not self.llm.available:
+            return None
+        campaign_id = segment.get("campaign_id")
+        campaign = self.state.get_campaign(campaign_id) if campaign_id else None
+        brief = (campaign.get("brief", "") if campaign else "") or ""
+        rules = segment.get("rules", {})
+        try:
+            text = self.llm.generate(
+                APPROVAL_RECOMMENDATION_SYSTEM,
+                f"Campaign brief: {brief}\nSegment name: {segment.get('name', '')}\n"
+                f"Description: {segment.get('description', '')}\n"
+                f"Rules: {json.dumps(rules, default=str)}\n"
+                f"Member count: {segment.get('member_count', 0)}",
+                max_tokens=300,
+            )
+            if text and len(text) > 20:
+                return f"🤖 *Segment Approval Agent Assessment:*\n{text.strip()}\n\nMarketing Manager — please review and decide:"
+        except Exception as e:
+            logger.exception("LLM approval recommendation failed: %s", e)
+        return None

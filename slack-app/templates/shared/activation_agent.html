@@ -1,0 +1,202 @@
+{% set rc = return_channel|default(campaign_channel)|default('C0AGY1PUBHN') %}
+{% set user_role = role|default(request.args.get('role','')) %}
+{% set slack_exit_url = (slack_url|default('https://app.slack.com/client/T0AGXGXA4SU')) ~ '/' ~ rc %}
+
+<div class="agent-panel">
+    <div class="agent-header">
+        🚀 Activation & Content Agent
+        <div class="status">Online</div>
+    </div>
+    <div class="agent-messages" id="agent-messages">
+        <div class="agent-msg bot">
+            {% if activation %}
+            Activation: <strong>{{ activation.segment_name or activation.get('segment_name','') }}</strong><br>
+            Status: <strong>{{ activation.status }}</strong>
+            {% else %}
+            No activation loaded.
+            {% endif %}
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;" id="agent-buttons"></div>
+        </div>
+    </div>
+    <div class="agent-input">
+        <input type="text" id="agent-input" placeholder="e.g. Add Sentiment, Add LTV, Add Hobbies…" onkeydown="if(event.key==='Enter')sendActivationMsg()">
+        <button onclick="sendActivationMsg()">Send</button>
+    </div>
+</div>
+
+<style>
+.agent-action-btn {
+    padding: 5px 12px; font-size: 11px; border: 1px solid var(--sf-gray-2);
+    border-radius: 16px; background: #fff; cursor: pointer; transition: all .15s;
+    color: var(--sf-blue); font-weight: 600; display: inline-block; text-decoration: none;
+}
+.agent-action-btn:hover { opacity: .85; }
+</style>
+
+<script>
+const insightMap = {
+    'sentiment': {category:'Unstructured', field:'Sentiment', values:'Happy, Elated, Satisfied, Pleased, Neutral'},
+    'hobbies': {category:'Unstructured', field:'Hobbies', values:'Sports, Music, Travel, Reading, Cooking, Gaming'},
+    'purchase intent': {category:'Unstructured', field:'Purchase Intent', values:'High, Medium, Low'},
+    'lifestyle': {category:'Unstructured', field:'Lifestyle Quotient', values:'Premium, Standard, Budget'},
+    'favourite brands': {category:'Unstructured', field:'Favourite Brands', values:'Nike, Adidas, Samsung, Apple, Zara'},
+    'favourite destinations': {category:'Unstructured', field:'Favourite Destinations', values:'Paris, Tokyo, New York, London, Dubai'},
+    'ltv': {category:'Structured', field:'LTV', values:'$0 – $2,000+'},
+    'lifetime value': {category:'Structured', field:'LTV', values:'$0 – $2,000+'},
+    'rfm': {category:'Structured', field:'RFM Score', values:'1–5 scale'},
+    'total order value': {category:'Structured', field:'Total Order Value', values:'$0 – $10,000+'},
+    'loyalty balance': {category:'Structured', field:'Loyalty Balance', values:'0 – 50,000 points'},
+    'preferred channel': {category:'Structured', field:'Preferred Channel', values:'Email, WhatsApp, SMS, Push'},
+    'purchase frequency': {category:'Structured', field:'Purchase Frequency', values:'per month'},
+    'average order value': {category:'Structured', field:'Average Order Value', values:'$'},
+    'name': {category:'Attribute', field:'Name', values:'Text'},
+    'gender': {category:'Attribute', field:'Gender', values:'Male, Female, Non-binary'},
+    'country': {category:'Attribute', field:'Country of Residence', values:'Text'},
+    'residence': {category:'Attribute', field:'Country of Residence', values:'Text'},
+    'loyalty tier': {category:'Attribute', field:'Loyalty Tier', values:'Gold, Silver, Bronze, Platinum'},
+    'age group': {category:'Attribute', field:'Age Group', values:'Gen Z, Millennial, Gen X, Boomer'},
+    'email': {category:'Attribute', field:'Email', values:'Text'},
+    'phone': {category:'Attribute', field:'Phone', values:'Text'},
+    'last 5 purchases': {category:'Attribute', field:'Last 5 Purchases', values:'Text'},
+};
+
+const agentUserRole = '{{ user_role }}';
+const activationId = '{{ activation.id if activation else "" }}';
+const activationStatus = '{{ activation.status if activation else "" }}';
+const slackExitUrl = '{{ slack_exit_url }}';
+const currentPath = window.location.pathname;
+const queryFrom = '{{ request.args.get("from","") }}';
+const queryRole = '{{ request.args.get("role","") }}';
+const queryParams = (queryFrom || queryRole) ? '?from=' + queryFrom + '&role=' + queryRole : '';
+
+function renderAgentButtons(target) {
+    const container = target || document.getElementById('agent-buttons');
+    if (!container) return;
+    const isApproved = activationStatus === 'Content Approved';
+    let html = '';
+
+    if (currentPath.includes('/consent/')) {
+        html += '<button class="agent-action-btn" onclick="agentEditConsent()">🔒 Edit Consent</button>';
+        html += '<button class="agent-action-btn" style="background:#2e844a;color:#fff;border-color:#2e844a;" onclick="agentConfirmConsent()">✅ Confirm Consent</button>';
+    } else if (currentPath.includes('/content/')) {
+        if (agentUserRole === 'specialist') {
+            if (!isApproved) {
+                html += '<button class="agent-action-btn" style="background:#2e844a;color:#fff;border-color:#2e844a;" onclick="agentApprove()">✅ Approve Content</button>';
+                html += '<button class="agent-action-btn" style="background:#ea001e;color:#fff;border-color:#ea001e;" onclick="agentReject()">❌ Reject Content</button>';
+            }
+        } else {
+            if (!isApproved) {
+                html += '<button class="agent-action-btn" onclick="agentAddInsights()">📊 Add Insights</button>';
+                html += '<button class="agent-action-btn" style="background:#0176d3;color:#fff;border-color:#0176d3;" onclick="agentSubmitApproval()">📤 Send for Approval</button>';
+            }
+        }
+    } else {
+        html += '<a class="agent-action-btn" href="/activation/consent/' + activationId + queryParams + '">🔒 Consent</a>';
+        html += '<a class="agent-action-btn" href="/activation/content/' + activationId + queryParams + '">✏️ Content</a>';
+        html += '<a class="agent-action-btn" href="/orchestration/' + activationId + queryParams + '">🧭 Journey Orchestration</a>';
+    }
+
+    html += '<button class="agent-action-btn" style="background:#032d60;color:#fff;border-color:#032d60;" onclick="window.location.href=\'' + slackExitUrl + '\'">↩️ Exit to Slack</button>';
+    container.innerHTML = html;
+}
+
+function agentConfirmConsent() {
+    addBotMsg("✅ Confirming consent and redirecting to Content Management…");
+    if (typeof saveConsent === 'function') {
+        saveConsent();
+    } else {
+        window.location.href = '/activation/content/' + activationId + '?from=' + queryFrom + '&role=' + queryRole;
+    }
+}
+
+function showAgentButtons() {
+    const el = document.createElement('div');
+    el.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;';
+    renderAgentButtons(el);
+    addBotHtml(el.outerHTML);
+}
+
+function agentAddInsights() {
+    addBotMsg("Type the insights you want to add, separated by commas.<br>Examples: <em>Sentiment, LTV, Favourite Brands</em>, <em>Hobbies, Purchase Intent</em><br><br>Available:<br>• <strong>Attributes:</strong> Name, Gender, Country, Loyalty Tier, Age Group, Email, Phone<br>• <strong>Structured:</strong> LTV, RFM, Total Order Value, Loyalty Balance, Preferred Channel<br>• <strong>Unstructured:</strong> Sentiment, Hobbies, Purchase Intent, Lifestyle, Favourite Brands, Favourite Destinations");
+}
+
+function agentEditConsent() {
+    addBotMsg("🔒 <strong>Consent Status:</strong><br>• Email: 92% opted in<br>• WhatsApp: 87% opted in<br>• SMS: 78% opted in<br>• Push: 65% opted in<br><br>Type a channel to toggle consent, e.g. <em>disable push</em>");
+    showAgentButtons();
+}
+
+function agentSubmitApproval() {
+    addBotMsg("📤 Submitting content for approval to the Content Specialist…");
+    {% if activation %}
+    var payload = { status: 'Submitted' };
+    if (typeof window.getSelectedFields === 'function') {
+        payload.fields = window.getSelectedFields();
+        payload.enrichment_fields = window.getSelectedFields();
+    }
+    fetch('/api/activation/{{ activation.id }}/content', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+    }).then(()=>{
+        addBotMsg("✅ Content submitted for approval! The Content Specialist will be notified in the content review channel.");
+        showAgentButtons();
+    });
+    {% endif %}
+}
+
+function agentApprove() {
+    addBotMsg("✅ Content approved! Notifying the Campaign Manager…");
+    showAgentButtons();
+}
+
+function agentReject() {
+    addBotMsg("❌ Content rejected. The Campaign Manager will be asked to revise.");
+    showAgentButtons();
+}
+
+function sendActivationMsg() {
+    const input = document.getElementById('agent-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    addUserMsg(text);
+
+    const parts = text.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    let added = [];
+
+    parts.forEach(part => {
+        const match = Object.entries(insightMap).find(([k]) => part.includes(k));
+        if (match) {
+            const [key, info] = match;
+            added.push(`<strong>${info.field}</strong> (${info.category}) — ${info.values}`);
+            const cb = document.querySelector('.enrich-field[data-field="' + info.field + '"]');
+            if (cb && !cb.disabled) cb.checked = true;
+        }
+    });
+
+    if (added.length > 0 && typeof rebuildContent === 'function') rebuildContent();
+
+    if (added.length > 0 && activationId && typeof window.getSelectedFields === 'function') {
+        fetch('/api/activation/' + activationId + '/content', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fields: window.getSelectedFields(), enrichment_fields: window.getSelectedFields() })
+        }).catch(function() {});
+    }
+
+    setTimeout(() => {
+        if (added.length > 0) {
+            addBotMsg(`✅ Added ${added.length} insight(s) to enrichment:<br>• ${added.join('<br>• ')}<br><br>The generated prompt and content will be updated accordingly.`);
+        } else {
+            addBotMsg("I didn't recognise those insights. Try: <em>Sentiment, LTV, Hobbies, Favourite Brands</em>");
+        }
+        showAgentButtons();
+    }, 500);
+}
+
+function addBotMsg(t) { const m = document.getElementById('agent-messages'); m.innerHTML += `<div class="agent-msg bot">${t}</div>`; m.scrollTop = m.scrollHeight; }
+function addBotHtml(h) { const m = document.getElementById('agent-messages'); m.innerHTML += `<div class="agent-msg bot">${h}</div>`; m.scrollTop = m.scrollHeight; }
+function addUserMsg(t) { const m = document.getElementById('agent-messages'); m.innerHTML += `<div class="agent-msg user">${t}</div>`; m.scrollTop = m.scrollHeight; }
+
+renderAgentButtons();
+</script>

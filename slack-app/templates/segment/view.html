@@ -1,0 +1,418 @@
+{% extends "shared/base.html" %}
+{% block title %}Segment — {{ segment.name if segment else 'N/A' }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
+        <h2 style="margin:0;">👥 {{ segment.name if segment else 'Segment' }}</h2>
+        {% if segment %}
+            {% if segment.status == 'Active' %}
+                <span class="badge badge-active">{{ segment.status }}</span>
+            {% elif 'Waiting' in (segment.status or '') %}
+                <span class="badge badge-waiting">{{ segment.status }}</span>
+            {% elif segment.status == 'Rejected' %}
+                <span class="badge badge-rejected">{{ segment.status }}</span>
+            {% else %}
+                <span class="badge badge-draft">{{ segment.status }}</span>
+            {% endif %}
+        {% endif %}
+        <button class="btn btn-outline" style="margin-left:auto;" onclick="showOverlapAnalysis()">
+            🔄 Overlap Analysis
+        </button>
+        <button class="btn btn-outline" onclick="document.getElementById('audit-section').style.display=document.getElementById('audit-section').style.display==='none'?'block':'none'">
+            📜 Audit Trail
+        </button>
+    </div>
+
+    {% if segment %}
+    <p style="color:var(--sf-gray-4);margin-bottom:16px;">{{ segment.description }}</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;">
+        <div style="background:var(--sf-gray-1);padding:14px;border-radius:6px;text-align:center;">
+            <div style="font-size:24px;font-weight:700;color:var(--sf-blue);">{{ '{:,}'.format(segment.member_count or 0) }}</div>
+            <div style="font-size:12px;color:var(--sf-gray-4);">Members</div>
+        </div>
+        <div style="background:var(--sf-gray-1);padding:14px;border-radius:6px;text-align:center;">
+            <div style="font-size:24px;font-weight:700;color:var(--sf-success);">{{ segment.status }}</div>
+            <div style="font-size:12px;color:var(--sf-gray-4);">Status</div>
+        </div>
+        <div style="background:var(--sf-gray-1);padding:14px;border-radius:6px;text-align:center;">
+            <div style="font-size:24px;font-weight:700;color:var(--sf-dark);">{{ segment.created_at[:10] if segment.created_at else 'N/A' }}</div>
+            <div style="font-size:12px;color:var(--sf-gray-4);">Created</div>
+        </div>
+    </div>
+
+    {% if segment.rules %}
+    <h3>Segment Rules</h3>
+    {% for rule in segment.rules.get('inclusion', []) %}
+    <div class="rule-row">
+        <span class="rule-field">{{ rule.field }}</span>
+        <span class="rule-op">{{ rule.operator }}</span>
+        <span class="rule-val">{{ rule.value }}</span>
+    </div>
+    {% endfor %}
+    {% if segment.rules.get('exclusion', []) %}
+    <h3 style="margin-top:16px;">Exclusion Rules</h3>
+    {% for rule in segment.rules.get('exclusion', []) %}
+    <div class="rule-row" style="border-left:3px solid var(--sf-danger, #ea001e);">
+        <span class="rule-field">🚫 {{ rule.field }}</span>
+        <span class="rule-op">{{ rule.operator }}</span>
+        <span class="rule-val">{{ rule.value }}</span>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endif %}
+
+    <div class="btn-group">
+        {% if segment.status == 'Active' %}
+            <a href="/activation/{{ segment.id }}?from=segment" class="btn btn-primary">🚀 Activate</a>
+        {% endif %}
+        {% if segment.status in ['Draft', 'Creating'] %}
+            <a href="/segment/create?segment={{ segment.id }}" class="btn btn-outline">✏️ Edit in Builder</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<div class="card" id="overlap-section" style="display:none;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <h2 style="margin:0;">🔄 Segment Overlap Analysis</h2>
+        <span style="font-size:12px;color:var(--sf-gray-4);margin-left:auto;">Showing overlap with existing segments</span>
+    </div>
+    <div id="venn-container" style="display:flex;justify-content:center;margin-bottom:20px;"></div>
+    <div id="overlap-details" style="margin-top:16px;"></div>
+    <div id="overlap-warning" style="display:none;margin-top:16px;padding:12px 16px;background:#fff8e1;border-left:4px solid #ff9800;border-radius:4px;font-size:13px;"></div>
+</div>
+
+<div class="card" id="analytics-section" style="display:none;">
+    <h2>📊 Segment Analytics</h2>
+    <p style="font-size:12px;color:var(--sf-gray-4);margin-bottom:12px;">Click any slice to see matching members.</p>
+    <div id="analytics-charts" style="display:flex;gap:24px;flex-wrap:wrap;"></div>
+    <div class="card" id="slice-members" style="display:none;margin-top:16px;">
+        <h3 id="slice-title"></h3>
+        <div id="slice-content" style="font-size:13px;"></div>
+    </div>
+</div>
+
+<div class="card" id="audit-section" style="display:none;">
+    <h2>📜 Audit Trail</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <tr style="background:var(--sf-gray-1);font-weight:600;">
+            <td style="padding:10px;">Timestamp</td>
+            <td style="padding:10px;">Action</td>
+            <td style="padding:10px;">By</td>
+            <td style="padding:10px;">Role</td>
+        </tr>
+        {% if segment and segment.audit_trail %}
+            {% for entry in segment.audit_trail %}
+            <tr style="border-bottom:1px solid var(--sf-gray-2);">
+                <td style="padding:10px;color:var(--sf-gray-3);white-space:nowrap;">{{ entry.timestamp[:19] if entry.timestamp else '' }}</td>
+                <td style="padding:10px;"><strong>{{ entry.action }}</strong></td>
+                <td style="padding:10px;">{{ entry.by if entry.by else '—' }}</td>
+                <td style="padding:10px;">
+                    {% if entry.role == 'AI Agent' %}
+                        <span class="badge" style="background:#e8f5e9;color:#2e844a;">{{ entry.role }}</span>
+                    {% elif entry.role %}
+                        <span class="badge" style="background:#e3f2fd;color:#0176d3;">{{ entry.role }}</span>
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr><td colspan="4" style="padding:10px;color:var(--sf-gray-3);">No audit entries yet.</td></tr>
+        {% endif %}
+    </table>
+</div>
+{% endblock %}
+
+{% block agent_panel %}
+<div class="agent-panel">
+    <div class="agent-header">
+        🔍 Segmentation Agent
+        <div class="status">Online</div>
+    </div>
+    <div class="agent-messages" id="agent-messages">
+        <div class="agent-msg bot">
+            {% if segment %}
+            Viewing segment <strong>{{ segment.name }}</strong> — Status: <strong>{{ segment.status }}</strong>
+            <ul style="margin:8px 0 0 16px;font-size:12px;">
+                <li>👥 {{ '{:,}'.format(segment.member_count or 0) }} members</li>
+                {% if segment.rules %}
+                    {% for rule in segment.rules.get('inclusion', []) %}
+                    <li>{{ rule.field }} {{ rule.operator }} {{ rule.value }}</li>
+                    {% endfor %}
+                {% endif %}
+            </ul>
+            {% else %}
+            No segment data found.
+            {% endif %}
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+                <button class="agent-action-btn" onclick="inspectPerson()">🔎 Inspect</button>
+                <button class="agent-action-btn" onclick="showAnalytics()">📊 Analytics</button>
+                <button class="agent-action-btn" onclick="showOverlapAnalysis()" style="background:#7c4dff;color:#fff;border-color:#7c4dff;">🔄 Overlap Analysis</button>
+                {% if segment and segment.status in ['Draft', 'Creating'] %}
+                <a href="/segment/create?segment={{ segment.id if segment else '' }}" class="agent-action-btn" style="text-decoration:none;">✏️ Edit</a>
+                {% if from_ctx != 'approval' %}
+                <button class="agent-action-btn" style="background:#0176d3;color:#fff;border-color:#0176d3;" onclick="sendForApproval()">📤 Send for Approval</button>
+                {% endif %}
+                {% endif %}
+                {% if from_ctx == 'approval' %}
+                <button class="agent-action-btn" style="background:var(--sf-success);color:#fff;border-color:var(--sf-success);" onclick="approveSegment()">✅ Approve</button>
+                <button class="agent-action-btn" style="background:var(--sf-danger);color:#fff;border-color:var(--sf-danger);" onclick="rejectSegment()">❌ Reject</button>
+                {% endif %}
+                <a href="{{ slack_url|default('https://app.slack.com/client/T0AGXGXA4SU') }}/{{ return_channel|default('C0AGY1PUBHN') }}" class="agent-action-btn exit" style="text-decoration:none;">↩️ Exit to Slack</a>
+            </div>
+        </div>
+    </div>
+    <div class="agent-input">
+        <input type="text" id="agent-input" placeholder="Ask about this segment…" onkeydown="if(event.key==='Enter')sendMsg()">
+        <button onclick="sendMsg()">Send</button>
+    </div>
+</div>
+
+<style>
+.agent-action-btn {
+    padding: 5px 12px; font-size: 12px; border: 1px solid var(--sf-gray-2);
+    border-radius: 16px; background: #fff; cursor: pointer; transition: all .15s;
+    color: var(--sf-blue); font-weight: 600;
+}
+.agent-action-btn:hover { background: var(--sf-light); }
+.agent-action-btn.exit { background: var(--sf-dark); color: #fff; border-color: var(--sf-dark); }
+.pivot-select { font-size: 12px; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--sf-gray-2); margin-bottom: 8px; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const profiles = [
+    {name:'Priya Sharma', tier:'Gold', churn:0.85, lastPurchase:42, sentiment:'Happy', engagement:0.92},
+    {name:'James Carter', tier:'Platinum', churn:0.91, lastPurchase:55, sentiment:'Satisfied', engagement:0.85},
+    {name:'Aisha Khan', tier:'Gold', churn:0.83, lastPurchase:38, sentiment:'Excited', engagement:0.88},
+];
+
+const pivotData = {
+    'Purchase Intent': {High:35, Medium:40, Low:25},
+    'Loyalty Tier': {Gold:20, Silver:45, Bronze:35},
+    'Channel Affinity': {Email:28, SMS:18, WhatsApp:27, Push:15, Web:12},
+    'Sentiment': {Happy:25, Elated:15, Satisfied:30, Pleased:20, Neutral:10},
+    'Hobby': {Sports:22, Music:18, Travel:20, Reading:15, Cooking:12, Gaming:13},
+    'Churn Risk': {Low:50, Medium:30, High:20},
+};
+
+function inspectPerson() {
+    addBotMsg('🔎 Enter a person\'s name to check:');
+    window._inspect = true;
+    document.getElementById('agent-input').placeholder = "Enter a person's name…";
+    document.getElementById('agent-input').focus();
+}
+
+const pivotNames = Object.keys(pivotData);
+let chartInstances = [];
+
+function showAnalytics() {
+    document.getElementById('analytics-section').style.display = 'block';
+    renderAnalyticsCharts(['Purchase Intent','Channel Affinity','Sentiment']);
+    document.getElementById('analytics-section').scrollIntoView({behavior:'smooth'});
+    addBotMsg('📊 Analytics shown below. Click any slice to see matching members.');
+}
+
+function renderAnalyticsCharts(sel) {
+    chartInstances.forEach(c=>c.destroy()); chartInstances = [];
+    const container = document.getElementById('analytics-charts'); container.innerHTML = '';
+    const colors = ['#0176d3','#2e844a','#fe9339','#ea001e','#706e6b','#9c27b0','#00bcd4'];
+    sel.forEach((piv,idx) => {
+        const wrap = document.createElement('div'); wrap.style.cssText = 'min-width:240px;';
+        const s = document.createElement('select'); s.className = 'pivot-select';
+        pivotNames.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;if(p===piv)o.selected=true;s.appendChild(o);});
+        s.onchange = function(){sel[idx]=this.value;renderAnalyticsCharts(sel);};
+        wrap.appendChild(s);
+        const h3=document.createElement('h3');h3.textContent=piv;h3.style.fontSize='14px';wrap.appendChild(h3);
+        const cd=document.createElement('div');cd.className='chart-container';
+        const cv=document.createElement('canvas');cd.appendChild(cv);wrap.appendChild(cd);container.appendChild(wrap);
+        const data=pivotData[piv]||{};const labels=Object.keys(data);const values=Object.values(data);
+        chartInstances.push(new Chart(cv,{type:'pie',data:{labels,datasets:[{data:values,backgroundColor:colors}]},
+            options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},
+            onClick:(evt,el)=>{if(el.length>0)showSliceMembers(piv,labels[el[0].index],values[el[0].index]);}}}));
+    });
+}
+
+function showSliceMembers(pivot, label, pct) {
+    const sec=document.getElementById('slice-members');sec.style.display='block';
+    document.getElementById('slice-title').textContent=`👥 ${pivot}: ${label} (${pct}%)`;
+    const names = profiles.map(p=>p.name).join(', ');
+    let h='<table style="width:100%;border-collapse:collapse;"><tr style="background:var(--sf-gray-1);"><th style="padding:6px;text-align:left;">Name</th><th>Tier</th><th>Sentiment</th><th>Churn</th></tr>';
+    profiles.forEach(p=>{h+=`<tr style="border-bottom:1px solid var(--sf-gray-2);"><td style="padding:6px;">${p.name}</td><td>${p.tier}</td><td>${p.sentiment}</td><td>${p.churn}</td></tr>`;});
+    document.getElementById('slice-content').innerHTML=h+'</table>';sec.scrollIntoView({behavior:'smooth'});
+    addBotMsg(`👥 Showing members for <strong>${pivot}: ${label}</strong>.`);
+}
+
+function sendMsg() {
+    const input = document.getElementById('agent-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    addUserMsg(text);
+
+    if (window._inspect) {
+        window._inspect = false;
+        input.placeholder = 'Ask about this segment…';
+        setTimeout(() => {
+            const p = profiles.find(pr => pr.name.toLowerCase().includes(text.toLowerCase()));
+            if (p) {
+                addBotMsg(`✅ <strong>${p.name}</strong> found!\n• Tier: ${p.tier}\n• Churn Risk: ${p.churn}\n• Last Purchase: ${p.lastPurchase}d ago\n• Sentiment: ${p.sentiment}\n• Engagement: ${p.engagement}`);
+            } else {
+                addBotMsg(`❌ <strong>${text}</strong> not found in this segment.`);
+            }
+        }, 500);
+        return;
+    }
+    setTimeout(() => addBotMsg(`I can help you inspect profiles or view analytics. Use the buttons above.`), 400);
+}
+
+function approveSegment() {
+    const segId = '{{ segment.id if segment else "" }}';
+    fetch(`/api/segment/${segId}/approve`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({approver:'Marketing Manager'})})
+        .then(r=>r.json()).then(d=>{
+            addBotMsg(`✅ Segment <strong>${d.name||''}</strong> approved! Status: <strong>Active</strong>. Redirecting to Slack…`);
+            if (d.slack_redirect_url) window.location.href = d.slack_redirect_url;
+            else setTimeout(()=>window.location.reload(), 1000);
+        });
+}
+function rejectSegment() {
+    const segId = '{{ segment.id if segment else "" }}';
+    fetch(`/api/segment/${segId}/reject`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({approver:'Marketing Manager'})})
+        .then(r=>r.json()).then(d=>{
+            addBotMsg(`❌ Segment <strong>${d.name||''}</strong> rejected. Redirecting to Slack…`);
+            if (d.slack_redirect_url) window.location.href = d.slack_redirect_url;
+            else setTimeout(()=>window.location.reload(), 1000);
+        });
+}
+function sendForApproval() {
+    const segId = '{{ segment.id if segment else "" }}';
+    fetch(`/api/segment/${segId}/send_for_approval`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({sender_name:'Campaign Manager'})})
+        .then(r=>r.json()).then(d=>{
+            addBotMsg(`📤 Segment sent for approval. Redirecting to Slack…`);
+            if (d.slack_redirect_url) window.location.href = d.slack_redirect_url;
+            else setTimeout(()=>window.location.reload(), 1000);
+        });
+}
+
+function addBotMsg(t) { const m=document.getElementById('agent-messages'); m.innerHTML+=`<div class="agent-msg bot">${t}</div>`; m.scrollTop=m.scrollHeight; }
+function addUserMsg(t) { const m=document.getElementById('agent-messages'); m.innerHTML+=`<div class="agent-msg user">${t}</div>`; m.scrollTop=m.scrollHeight; }
+
+/* ======= Overlap Analysis & Venn Diagram ======= */
+function showOverlapAnalysis() {
+    const segId = '{{ segment.id if segment else "" }}';
+    addBotMsg("🔄 Running overlap analysis…");
+    fetch(`/api/segment/${segId}/overlap`)
+        .then(r => r.json())
+        .then(data => {
+            const overlap = data.overlap || [];
+            const seg = data.segment || {};
+            renderVennDiagram(seg, overlap);
+            renderOverlapDetails(seg, overlap);
+            document.getElementById('overlap-section').style.display = 'block';
+            document.getElementById('overlap-section').scrollIntoView({behavior:'smooth'});
+            addBotMsg(`📊 Overlap analysis complete — found overlap with <strong>${overlap.length}</strong> existing segments.`);
+            const high = overlap.filter(o => o.overlap_pct >= 50);
+            if (high.length > 0) {
+                const names = high.map(o => `<strong>${o.name}</strong> (${o.overlap_pct}%)`).join(', ');
+                addBotMsg(`⚠️ <strong>High overlap</strong> with ${names}. Consider refining rules to reduce audience fatigue.`);
+            }
+        })
+        .catch(() => addBotMsg("Could not load overlap data."));
+}
+
+function renderVennDiagram(segment, overlaps) {
+    const container = document.getElementById('venn-container');
+    const W = 720, H = 440;
+    const segName = (segment.name || 'Current Segment').length > 25
+        ? (segment.name || 'Current Segment').substring(0, 22) + '…'
+        : (segment.name || 'Current Segment');
+    const segCount = segment.member_count || 14592;
+
+    const colors = ['#0176d3','#2e844a','#fe9339','#ea001e','#9c27b0','#00bcd4'];
+    const top = overlaps.slice(0, 3);
+
+    let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="font-family:system-ui,-apple-system,sans-serif;">`;
+    svg += `<defs><filter id="shadow" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.15"/></filter></defs>`;
+
+    const cx = W / 2, cy = H / 2 - 10;
+    const mainR = 125;
+
+    svg += `<circle cx="${cx}" cy="${cy}" r="${mainR}" fill="#0176d3" fill-opacity="0.22" stroke="#0176d3" stroke-width="2.5" filter="url(#shadow)"/>`;
+    svg += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="13" font-weight="700" fill="#013a6b">${segName}</text>`;
+    svg += `<text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="11" fill="#0176d3">${segCount.toLocaleString()} members</text>`;
+
+    const angleOffsets = [-0.5 * Math.PI, -0.5 * Math.PI + 2.094, -0.5 * Math.PI + 4.189];
+
+    top.forEach((o, i) => {
+        const pct = o.overlap_pct;
+        const overlapR = 50 + (pct / 100) * 55;
+        const maxOverlap = mainR + overlapR;
+        const dist = maxOverlap * (1.0 - pct / 130);
+        const angle = angleOffsets[i];
+        const ox = cx + dist * Math.cos(angle);
+        const oy = cy + dist * Math.sin(angle);
+
+        const color = colors[i % colors.length];
+        const oName = o.name.length > 22 ? o.name.substring(0, 20) + '…' : o.name;
+        const opacity = 0.12 + (pct / 100) * 0.18;
+
+        svg += `<circle cx="${ox}" cy="${oy}" r="${overlapR}" fill="${color}" fill-opacity="${opacity.toFixed(2)}" stroke="${color}" stroke-width="2" filter="url(#shadow)"/>`;
+
+        const midX = cx + (ox - cx) * 0.45;
+        const midY = cy + (oy - cy) * 0.45;
+        svg += `<rect x="${midX - 24}" y="${midY - 11}" width="48" height="22" rx="11" fill="${color}" fill-opacity="0.9"/>`;
+        svg += `<text x="${midX}" y="${midY + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${pct}%</text>`;
+
+        const labelX = ox + (ox - cx) * 0.35;
+        const labelY = oy + (oy - cy) * 0.28;
+        svg += `<text x="${labelX}" y="${labelY - 7}" text-anchor="middle" font-size="11" font-weight="600" fill="${color}">${oName}</text>`;
+        svg += `<text x="${labelX}" y="${labelY + 7}" text-anchor="middle" font-size="10" fill="#706e6b">${o.shared_members.toLocaleString()} shared</text>`;
+    });
+
+    svg += `<text x="${W/2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#706e6b">Venn Diagram — Segment overlap percentages are approximate</text>`;
+    svg += `</svg>`;
+    container.innerHTML = svg;
+}
+
+function renderOverlapDetails(segment, overlaps) {
+    const details = document.getElementById('overlap-details');
+    let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+    h += '<tr style="background:var(--sf-gray-1);font-weight:600;"><td style="padding:10px;">Segment</td><td style="padding:10px;">Members</td><td style="padding:10px;">Overlap</td><td style="padding:10px;">Shared</td><td style="padding:10px;width:200px;">Visual</td></tr>';
+    overlaps.forEach(o => {
+        const pct = o.overlap_pct;
+        const barColor = pct >= 60 ? '#ea001e' : pct >= 40 ? '#fe9339' : '#2e844a';
+        h += `<tr style="border-bottom:1px solid var(--sf-gray-2);">
+            <td style="padding:10px;font-weight:600;">${o.name}</td>
+            <td style="padding:10px;">${(o.member_count||0).toLocaleString()}</td>
+            <td style="padding:10px;font-weight:700;color:${barColor};">${pct}%</td>
+            <td style="padding:10px;">${(o.shared_members||0).toLocaleString()}</td>
+            <td style="padding:10px;">
+                <div style="background:var(--sf-gray-2);border-radius:4px;height:16px;position:relative;overflow:hidden;">
+                    <div style="background:${barColor};height:100%;width:${pct}%;border-radius:4px;transition:width .5s;"></div>
+                </div>
+            </td>
+        </tr>`;
+    });
+    h += '</table>';
+    details.innerHTML = h;
+
+    const high = overlaps.filter(o => o.overlap_pct >= 50);
+    const warning = document.getElementById('overlap-warning');
+    if (high.length > 0) {
+        const names = high.map(o => `<strong>${o.name}</strong> (${o.overlap_pct}%)`).join(', ');
+        warning.innerHTML = `⚠️ <strong>High overlap detected</strong> with ${names}. Consider refining rules to reduce audience fatigue or merging similar segments.`;
+        warning.style.display = 'block';
+    } else {
+        warning.style.display = 'none';
+    }
+}
+
+if (new URLSearchParams(window.location.search).get('show') === 'overlap') {
+    setTimeout(() => showOverlapAnalysis(), 400);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,688 @@
+{
+  "f87d42cc-7880-4278-8d83-6af616a55d1f": {
+    "id": "f87d42cc-7880-4278-8d83-6af616a55d1f",
+    "brief": "please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-21T16:07:08.596284",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-21T16:07:08.596737"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-21T16:07:33.031363"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-21T16:07:33.031430"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "931ab4c3-e2d4-4f62-8bd5-39f60238cfed": {
+    "id": "931ab4c3-e2d4-4f62-8bd5-39f60238cfed",
+    "brief": "please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-21T21:35:26.778825",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-21T21:35:26.779405"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-21T21:35:44.084053"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-21T21:35:44.084113"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "e6a398b6-a68b-486e-8470-dbed72bb7d6b": {
+    "id": "e6a398b6-a68b-486e-8470-dbed72bb7d6b",
+    "brief": "please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-21T22:00:59.188811",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-21T22:00:59.188986"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-21T22:01:15.692317"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-21T22:01:15.692339"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "Weekly"
+  },
+  "393dcd98-2186-4379-bf7f-0fa2887c9670": {
+    "id": "393dcd98-2186-4379-bf7f-0fa2887c9670",
+    "brief": "please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-22T19:46:54.556362",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-22T19:46:54.557484"
+      }
+    ]
+  },
+  "ed4da19b-2dc8-4588-9cda-9cfed321ea1f": {
+    "id": "ed4da19b-2dc8-4588-9cda-9cfed321ea1f",
+    "brief": "please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-22T19:46:56.290169",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-22T19:46:56.291716"
+      }
+    ]
+  },
+  "f18bc505-a1a4-4c43-8e77-8fa8542fbdf7": {
+    "id": "f18bc505-a1a4-4c43-8e77-8fa8542fbdf7",
+    "brief": "please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-22T19:47:59.842755",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-22T19:47:59.845028"
+      }
+    ]
+  },
+  "748087fb-f6fd-486d-8ce5-dec1d185c8ee": {
+    "id": "748087fb-f6fd-486d-8ce5-dec1d185c8ee",
+    "brief": "please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-22T19:48:00.115794",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-22T19:48:00.116313"
+      }
+    ]
+  },
+  "51f70eb8-09f4-4644-ac32-5bd86309ad68": {
+    "id": "51f70eb8-09f4-4644-ac32-5bd86309ad68",
+    "brief": "please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-22T19:48:09.931105",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-22T19:48:09.934459"
+      }
+    ]
+  },
+  "5d77fa20-0989-4630-8466-19d579f83d24": {
+    "id": "5d77fa20-0989-4630-8466-19d579f83d24",
+    "brief": "please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-22T19:48:10.020934",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-22T19:48:10.026257"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-22T19:48:32.438616"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-22T19:48:32.441379"
+      }
+    ],
+    "budget": "$50000",
+    "occasion": "Diwali",
+    "frequency": "Daily"
+  },
+  "7687ab90-79ca-45c8-ad93-fc9378ed9222": {
+    "id": "7687ab90-79ca-45c8-ad93-fc9378ed9222",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T09:54:58.460033",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T09:54:58.462927"
+      }
+    ]
+  },
+  "0d3e7c88-68e5-496f-b97e-d76e91f67783": {
+    "id": "0d3e7c88-68e5-496f-b97e-d76e91f67783",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T09:54:58.895543",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T09:54:58.896584"
+      }
+    ]
+  },
+  "fde6f24d-1563-418b-9b01-ccf58ab3506d": {
+    "id": "fde6f24d-1563-418b-9b01-ccf58ab3506d",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T09:55:29.108848",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T09:55:29.111567"
+      }
+    ]
+  },
+  "14e93125-1570-4b66-95ac-93989a213f27": {
+    "id": "14e93125-1570-4b66-95ac-93989a213f27",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T09:55:29.326193",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T09:55:29.328832"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-23T09:55:57.478781"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T09:55:57.482805"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "93ccf915-82e4-48b2-a84d-a4cb4ab397c3": {
+    "id": "93ccf915-82e4-48b2-a84d-a4cb4ab397c3",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T12:14:39.692326",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T12:14:39.693847"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-23T12:15:30.293670"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T12:15:30.294955"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "80dc6923-aed8-48ca-a267-7627813d6a8d": {
+    "id": "80dc6923-aed8-48ca-a267-7627813d6a8d",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T12:16:14.627075",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T12:16:14.629256"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-23T12:16:28.513187"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T12:16:28.515908"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "77fc8444-b2c8-4661-ae42-c0d94ab832fe": {
+    "id": "77fc8444-b2c8-4661-ae42-c0d94ab832fe",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T13:47:16.887256",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T13:47:16.890650"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-23T13:49:19.973526"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T13:49:19.976186"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "a56f6a80-e0ce-4e58-964c-b108442a458e": {
+    "id": "a56f6a80-e0ce-4e58-964c-b108442a458e",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T14:07:14.834140",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T14:07:14.837635"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-23T14:07:34.165978"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T14:07:34.168241"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "30d9b9de-1d80-4595-8530-746584250a77": {
+    "id": "30d9b9de-1d80-4595-8530-746584250a77",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T15:30:18.909372",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T15:30:18.909969"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-23T15:30:32.216100"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T15:30:32.216807"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "fc9a8003-f3d2-4bde-bb4c-4d8c6902cff1": {
+    "id": "fc9a8003-f3d2-4bde-bb4c-4d8c6902cff1",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T15:52:38.725051",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T15:52:38.725149"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-23T15:53:03.571754"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T15:53:03.571794"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "8a5d8361-e17d-4ea7-9383-1d501b35bfda": {
+    "id": "8a5d8361-e17d-4ea7-9383-1d501b35bfda",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T16:06:07.357626",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T16:06:07.357684"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-23T16:06:23.826398"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T16:06:23.826411"
+      }
+    ],
+    "budget": "\u20b910000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "22a1aa60-6117-4197-a718-7a9427997ba0": {
+    "id": "22a1aa60-6117-4197-a718-7a9427997ba0",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-23T16:32:26.885404",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T16:32:26.885552"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-23T16:33:41.642578"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-23T16:33:41.642648"
+      }
+    ],
+    "budget": "\u20b910000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "39468a35-ec03-48bd-81a3-daca688ed813": {
+    "id": "39468a35-ec03-48bd-81a3-daca688ed813",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-24T09:40:25.968888",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-24T09:40:25.969021"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-24T09:40:43.699445"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-24T09:40:43.699478"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "1e758339-2d33-48cb-aa13-138c82f175d3": {
+    "id": "1e758339-2d33-48cb-aa13-138c82f175d3",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-24T09:51:14.560994",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-24T09:51:14.561099"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-24T09:52:08.501349"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-24T09:52:08.501389"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "22714bca-95cb-4bc5-a336-6884af797cdf": {
+    "id": "22714bca-95cb-4bc5-a336-6884af797cdf",
+    "brief": "please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-24T15:40:26.136906",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-24T15:40:26.137251"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-24T15:40:45.138608"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-24T15:40:45.138636"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "2707ae7a-1e2b-4c8b-8d0a-dae461d41fcf": {
+    "id": "2707ae7a-1e2b-4c8b-8d0a-dae461d41fcf",
+    "brief": "Help me win back high value consumers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-25T09:09:28.261135",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T09:09:28.261216"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-25T09:09:47.218726"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T09:09:47.218740"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "69fa0ea8-077b-421d-8417-a25842bd94ef": {
+    "id": "69fa0ea8-077b-421d-8417-a25842bd94ef",
+    "brief": "please help me win back high value customers at risk by building a campaign to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-25T15:16:49.844762",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T15:16:49.846499"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-25T15:17:05.767926"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T15:17:05.768517"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "53799417-f1bd-46d9-ab21-98c9f6a637fc": {
+    "id": "53799417-f1bd-46d9-ab21-98c9f6a637fc",
+    "brief": "please help me win back high value customers at risk by building a campaign to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-25T15:20:36.775275",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T15:20:36.777036"
+      }
+    ]
+  },
+  "e83c82a2-d585-4e61-bfb1-c1b0750c0ad8": {
+    "id": "e83c82a2-d585-4e61-bfb1-c1b0750c0ad8",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-25T16:04:33.907106",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T16:04:33.908869"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-25T16:04:48.934355"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T16:04:48.935165"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "869e3795-c6c7-4b50-b25e-03bfdd59806d": {
+    "id": "869e3795-c6c7-4b50-b25e-03bfdd59806d",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-25T16:10:38.710285",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T16:10:38.710765"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-25T16:11:04.570182"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T16:11:04.572066"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  },
+  "1c995c55-a341-40cf-b1ab-f440f8aac89b": {
+    "id": "1c995c55-a341-40cf-b1ab-f440f8aac89b",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-25T16:46:41.929463",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T16:46:41.929505"
+      }
+    ]
+  },
+  "1794b2e9-2217-446c-81ae-53854d88bfa8": {
+    "id": "1794b2e9-2217-446c-81ae-53854d88bfa8",
+    "brief": "Please help me win back high value customers at risk by building a segment to run campaigns",
+    "created_by": "U0AG38SEPJN",
+    "channel": "C0AGY1PUBHN",
+    "created_at": "2026-02-25T16:47:41.069569",
+    "status": "Created",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T16:47:41.069578"
+      },
+      {
+        "action": "Details provided",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-25T16:47:55.884638"
+      },
+      {
+        "action": "Created",
+        "timestamp": "2026-02-25T16:47:55.884648"
+      }
+    ],
+    "budget": "$10000",
+    "occasion": "Diwali",
+    "frequency": "On-demand"
+  }
+}

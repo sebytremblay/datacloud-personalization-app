@@ -1,0 +1,952 @@
+"""
+Multi-Agent Marketing Automation — Slack + Data Cloud App
+Orchestrates campaign lifecycle across Slack channels and a Data Cloud web UI.
+"""
+
+import os
+import json
+import logging
+import re
+from datetime import datetime, timedelta
+from threading import Thread
+
+from dotenv import load_dotenv
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from flask_cors import CORS
+from slack_bolt import App as SlackApp
+from slack_bolt.adapter.flask import SlackRequestHandler
+from slack_bolt.adapter.socket_mode import SocketModeHandler
+
+from modules.salesforce_client import SalesforceClient
+from modules.state_store import StateStore
+from modules.llm_client import LLMClient
+from agents.marketing_strategy import MarketingStrategyAgent
+from agents.segmentation_activation import SegmentationActivationAgent
+from agents.approval import ApprovalAgent
+from agents.content_approval import ContentApprovalAgent
+from agents.orchestration_strategy import OrchestrationStrategyAgent
+
+load_dotenv()
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Flask app
+# ---------------------------------------------------------------------------
+flask_app = Flask(__name__)
+flask_app.secret_key = os.environ.get("SECRET_KEY", os.urandom(32).hex())
+flask_app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
+CORS(flask_app)
+
+
+@flask_app.after_request
+def allow_embed_in_salesforce(response):
+    """Allow this app to be embedded in iframe on sftutor Lightning (for Data Cloud tab)."""
+    path = request.path if request else ""
+    ui_paths = ("/", "/campaign/", "/segment/", "/activation/", "/orchestration/")
+    if any(path.startswith(p) for p in ui_paths) or path == "/":
+        # Allow framing from sftutor Lightning and sandbox/scratch variants
+        response.headers["Content-Security-Policy"] = (
+            "frame-ancestors https://sftutor.lightning.force.com "
+            "https://sftutor--*.lightning.force.com https://*.force.com;"
+        )
+    return response
+
+
+# ---------------------------------------------------------------------------
+# Slack Bolt app
+# ---------------------------------------------------------------------------
+slack_app = SlackApp(
+    token=os.environ.get("SLACK_BOT_TOKEN"),
+    signing_secret=os.environ.get("SLACK_SIGNING_SECRET"),
+)
+handler = SlackRequestHandler(slack_app)
+socket_handler = None
+if os.environ.get("SLACK_APP_TOKEN"):
+    socket_handler = SocketModeHandler(slack_app, os.environ["SLACK_APP_TOKEN"])
+
+# ---------------------------------------------------------------------------
+# Shared services
+# ---------------------------------------------------------------------------
+sf_client = SalesforceClient()
+state = StateStore()
+llm = LLMClient()
+
+DATA_CLOUD_URL = os.environ.get("SF_INSTANCE_URL", "https://sftutor.lightning.force.com")
+APP_URL = os.environ.get("APP_URL", "http://localhost:5001")
+SLACK_URL = os.environ.get("SLACK_WORKSPACE_URL", "https://marketingmagicdev.slack.com")
+
+
+@flask_app.context_processor
+def inject_globals():
+    return {
+        "slack_url": SLACK_URL,
+        "campaign_channel": CAMPAIGN_CHANNEL,
+        "approval_channel": APPROVAL_CHANNEL,
+        "content_channel": CONTENT_CHANNEL,
+    }
+
+# Channel IDs for cross-channel routing
+CAMPAIGN_CHANNEL = os.environ.get("CAMPAIGN_CHANNEL_ID", "")
+APPROVAL_CHANNEL = os.environ.get("APPROVAL_CHANNEL_ID", "")
+CONTENT_CHANNEL = os.environ.get("CONTENT_APPROVAL_CHANNEL_ID", "")
+
+# Pre-set channel roles
+if CAMPAIGN_CHANNEL:
+    state.set_channel_role(CAMPAIGN_CHANNEL, "campaign")
+    state.set_current("campaign_channel", CAMPAIGN_CHANNEL)
+if APPROVAL_CHANNEL:
+    state.set_channel_role(APPROVAL_CHANNEL, "approval")
+    state.set_current("approval_channel", APPROVAL_CHANNEL)
+if CONTENT_CHANNEL:
+    state.set_channel_role(CONTENT_CHANNEL, "content_approval")
+    state.set_current("content_approval_channel", CONTENT_CHANNEL)
+
+# ---------------------------------------------------------------------------
+# Agent instances
+# ---------------------------------------------------------------------------
+marketing_agent = MarketingStrategyAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm)
+seg_agent = SegmentationActivationAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm)
+approval_agent = ApprovalAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm)
+content_agent = ContentApprovalAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm)
+orch_agent = OrchestrationStrategyAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm)
+
+AGENTS = {
+    "marketing_strategy": marketing_agent,
+    "segmentation_activation": seg_agent,
+    "approval": approval_agent,
+    "content_approval": content_agent,
+    "orchestration_strategy": orch_agent,
+}
+
+# ===================================================================
+# SLACK EVENT HANDLERS
+# ===================================================================
+
+@slack_app.event("app_mention")
+def handle_mention(event, say):
+    """Route @mentions to the appropriate agent based on channel context."""
+    channel = event.get("channel", "")
+    user = event.get("user", "")
+    text = event.get("text") or ""
+    logger.info("Slack app_mention received channel=%s user=%s text=%s", channel, user, (text or "")[:120])
+    try:
+        thread_ts = event.get("ts")
+
+        channel_role = state.get_channel_role(channel)
+        if channel == CAMPAIGN_CHANNEL and not channel_role:
+            channel_role = "campaign"
+        pending = state.get_current("pending_action")
+
+        if pending == "inspect":
+            seg_agent.handle_message(channel, user, text, thread_ts, say)
+        elif pending == "orchestration_prompt":
+            orch_agent.handle_message(channel, user, text, thread_ts, say)
+        elif channel_role == "campaign":
+            marketing_agent.handle_message(channel, user, text, thread_ts, say)
+        elif channel_role == "approval":
+            approval_agent.handle_message(channel, user, text, thread_ts, say)
+        elif channel_role == "content_approval":
+            content_agent.handle_message(channel, user, text, thread_ts, say)
+        else:
+            marketing_agent.handle_message(channel, user, text, thread_ts, say)
+    except Exception as e:
+        logger.exception("app_mention handler error: %s", e)
+        try:
+            say(channel=event.get("channel"), text=f"Sorry, something went wrong. Please try again or check the app logs.")
+        except Exception:
+            pass
+
+
+@slack_app.event("message")
+def handle_message_event(event, say):
+    """Handle all messages — DMs and channel messages with pending actions."""
+    logger.info(
+        "Slack message received channel=%s channel_type=%s subtype=%s bot_id=%s",
+        event.get("channel"), event.get("channel_type"), event.get("subtype"), event.get("bot_id"),
+    )
+    if event.get("subtype"):
+        return
+    if event.get("bot_id"):
+        return
+
+    channel = event.get("channel", "")
+    user = event.get("user", "")
+    text = event.get("text") or ""
+    ts = event.get("ts")
+    pending = state.get_current("pending_action")
+    logger.info("Message event: channel=%s pending=%s text=%s", channel, pending, (text or "")[:80])
+
+    if pending == "orchestration_prompt":
+        orch_agent.handle_message(channel, user, text, ts, say)
+        return
+
+    if pending == "inspect":
+        seg_agent.handle_message(channel, user, text, ts, say)
+        return
+
+    # Auto-detect orchestration strategy in campaign channel
+    text_lower = text.lower()
+    if channel == CAMPAIGN_CHANNEL and any(kw in text_lower for kw in ["split", "dispatch", "activate group", "decision split", "whatsapp", "ttd", "journey"]):
+        activation_id = state.get_current("activation_id")
+        if activation_id:
+            state.set_current("pending_action", "orchestration_prompt")
+            orch_agent.handle_message(channel, user, text, ts, say)
+            return
+
+    # Campaign channel: treat campaign-brief-like messages even without @mention (fallback if app_mention not received).
+    # Skip if message contains @mention — app_mention handler will have run; processing both causes duplicate reply.
+    if "<@" in (text or ""):
+        return
+    is_campaign_channel = channel == CAMPAIGN_CHANNEL or state.get_channel_role(channel) == "campaign"
+    if is_campaign_channel and any(kw in text_lower for kw in ["campaign", "win back", "re-engage", "segment", "build a segment", "run campaigns"]):
+        try:
+            marketing_agent.handle_message(channel, user, text, ts, say)
+            return
+        except Exception as e:
+            logger.exception("message->marketing_agent: %s", e)
+
+    if event.get("channel_type") == "im":
+        marketing_agent.handle_message(channel, user, text, ts, say)
+
+
+# ===================================================================
+# SLACK ACTION HANDLERS  (button clicks from Block Kit)
+# ===================================================================
+
+@slack_app.action("open_data_cloud")
+def open_data_cloud(ack, body, say):
+    ack()
+    # Buttons with url= open in browser directly; no need to post a link message.
+
+
+@slack_app.action("open_segment_builder")
+def open_segment_builder(ack, body, say):
+    ack()
+    # Buttons with url= open in browser directly; no need to post a link message.
+
+
+@slack_app.action("submit_campaign_answers")
+def submit_campaign_answers(ack, body, say):
+    ack()
+    marketing_agent.handle_campaign_answers(body, say)
+
+
+@slack_app.view("campaign_details_modal")
+def handle_campaign_modal(ack, body, say):
+    ack()
+    try:
+        marketing_agent.handle_modal_submission(body, say)
+    except Exception as e:
+        logger.exception("Error in campaign modal submission: %s", e)
+
+
+@slack_app.action("create_segment")
+def create_segment(ack, body, say):
+    ack()
+    seg_agent.handle_create_segment(body, say)
+
+
+@slack_app.action("choose_segment")
+def choose_segment(ack, body, say):
+    ack()
+    seg_agent.handle_choose_segment(body, say)
+
+
+@slack_app.action(re.compile(r"^choose_segment_\d+$"))
+def choose_segment_n(ack, body, say):
+    ack()
+    seg_agent.handle_choose_segment(body, say)
+
+
+@slack_app.action(re.compile(r"^preview_slice_"))
+def preview_slice(ack, body, say):
+    ack()
+    seg_agent.handle_preview_slice(body, say)
+
+
+@slack_app.action(re.compile(r"^change_pivot_"))
+def change_pivot(ack, body, say):
+    ack()
+    seg_agent.handle_change_pivot(body, say)
+
+
+@slack_app.action("inspect_segment")
+def inspect_segment(ack, body, say):
+    ack()
+    seg_agent.handle_inspect(body, say)
+
+
+@slack_app.action("analyse_segment")
+def analyse_segment(ack, body, say):
+    ack()
+    seg_agent.handle_analyse(body, say)
+
+
+@slack_app.action("save_segment")
+def save_segment(ack, body, say):
+    ack()
+    seg_agent.handle_save(body, say)
+
+
+@slack_app.action("exit_to_slack")
+def exit_to_slack(ack, body, say):
+    ack()
+    seg_agent.handle_exit_to_slack(body, say)
+
+
+@slack_app.action("overlap_analysis")
+def overlap_analysis(ack, body, say):
+    ack()
+    seg_agent.handle_overlap_analysis(body, say)
+
+
+@slack_app.action("view_segment")
+def view_segment(ack, body, say):
+    ack()
+    # Buttons with url= open in browser directly; no need to post a link message.
+
+
+@slack_app.action("send_for_approval")
+def send_for_approval(ack, body, say):
+    ack()
+    seg_agent.handle_send_for_approval(body, say)
+
+
+@slack_app.action("approve_segment")
+def approve_segment_action(ack, body, say):
+    ack()
+    approval_agent.handle_approve(body, say)
+
+
+@slack_app.action("reject_segment")
+def reject_segment_action(ack, body, say):
+    ack()
+    approval_agent.handle_reject(body, say)
+
+
+@slack_app.action("activate_segment")
+def activate_segment(ack, body, say):
+    ack()
+    seg_agent.handle_activate(body, say)
+
+
+@slack_app.action("consent_management")
+def consent_management(ack, body, say):
+    ack()
+    content_agent.handle_consent(body, say)
+
+
+@slack_app.action("content_management")
+def content_management(ack, body, say):
+    ack()
+    content_agent.handle_content_management(body, say)
+
+
+@slack_app.action("submit_content_approval")
+def submit_content_approval(ack, body, say):
+    ack()
+    content_agent.handle_submit_for_approval(body, say)
+
+
+@slack_app.action("approve_content")
+def approve_content_action(ack, body, say):
+    ack()
+    content_agent.handle_approve(body, say)
+
+
+@slack_app.action("reject_content")
+def reject_content_action(ack, body, say):
+    ack()
+    content_agent.handle_reject(body, say)
+
+
+@slack_app.action("view_activation")
+def view_activation(ack, body, say):
+    ack()
+    # Buttons with url= open in browser directly; no need to post a link message.
+
+
+@slack_app.action("journey_orchestration")
+def journey_orchestration(ack, body, say):
+    ack()
+    orch_agent.handle_start(body, say)
+
+
+@slack_app.action("approve_orchestration")
+def approve_orchestration(ack, body, say):
+    ack()
+    orch_agent.handle_approve(body, say)
+
+
+# ===================================================================
+# FLASK ROUTES — Slack events endpoint
+# ===================================================================
+
+@flask_app.route("/slack/events", methods=["POST"])
+def slack_events():
+    return handler.handle(request)
+
+
+@flask_app.route("/slack/interactions", methods=["POST"])
+def slack_interactions():
+    return handler.handle(request)
+
+
+@flask_app.route("/health")
+def health():
+    """Diagnostic: confirms app is up and Slack/Socket Mode config."""
+    return jsonify({
+        "ok": True,
+        "socket_mode": socket_handler is not None,
+        "campaign_channel_id_set": bool(CAMPAIGN_CHANNEL),
+        "slack_checklist": [
+            "Socket Mode ON (api.slack.com → your app → Settings → Socket Mode)",
+            "Bot events: app_mention, message.channels, message.im",
+            "Bot added to #campaign-room (channel → Integrations → Add apps)",
+            "SLACK_APP_TOKEN set (xapp-... with connections:write)",
+            "When you post in #campaign-room, check this app's terminal for 'Slack app_mention received' or 'Slack message received'",
+        ],
+    })
+
+
+# ===================================================================
+# FLASK ROUTES — Data Cloud Web UI
+# ===================================================================
+
+@flask_app.route("/")
+def index():
+    return render_template("shared/dashboard.html", data_cloud_url=DATA_CLOUD_URL)
+
+
+@flask_app.route("/campaign/create")
+def campaign_create():
+    campaign_id = request.args.get("id", "")
+    campaign = state.get_campaign(campaign_id) if campaign_id else {}
+    return render_template("campaign/create.html", campaign=campaign, data_cloud_url=DATA_CLOUD_URL)
+
+
+@flask_app.route("/segment/<segment_id>")
+def segment_view(segment_id):
+    segment = state.get_segment(segment_id)
+    if not segment and segment_id == "latest":
+        current_id = state.get_current("segment_id")
+        segment = state.get_segment(current_id) if current_id else None
+    if not segment:
+        segments = state.list_segments()
+        segment = segments[-1] if segments else {}
+    # Ensure "Segment created in Draft state" by "Segmentation Agent" appears in audit trail for display
+    if segment and segment.get("audit_trail"):
+        has_draft_created = any(
+            (e.get("action") == "Segment created in Draft state" and e.get("by") == "Segmentation Agent")
+            for e in segment["audit_trail"]
+        )
+        if not has_draft_created:
+            segment = dict(segment)
+            segment["audit_trail"] = [
+                {"action": "Segment created in Draft state", "by": "Segmentation Agent", "role": "AI Agent", "timestamp": segment["audit_trail"][0].get("timestamp") if segment["audit_trail"] else datetime.now().isoformat()},
+                *segment["audit_trail"],
+            ]
+    from_ctx = request.args.get("from", "")
+    return_channel = CAMPAIGN_CHANNEL
+    if from_ctx == "approval":
+        return_channel = APPROVAL_CHANNEL
+    elif from_ctx == "content":
+        return_channel = CONTENT_CHANNEL
+    return render_template(
+        "segment/view.html",
+        segment=segment,
+        data_cloud_url=DATA_CLOUD_URL,
+        app_url=APP_URL,
+        return_channel=return_channel,
+        from_ctx=from_ctx,
+    )
+
+
+@flask_app.route("/segment/create")
+def segment_create():
+    campaign_id = request.args.get("campaign", "")
+    segment_id = request.args.get("segment", "")
+    campaign = (state.get_campaign(campaign_id) if campaign_id else None)
+    segment = state.get_segment(segment_id) if segment_id else None
+    if not segment and segment_id == "latest":
+        current_id = state.get_current("segment_id")
+        segment = state.get_segment(current_id) if current_id else None
+    if not segment and state.list_segments():
+        segment = state.list_segments()[-1]
+    if not campaign and segment and segment.get("campaign_id"):
+        campaign = state.get_campaign(segment["campaign_id"])
+    campaign = campaign or {}
+    return render_template(
+        "segment/create.html",
+        campaign=campaign,
+        segment=segment,
+        data_cloud_url=DATA_CLOUD_URL,
+        app_url=APP_URL,
+    )
+
+
+@flask_app.route("/activation/<activation_id>")
+def activation_view(activation_id):
+    activation = state.get_activation(activation_id)
+    if not activation and activation_id == "latest":
+        current_id = state.get_current("activation_id")
+        activation = state.get_activation(current_id) if current_id else None
+    if not activation:
+        all_acts = state._activations
+        activation = list(all_acts.values())[-1] if all_acts else {}
+    segment = state.get_segment(activation.get("segment_id", "")) if activation else {}
+    from_ctx = request.args.get("from", "")
+    role = request.args.get("role", "")
+    return_channel = CAMPAIGN_CHANNEL
+    if from_ctx == "approval":
+        return_channel = APPROVAL_CHANNEL
+    elif from_ctx == "content":
+        return_channel = CONTENT_CHANNEL
+    return render_template(
+        "activation/view.html",
+        activation=activation,
+        segment=segment,
+        data_cloud_url=DATA_CLOUD_URL,
+        app_url=APP_URL,
+        return_channel=return_channel,
+        role=role,
+    )
+
+
+@flask_app.route("/activation/consent/<activation_id>")
+def activation_consent(activation_id):
+    activation = state.get_activation(activation_id)
+    from_ctx = request.args.get("from", "")
+    role = request.args.get("role", "")
+    return_channel = CAMPAIGN_CHANNEL
+    if from_ctx == "content":
+        return_channel = CONTENT_CHANNEL
+    return render_template("activation/consent.html", activation=activation, app_url=APP_URL, return_channel=return_channel, role=role)
+
+
+@flask_app.route("/activation/content/<activation_id>")
+def activation_content(activation_id):
+    activation = state.get_activation(activation_id)
+    segment = state.get_segment(activation.get("segment_id", "")) if activation else {}
+    from_ctx = request.args.get("from", "")
+    role = request.args.get("role", "")
+    return_channel = CONTENT_CHANNEL if from_ctx == "content" else CAMPAIGN_CHANNEL
+    # Pass stored enrichment fields so Content Specialist sees manually added insights
+    content_data = (activation or {}).get("content") or {}
+    enrichment_fields = content_data.get("fields") or content_data.get("enrichment_fields")
+    if not enrichment_fields:
+        enrichment_fields = ["Name", "Loyalty Tier", "Preferred Channel", "Sentiment", "Purchase Intent"]
+    return render_template(
+        "activation/content.html",
+        activation=activation,
+        segment=segment,
+        data_cloud_url=DATA_CLOUD_URL,
+        app_url=APP_URL,
+        return_channel=return_channel,
+        role=role,
+        enrichment_fields=enrichment_fields,
+    )
+
+
+@flask_app.route("/orchestration/<activation_id>")
+def orchestration_view(activation_id):
+    activation = state.get_activation(activation_id)
+    flow = state.get_orchestration(activation_id)
+    if not flow:
+        # Fallback: find latest orchestration
+        all_orch = state._orchestrations
+        if all_orch:
+            flow = list(all_orch.values())[-1]
+    if not activation:
+        current_id = state.get_current("activation_id")
+        activation = state.get_activation(current_id) if current_id else None
+    return render_template(
+        "orchestration/view.html",
+        activation=activation,
+        flow=flow,
+        data_cloud_url=DATA_CLOUD_URL,
+        app_url=APP_URL,
+    )
+
+
+# ===================================================================
+# API ROUTES — called by the web UI
+# ===================================================================
+
+@flask_app.route("/api/campaign", methods=["POST"])
+def api_create_campaign():
+    data = request.json
+    campaign = state.save_campaign(data)
+    return jsonify(campaign)
+
+
+@flask_app.route("/api/segment", methods=["POST"])
+def api_create_segment():
+    data = request.json
+    segment = state.save_segment(data)
+    if segment and segment.get("id"):
+        try:
+            seg_agent.notify_segment_saved_from_datacloud(segment["id"])
+        except Exception as e:
+            logger.exception("Slack notify after segment save: %s", e)
+    out = dict(segment or {})
+    out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
+    return jsonify(out)
+
+
+@flask_app.route("/api/segment/<segment_id>/rules", methods=["POST"])
+def api_save_rules(segment_id):
+    """Save rules from Data Cloud UI so Slack can read them back."""
+    data = request.json
+    segment = state.get_segment(segment_id)
+    if not segment:
+        current_id = state.get_current("segment_id")
+        segment = state.get_segment(current_id) if current_id else None
+    if not segment:
+        segments = state.list_segments()
+        segment = segments[-1] if segments else None
+    if segment:
+        segment["rules"] = data.get("rules", segment.get("rules", {}))
+        state.save_segment(segment)
+    return jsonify(segment or {})
+
+
+@flask_app.route("/api/segment/<segment_id>/rules", methods=["GET"])
+def api_get_rules(segment_id):
+    segment = state.get_segment(segment_id)
+    if not segment:
+        current_id = state.get_current("segment_id")
+        segment = state.get_segment(current_id) if current_id else None
+    if not segment:
+        segments = state.list_segments()
+        segment = segments[-1] if segments else {}
+    return jsonify({
+        "rules": (segment or {}).get("rules", {}),
+        "status": (segment or {}).get("status", "Draft"),
+        "member_count": (segment or {}).get("member_count", 0),
+    })
+
+
+def _slack_redirect_url(channel_id: str) -> str:
+    """Build Slack web URL for a channel (for redirect after Data Cloud action)."""
+    team_id = os.environ.get("SLACK_TEAM_ID", "T0AGXGXA4SU")
+    return f"https://app.slack.com/client/{team_id}/{channel_id}" if channel_id else (os.environ.get("SLACK_WORKSPACE_URL") or "https://app.slack.com")
+
+
+@flask_app.route("/api/segment/<segment_id>/save", methods=["POST"])
+def api_save_segment(segment_id):
+    segment = state.get_segment(segment_id)
+    if segment:
+        segment["status"] = "Draft"
+        segment.setdefault("audit_trail", [])
+        if not segment["audit_trail"]:
+            segment["audit_trail"].append({
+                "action": "Segment created in Draft state",
+                "by": "Segmentation Agent",
+                "role": "AI Agent",
+                "timestamp": datetime.now().isoformat(),
+            })
+        segment["audit_trail"].append({
+            "action": "Saved as Draft",
+            "by": request.json.get("by", "Campaign Manager") if request.json else "Campaign Manager",
+            "role": "Campaign Manager",
+            "timestamp": datetime.now().isoformat(),
+        })
+        state.save_segment(segment)
+        try:
+            seg_agent.notify_segment_saved_from_datacloud(segment_id)
+        except Exception as e:
+            logger.exception("Slack notify after segment save: %s", e)
+    out = dict(segment or {})
+    out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
+    return jsonify(out)
+
+
+@flask_app.route("/api/segment/<segment_id>/send_for_approval", methods=["POST"])
+def api_send_segment_for_approval(segment_id):
+    segment = state.get_segment(segment_id)
+    sender_name = (request.json or {}).get("sender_name") or (request.json or {}).get("by") or "Campaign Manager"
+    if segment:
+        try:
+            seg_agent.notify_send_for_approval_from_datacloud(segment_id, sender_name)
+        except Exception as e:
+            logger.exception("Slack notify send for approval: %s", e)
+    out = dict(segment or {})
+    out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
+    return jsonify(out)
+
+
+@flask_app.route("/api/segment/<segment_id>/approve", methods=["POST"])
+def api_approve_segment(segment_id):
+    segment = state.get_segment(segment_id)
+    approver_name = (request.json or {}).get("approver") or (request.json or {}).get("by") or "Marketing Manager"
+    if segment:
+        segment["status"] = "Active"
+        segment["audit_trail"] = segment.get("audit_trail", [])
+        segment["audit_trail"].append({
+            "action": "Segment validated by Approval Agent — recommended Approval",
+            "by": "Segment Approval Agent",
+            "role": "AI Agent",
+            "timestamp": datetime.now().isoformat(),
+        })
+        segment["audit_trail"].append({
+            "action": "Approved",
+            "by": approver_name,
+            "role": "Marketing Manager",
+            "timestamp": datetime.now().isoformat(),
+        })
+        state.save_segment(segment)
+        try:
+            approval_agent.notify_segment_approved_from_datacloud(segment_id, approver_name)
+        except Exception as e:
+            logger.exception("Slack notify segment approved: %s", e)
+    out = dict(segment or {})
+    out["slack_redirect_url"] = _slack_redirect_url(APPROVAL_CHANNEL)
+    return jsonify(out)
+
+
+@flask_app.route("/api/segment/<segment_id>/reject", methods=["POST"])
+def api_reject_segment(segment_id):
+    segment = state.get_segment(segment_id)
+    rejector_name = (request.json or {}).get("approver") or (request.json or {}).get("by") or "Marketing Manager"
+    if segment:
+        segment["status"] = "Rejected"
+        segment["audit_trail"] = segment.get("audit_trail", [])
+        segment["audit_trail"].append({
+            "action": "Rejected",
+            "by": rejector_name,
+            "role": "Marketing Manager",
+            "timestamp": datetime.now().isoformat(),
+        })
+        state.save_segment(segment)
+        try:
+            approval_agent.notify_segment_rejected_from_datacloud(segment_id, rejector_name)
+        except Exception as e:
+            logger.exception("Slack notify segment rejected: %s", e)
+    out = dict(segment or {})
+    out["slack_redirect_url"] = _slack_redirect_url(APPROVAL_CHANNEL)
+    return jsonify(out)
+
+
+@flask_app.route("/api/segment/<segment_id>/analytics")
+def api_segment_analytics(segment_id):
+    segment = state.get_segment(segment_id)
+    analytics = state.get_segment_analytics(segment_id)
+    return jsonify({"segment": segment, "analytics": analytics})
+
+
+@flask_app.route("/api/segment/<segment_id>/overlap")
+def api_segment_overlap(segment_id):
+    segment = state.get_segment(segment_id)
+    if not segment:
+        current_id = state.get_current("segment_id")
+        segment = state.get_segment(current_id) if current_id else None
+    if not segment:
+        segments = state.list_segments()
+        segment = segments[-1] if segments else {}
+    rule_count = request.args.get("rule_count", 0, type=int)
+    member_count = request.args.get("member_count", 0, type=int)
+    overlap = state.get_segment_overlap(
+        segment.get("id", segment_id),
+        rule_count=rule_count,
+        member_count=member_count,
+    ) if segment else []
+    return jsonify({
+        "segment": segment,
+        "overlap": overlap,
+    })
+
+
+@flask_app.route("/api/activation", methods=["POST"])
+def api_create_activation():
+    data = request.json or {}
+    if data.get("segment_id") and not data.get("member_count"):
+        seg = state.get_segment(data["segment_id"])
+        if seg:
+            data["member_count"] = seg.get("member_count", 0)
+    activation = state.save_activation(data)
+    return jsonify(activation)
+
+
+@flask_app.route("/api/activation/<activation_id>/consent", methods=["POST"])
+def api_save_consent(activation_id):
+    data = request.json or {}
+    activation = state.get_activation(activation_id)
+    if activation:
+        activation["consent"] = data
+        state.save_activation(activation)
+    return jsonify(activation or {})
+
+
+@flask_app.route("/api/activation/<activation_id>/consent/confirm", methods=["POST"])
+def api_confirm_consent(activation_id):
+    """Confirm consent from Data Cloud → update state, post to Slack, return redirect URL."""
+    activation = state.get_activation(activation_id)
+    sender_name = (request.json or {}).get("by") or "Campaign Manager"
+    if activation:
+        activation.setdefault("audit_trail", [])
+        activation["audit_trail"].append({
+            "action": "Consent confirmed",
+            "by": sender_name,
+            "role": "Campaign Manager",
+            "timestamp": datetime.now().isoformat(),
+        })
+        state.save_activation(activation)
+        try:
+            content_agent.notify_consent_confirmed_from_datacloud(activation_id, sender_name)
+        except Exception as e:
+            logger.exception("Slack notify consent confirmed: %s", e)
+    out = dict(activation or {})
+    out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
+    return jsonify(out)
+
+
+@flask_app.route("/api/activation/<activation_id>/content", methods=["GET", "POST"])
+def api_activation_content(activation_id):
+    activation = state.get_activation(activation_id)
+    if request.method == "GET":
+        content = (activation or {}).get("content") or {}
+        fields = content.get("fields") or content.get("enrichment_fields")
+        return jsonify({"fields": fields or [], "status": content.get("status")})
+
+    data = request.json or {}
+    if activation:
+        existing = activation.get("content") or {}
+        if isinstance(existing, dict) and isinstance(data, dict):
+            existing = dict(existing)
+            existing.update(data)
+            activation["content"] = existing
+        else:
+            activation["content"] = data
+        state.save_activation(activation)
+    return jsonify(activation or {})
+
+
+@flask_app.route("/api/orchestration", methods=["POST"])
+def api_save_orchestration():
+    data = request.json or {}
+    activation_id = data.get("activation_id")
+    if activation_id:
+        activation = state.get_activation(activation_id)
+        member_count = activation.get("member_count") if activation else 0
+        if not member_count and activation and activation.get("segment_id"):
+            seg = state.get_segment(activation["segment_id"])
+            member_count = seg.get("member_count", 0) if seg else 0
+        if member_count and member_count > 0:
+            scale = member_count / 24320.0
+            for step in data.get("steps") or []:
+                if step.get("members") is not None:
+                    step["members"] = max(0, round(step["members"] * scale))
+    orch = state.save_orchestration(data)
+    return jsonify(orch)
+
+
+@flask_app.route("/api/activation/<activation_id>/content/approve", methods=["POST"])
+def api_content_approve(activation_id):
+    """Approve content from Data Cloud → update state, post to Slack, return redirect URL."""
+    activation = state.get_activation(activation_id)
+    approver_name = (request.json or {}).get("by") or (request.json or {}).get("approver") or "Senior Content Specialist"
+    if activation:
+        activation.setdefault("audit_trail", [])
+        activation["audit_trail"].append({
+            "action": "Content validated by Content Approval Agent — recommended Approval",
+            "by": "Content Approval Agent",
+            "role": "AI Agent",
+            "timestamp": datetime.now().isoformat(),
+        })
+        activation["audit_trail"].append({
+            "action": "Content approved",
+            "by": approver_name,
+            "role": "Senior Content Specialist",
+            "timestamp": datetime.now().isoformat(),
+        })
+        activation["status"] = "Content Approved"
+        state.save_activation(activation)
+        try:
+            content_agent.notify_content_approved_from_datacloud(activation_id, approver_name)
+        except Exception as e:
+            logger.exception("Slack notify content approved: %s", e)
+    out = dict(activation or {})
+    out["slack_redirect_url"] = _slack_redirect_url(CONTENT_CHANNEL)
+    return jsonify(out)
+
+
+@flask_app.route("/api/activation/<activation_id>/content/reject", methods=["POST"])
+def api_content_reject(activation_id):
+    """Reject content from Data Cloud → update state, post to Slack, return redirect URL."""
+    activation = state.get_activation(activation_id)
+    rejector_name = (request.json or {}).get("by") or (request.json or {}).get("approver") or "Senior Content Specialist"
+    if activation:
+        activation.setdefault("audit_trail", [])
+        activation["audit_trail"].append({
+            "action": "Content rejected",
+            "by": rejector_name,
+            "role": "Senior Content Specialist",
+            "timestamp": datetime.now().isoformat(),
+        })
+        activation["status"] = "Content Rejected"
+        state.save_activation(activation)
+        try:
+            content_agent.notify_content_rejected_from_datacloud(activation_id, rejector_name)
+        except Exception as e:
+            logger.exception("Slack notify content rejected: %s", e)
+    out = dict(activation or {})
+    out["slack_redirect_url"] = _slack_redirect_url(CONTENT_CHANNEL)
+    return jsonify(out)
+
+
+@flask_app.route("/api/orchestration/<activation_id>/approve", methods=["POST"])
+def api_approve_orchestration(activation_id):
+    orch = state.get_orchestration(activation_id)
+    activation = state.get_activation(activation_id)
+    approver_name = (request.json or {}).get("by") or (request.json or {}).get("approver") or "Campaign Manager"
+    if orch:
+        orch["status"] = "Approved"
+        state.save_orchestration(orch)
+    if activation:
+        activation["status"] = "Active — Orchestrated"
+        activation["orchestration"] = orch
+        activation.setdefault("audit_trail", [])
+        activation["audit_trail"].append({
+            "action": "Orchestration flow validated by Orchestration Agent",
+            "by": "Orchestration Strategy Agent",
+            "role": "AI Agent",
+            "timestamp": datetime.now().isoformat(),
+        })
+        activation["audit_trail"].append({
+            "action": "Orchestration approved",
+            "by": approver_name,
+            "role": "Campaign Manager",
+            "timestamp": datetime.now().isoformat(),
+        })
+        state.save_activation(activation)
+    try:
+        orch_agent.notify_flow_approved_from_datacloud(activation_id, approver_name)
+    except Exception as e:
+        logger.exception("Slack notify orchestration approved: %s", e)
+    out = {"orchestration": orch, "activation": activation}
+    out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
+    return jsonify(out)
+
+
+# ===================================================================
+# STARTUP
+# ===================================================================
+
+def run():
+    sf_client.connect()
+    if socket_handler:
+        def run_socket():
+            logger.info("Slack Socket Mode connecting…")
+            socket_handler.connect()
+        t = Thread(target=run_socket, daemon=True)
+        t.start()
+        logger.info("Slack Socket Mode thread started (check logs for 'connected').")
+    logger.info("Starting Flask web server on port %s…", os.environ.get("PORT", 5001))
+    flask_app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5001)), debug=False)
+
+
+if __name__ == "__main__":
+    run()

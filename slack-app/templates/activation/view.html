@@ -1,0 +1,88 @@
+{% extends "shared/base.html" %}
+{% block title %}Activation{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
+        <h2 style="margin:0;">🚀 Activation: {{ activation.segment_name if activation else 'N/A' }}</h2>
+        {% if activation %}
+            <span class="badge {% if activation.status == 'Active — Orchestrated' %}badge-active{% else %}badge-draft{% endif %}">
+                {{ activation.status }}
+            </span>
+        {% endif %}
+        <button class="btn btn-outline" style="margin-left:auto;" onclick="document.getElementById('audit-section').style.display=document.getElementById('audit-section').style.display==='none'?'block':'none'">
+            📜 Audit Trail
+        </button>
+    </div>
+
+    {% if activation %}
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;">
+        <div style="background:var(--sf-gray-1);padding:14px;border-radius:6px;text-align:center;">
+            <div style="font-weight:700;color:var(--sf-blue);">{{ activation.segment_name }}</div>
+            <div style="font-size:12px;color:var(--sf-gray-4);">Segment</div>
+        </div>
+        <div style="background:var(--sf-gray-1);padding:14px;border-radius:6px;text-align:center;">
+            <div style="font-weight:700;color:var(--sf-success);">{{ activation.status }}</div>
+            <div style="font-size:12px;color:var(--sf-gray-4);">Status</div>
+        </div>
+        <div style="background:var(--sf-gray-1);padding:14px;border-radius:6px;text-align:center;">
+            <div style="font-weight:700;color:var(--sf-dark);">{{ activation.created_at[:10] if activation.created_at else 'N/A' }}</div>
+            <div style="font-size:12px;color:var(--sf-gray-4);">Created</div>
+        </div>
+    </div>
+
+    <h3>Activation Steps</h3>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;">
+        <a href="/activation/consent/{{ activation.id }}" class="btn {% if activation.consent %}btn-success{% else %}btn-outline{% endif %}">
+            🔒 Consent Management {% if activation.consent %}✓{% endif %}
+        </a>
+        <a href="/activation/content/{{ activation.id }}" class="btn {% if activation.content %}btn-success{% else %}btn-outline{% endif %}">
+            ✏️ Content Management {% if activation.content %}✓{% endif %}
+        </a>
+        <a href="/orchestration/{{ activation.id }}" class="btn {% if activation.orchestration %}btn-success{% else %}btn-outline{% endif %}">
+            🧭 Journey Orchestration {% if activation.orchestration %}✓{% endif %}
+        </a>
+    </div>
+    {% endif %}
+
+    <div class="btn-group">
+        <a href="/" class="btn btn-outline">↩️ Back</a>
+    </div>
+</div>
+
+<div class="card" id="audit-section" style="display:none;">
+    <h2>📜 Audit Trail</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <tr style="background:var(--sf-gray-1);font-weight:600;">
+            <td style="padding:10px;">Timestamp</td>
+            <td style="padding:10px;">Action</td>
+            <td style="padding:10px;">By</td>
+            <td style="padding:10px;">Role</td>
+        </tr>
+        {% if activation and activation.audit_trail %}
+            {% for entry in activation.audit_trail %}
+            <tr style="border-bottom:1px solid var(--sf-gray-2);">
+                <td style="padding:10px;color:var(--sf-gray-3);white-space:nowrap;">{{ entry.timestamp[:19] if entry.timestamp else '' }}</td>
+                <td style="padding:10px;"><strong>{{ entry.action }}</strong></td>
+                <td style="padding:10px;">{% if (entry.action == 'Consent reviewed' or entry.action == 'Content generated') and (entry.by == 'Content Approval Agent' or not entry.by) %}Activation & Content Agent{% else %}{{ entry.by if entry.by else '—' }}{% endif %}</td>
+                <td style="padding:10px;">
+                    {% if entry.role == 'AI Agent' %}
+                        <span class="badge" style="background:#e8f5e9;color:#2e844a;">{{ entry.role }}</span>
+                    {% elif entry.role %}
+                        <span class="badge" style="background:#e3f2fd;color:#0176d3;">{{ entry.role }}</span>
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr><td colspan="4" style="padding:10px;color:var(--sf-gray-3);">No audit entries yet.</td></tr>
+        {% endif %}
+    </table>
+</div>
+{% endblock %}
+
+{% block agent_panel %}
+{% include "shared/activation_agent.html" %}
+{% endblock %}

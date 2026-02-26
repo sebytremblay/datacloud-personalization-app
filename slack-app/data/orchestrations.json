@@ -1,0 +1,645 @@
+{
+  "69156957-2ca0-4ff6-81f7-4625a7ba2d54": {
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "detail": "Split audience into groups based on Purchase Intent",
+        "members": 24320,
+        "field": "Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+        "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+        "members": 14592,
+        "channel": "Marketing Cloud WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click Event",
+        "detail": "Wait up to 2 days for click event",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Dispatch to Adtech - Meta",
+        "detail": "If no click event within wait period, activate via Meta Ads",
+        "members": 4866,
+        "channel": "Adtech - Meta"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+        "detail": "If click event received, follow up via Email",
+        "members": 9726,
+        "channel": "Marketing Cloud Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Advertising - TTD",
+        "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+        "members": 9728,
+        "channel": "Advertising - TTD"
+      }
+    ],
+    "status": "Draft",
+    "activation_id": "69156957-2ca0-4ff6-81f7-4625a7ba2d54",
+    "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups \u2014 group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event, activate to Marketing Cloud - Email. Activate group 2 to TTD.",
+    "created_by": "U0AG38SEPJN",
+    "created_at": "2026-02-21T00:41:56.200856"
+  },
+  "03c8bec7-1ce0-4d02-be7f-ba2b10ed6c3e": {
+    "activation_id": "03c8bec7-1ce0-4d02-be7f-ba2b10ed6c3e",
+    "strategy_prompt": "Split the audience by Purchase Intent into 2 groups. Activate group 1 to Marketing Cloud WhatsApp. Wait for click event. If no event for 2 days, activate to Meta. If event, activate to Email. Activate group 2 to TTD.",
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "members": 24320,
+        "detail": "Split by Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 MC WhatsApp",
+        "members": 14592,
+        "channel": "Marketing Cloud WhatsApp",
+        "detail": "Group 1 \u2192 WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click",
+        "detail": "Wait up to 2 days",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Adtech Meta",
+        "members": 4866,
+        "channel": "Adtech - Meta",
+        "detail": "Fallback to Meta Ads"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event \u2192 MC Email",
+        "members": 9726,
+        "channel": "Marketing Cloud Email",
+        "detail": "Follow up via Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 TTD",
+        "members": 9728,
+        "channel": "Advertising - TTD",
+        "detail": "Group 2 \u2192 TTD"
+      }
+    ],
+    "created_at": "2026-02-21T00:42:50.907187",
+    "status": "Draft"
+  },
+  "7ce86d5d-72c7-46a0-9ae7-9fde23869269": {
+    "activation_id": "7ce86d5d-72c7-46a0-9ae7-9fde23869269",
+    "strategy_prompt": "Split the audience by Purchase Intent into 2 groups. Activate group 1 to Marketing Cloud WhatsApp. Wait for click event. If no event for 2 days, activate to Meta. If event, activate to Email. Activate group 2 to TTD.",
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "members": 24320,
+        "detail": "Split by Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 MC WhatsApp",
+        "members": 14592,
+        "channel": "Marketing Cloud WhatsApp",
+        "detail": "Group 1 \u2192 WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click",
+        "detail": "Wait up to 2 days",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Adtech Meta",
+        "members": 4866,
+        "channel": "Adtech - Meta",
+        "detail": "Fallback to Meta Ads"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event \u2192 MC Email",
+        "members": 9726,
+        "channel": "Marketing Cloud Email",
+        "detail": "Follow up via Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 TTD",
+        "members": 9728,
+        "channel": "Advertising - TTD",
+        "detail": "Group 2 \u2192 TTD"
+      }
+    ],
+    "created_at": "2026-02-21T00:43:04.764683",
+    "status": "Draft"
+  },
+  "9358fdba-c498-4b4b-8ae6-4eab7145d2e8": {
+    "activation_id": "9358fdba-c498-4b4b-8ae6-4eab7145d2e8",
+    "strategy_prompt": "Split the audience by Purchase Intent into 2 groups. Activate group 1 to Marketing Cloud WhatsApp. Wait for click event. If no event for 2 days, activate to Meta. If event, activate to Email. Activate group 2 to TTD.",
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "members": 24320,
+        "detail": "Split by Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 MC WhatsApp",
+        "members": 14592,
+        "channel": "Marketing Cloud WhatsApp",
+        "detail": "Group 1 \u2192 WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click",
+        "detail": "Wait up to 2 days",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Adtech Meta",
+        "members": 4866,
+        "channel": "Adtech - Meta",
+        "detail": "Fallback to Meta Ads"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event \u2192 MC Email",
+        "members": 9726,
+        "channel": "Marketing Cloud Email",
+        "detail": "Follow up via Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 TTD",
+        "members": 9728,
+        "channel": "Advertising - TTD",
+        "detail": "Group 2 \u2192 TTD"
+      }
+    ],
+    "created_at": "2026-02-21T00:45:33.247543",
+    "status": "Draft"
+  },
+  "76cd976c-477a-4949-8dd5-372b9eb26c01": {
+    "activation_id": "76cd976c-477a-4949-8dd5-372b9eb26c01",
+    "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "members": 24320,
+        "detail": "Split by Purchase Intent",
+        "field": "Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 MC WhatsApp",
+        "members": 14592,
+        "channel": "Marketing Cloud WhatsApp",
+        "detail": "Group 1 \u2192 WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click",
+        "detail": "Wait up to 2 days",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Adtech Meta",
+        "members": 4866,
+        "channel": "Adtech - Meta",
+        "detail": "Fallback to Meta"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event \u2192 MC Email",
+        "members": 9726,
+        "channel": "Marketing Cloud Email",
+        "detail": "Follow up via Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 TTD",
+        "members": 9728,
+        "channel": "Advertising - TTD",
+        "detail": "Group 2 \u2192 TTD"
+      }
+    ],
+    "created_at": "2026-02-21T18:05:54.575967",
+    "status": "Draft"
+  },
+  "f679000a-d1f6-4b54-979e-13be051329a4": {
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "detail": "Split audience into groups based on Purchase Intent",
+        "members": 24320,
+        "field": "Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+        "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+        "members": 14592,
+        "channel": "Marketing Cloud WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click Event",
+        "detail": "Wait up to 2 days for click event",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Dispatch to Adtech - Meta",
+        "detail": "If no click event within wait period, activate via Meta Ads",
+        "members": 4866,
+        "channel": "Adtech - Meta"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+        "detail": "If click event received, follow up via Email",
+        "members": 9726,
+        "channel": "Marketing Cloud Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Advertising - TTD",
+        "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+        "members": 9728,
+        "channel": "Advertising - TTD"
+      }
+    ],
+    "status": "Approved",
+    "activation_id": "f679000a-d1f6-4b54-979e-13be051329a4",
+    "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+    "created_by": "U0AG38SEPJN",
+    "created_at": "2026-02-21T21:53:51.133380"
+  },
+  "139aec0c-1d53-4c52-abe7-fa5abc26adfe": {
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "detail": "Split audience into groups based on Purchase Intent",
+        "members": 24320,
+        "field": "Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+        "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+        "members": 14592,
+        "channel": "Marketing Cloud WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click Event",
+        "detail": "Wait up to 2 days for click event",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Dispatch to Adtech - Meta",
+        "detail": "If no click event within wait period, activate via Meta Ads",
+        "members": 4866,
+        "channel": "Adtech - Meta"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+        "detail": "If click event received, follow up via Email",
+        "members": 9726,
+        "channel": "Marketing Cloud Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Advertising - TTD",
+        "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+        "members": 9728,
+        "channel": "Advertising - TTD"
+      }
+    ],
+    "status": "Approved",
+    "activation_id": "139aec0c-1d53-4c52-abe7-fa5abc26adfe",
+    "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+    "created_by": "U0AG38SEPJN",
+    "created_at": "2026-02-21T22:08:21.093009"
+  },
+  "54a8492e-ea87-46e8-bbbf-0c36d0d2434e": {
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "detail": "Split audience into groups based on Purchase Intent",
+        "members": 24320,
+        "field": "Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+        "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+        "members": 14592,
+        "channel": "Marketing Cloud WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click Event",
+        "detail": "Wait up to 2 days for click event",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Dispatch to Adtech - Meta",
+        "detail": "If no click event within wait period, activate via Meta Ads",
+        "members": 4866,
+        "channel": "Adtech - Meta"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+        "detail": "If click event received, follow up via Email",
+        "members": 9726,
+        "channel": "Marketing Cloud Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Advertising - TTD",
+        "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+        "members": 9728,
+        "channel": "Advertising - TTD"
+      }
+    ],
+    "status": "Approved",
+    "activation_id": "54a8492e-ea87-46e8-bbbf-0c36d0d2434e",
+    "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+    "created_by": "U0AG38SEPJN",
+    "created_at": "2026-02-23T07:04:51.911342"
+  },
+  "a72e5e26-2b14-4290-8cc7-012aef709dff": {
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "detail": "Split audience into groups based on Purchase Intent",
+        "members": 24320,
+        "field": "Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+        "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+        "members": 14592,
+        "channel": "Marketing Cloud WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click Event",
+        "detail": "Wait up to 2 days for click event",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Dispatch to Adtech - Meta",
+        "detail": "If no click event within wait period, activate via Meta Ads",
+        "members": 4866,
+        "channel": "Adtech - Meta"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+        "detail": "If click event received, follow up via Email",
+        "members": 9726,
+        "channel": "Marketing Cloud Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Advertising - TTD",
+        "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+        "members": 9728,
+        "channel": "Advertising - TTD"
+      }
+    ],
+    "status": "Approved",
+    "activation_id": "a72e5e26-2b14-4290-8cc7-012aef709dff",
+    "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+    "created_by": "U0AG38SEPJN",
+    "created_at": "2026-02-23T10:08:43.369930"
+  },
+  "698009e6-14d1-472c-960c-d638746a55da": {
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "detail": "Split audience into groups based on Purchase Intent",
+        "members": 7092,
+        "field": "Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+        "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+        "members": 4255,
+        "channel": "Marketing Cloud WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click Event",
+        "detail": "Wait up to 2 days for click event",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Dispatch to Adtech - Meta",
+        "detail": "If no click event within wait period, activate via Meta Ads",
+        "members": 1419,
+        "channel": "Adtech - Meta"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+        "detail": "If click event received, follow up via Email",
+        "members": 2836,
+        "channel": "Marketing Cloud Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Advertising - TTD",
+        "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+        "members": 2837,
+        "channel": "Advertising - TTD"
+      }
+    ],
+    "status": "Approved",
+    "activation_id": "698009e6-14d1-472c-960c-d638746a55da",
+    "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+    "created_by": "U0AG38SEPJN",
+    "created_at": "2026-02-23T16:15:47.698471"
+  },
+  "ebbcf2ac-83ba-4391-851c-fa7db58f3aa2": {
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "detail": "Split audience into groups based on Purchase Intent",
+        "members": 7092,
+        "field": "Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+        "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+        "members": 4255,
+        "channel": "Marketing Cloud WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click Event",
+        "detail": "Wait up to 2 days for click event",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Dispatch to Adtech - Meta",
+        "detail": "If no click event within wait period, activate via Meta Ads",
+        "members": 1419,
+        "channel": "Adtech - Meta"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+        "detail": "If click event received, follow up via Email",
+        "members": 2836,
+        "channel": "Marketing Cloud Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Advertising - TTD",
+        "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+        "members": 2837,
+        "channel": "Advertising - TTD"
+      }
+    ],
+    "status": "Approved",
+    "activation_id": "ebbcf2ac-83ba-4391-851c-fa7db58f3aa2",
+    "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+    "created_by": "U0AG38SEPJN",
+    "created_at": "2026-02-23T16:51:06.043295"
+  },
+  "1aaf99b1-a874-4a79-90dc-abbd0cd4d2fb": {
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "detail": "Split audience into groups based on Purchase Intent",
+        "members": 7092,
+        "field": "Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+        "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+        "members": 4255,
+        "channel": "Marketing Cloud WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click Event",
+        "detail": "Wait up to 2 days for click event",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Dispatch to Adtech - Meta",
+        "detail": "If no click event within wait period, activate via Meta Ads",
+        "members": 1419,
+        "channel": "Adtech - Meta"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+        "detail": "If click event received, follow up via Email",
+        "members": 2836,
+        "channel": "Marketing Cloud Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Advertising - TTD",
+        "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+        "members": 2837,
+        "channel": "Advertising - TTD"
+      }
+    ],
+    "status": "Approved",
+    "activation_id": "1aaf99b1-a874-4a79-90dc-abbd0cd4d2fb",
+    "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+    "created_by": "U0AG38SEPJN",
+    "created_at": "2026-02-24T10:08:29.215476"
+  },
+  "fc0d8339-ca44-4333-a32c-59f6d63918a3": {
+    "steps": [
+      {
+        "type": "decision_split",
+        "label": "Decision Split on Purchase Intent",
+        "detail": "Split audience into groups based on Purchase Intent",
+        "members": 7092,
+        "field": "Purchase Intent"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+        "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+        "members": 4255,
+        "channel": "Marketing Cloud WhatsApp"
+      },
+      {
+        "type": "event_trigger",
+        "label": "Wait for WhatsApp Click Event",
+        "detail": "Wait up to 2 days for click event",
+        "wait_days": 2
+      },
+      {
+        "type": "dispatch",
+        "label": "No Event \u2192 Dispatch to Adtech - Meta",
+        "detail": "If no click event within wait period, activate via Meta Ads",
+        "members": 1419,
+        "channel": "Adtech - Meta"
+      },
+      {
+        "type": "dispatch",
+        "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+        "detail": "If click event received, follow up via Email",
+        "members": 2836,
+        "channel": "Marketing Cloud Email"
+      },
+      {
+        "type": "dispatch",
+        "label": "Dispatch \u2192 Advertising - TTD",
+        "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+        "members": 2837,
+        "channel": "Advertising - TTD"
+      }
+    ],
+    "status": "Approved",
+    "activation_id": "fc0d8339-ca44-4333-a32c-59f6d63918a3",
+    "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+    "created_by": "U0AG38SEPJN",
+    "created_at": "2026-02-25T09:28:01.701385"
+  }
+}

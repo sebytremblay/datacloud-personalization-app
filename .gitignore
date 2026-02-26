@@ -1,59 +1,10 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-env/
-venv/
-ENV/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# Flask
-instance/
-.webassets-cache
-
-# Environment variables
 .env
-.flaskenv
-
-# IDEs
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
+*.pyc
+__pycache__/
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
 .DS_Store
-Thumbs.db
-
-# Logs
-*.log
-
-# Database
-*.db
-*.sqlite
-
-# Temporary files
-*.tmp
-*.bak
-
-# Data files - DO NOT overwrite production data on deploy
-# These contain user uploads (profile pictures) that should persist
-data/synthetic_engagement.json
-# Note: individual_insights.json is now tracked in git since it doesn't contain user uploads
+data/*.json

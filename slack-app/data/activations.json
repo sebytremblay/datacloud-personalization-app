@@ -1,0 +1,1300 @@
+{
+  "5e6ca0f1-507c-47c7-a49f-6eba9963cec5": {
+    "id": "5e6ca0f1-507c-47c7-a49f-6eba9963cec5",
+    "segment_id": "d12a9aac-b5ce-43db-87a4-eeb4713768b8",
+    "segment_name": "Segment for: Please help me win back high value customers at risk by buil",
+    "status": "Content Approved",
+    "created_at": "2026-02-20T23:09:37.671449",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "timestamp": "2026-02-20T23:10:49.235497"
+      },
+      {
+        "action": "Content generated",
+        "timestamp": "2026-02-20T23:12:21.319792"
+      },
+      {
+        "action": "Content sent for approval",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-20T23:40:30.590005"
+      },
+      {
+        "action": "Content approved",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-20T23:46:30.515265"
+      },
+      {
+        "action": "Content approved",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-21T00:15:03.777644"
+      },
+      {
+        "action": "Content approved",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-21T00:22:19.711739"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T00:35:16.075523"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-21T00:35:16.659869"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T00:41:36.456923"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-21T00:41:36.980917"
+      }
+    ],
+    "consent": {
+      "email": 92,
+      "whatsapp": 87,
+      "sms": 78,
+      "push": 65
+    },
+    "content": {
+      "status": "Submitted for Approval",
+      "contacts": [
+        "Priya Sharma",
+        "James Carter",
+        "Aisha Khan"
+      ],
+      "fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Country of Residence",
+        "Loyalty Tier",
+        "LTV",
+        "Total Order Value",
+        "Preferred Channel",
+        "Purchase Frequency",
+        "Sentiment",
+        "Hobby",
+        "Purchase Intent",
+        "Lifestyle Quotient",
+        "Favourite Brands",
+        "Favourite Destinations"
+      ]
+    }
+  },
+  "76cd976c-477a-4949-8dd5-372b9eb26c01": {
+    "id": "76cd976c-477a-4949-8dd5-372b9eb26c01",
+    "segment_id": "c1b74dc4-d830-4123-899d-6f0c60887e90",
+    "segment_name": "Segment for: please help me win back high value customers at risk by buil",
+    "status": "Content Approved",
+    "created_at": "2026-02-21T16:25:06.197007",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T16:25:22.335077"
+      },
+      {
+        "action": "Content generated",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T16:30:39.028059"
+      },
+      {
+        "action": "Content sent for approval",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-21T16:37:52.923626"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T16:44:39.069289"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-21T16:44:39.674062"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "U0AG38SEPJN",
+        "timestamp": "2026-02-21T17:42:16.638176"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T18:25:00.511644"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-21T18:25:01.127263"
+      }
+    ],
+    "consent": {
+      "email": 92,
+      "whatsapp": 87,
+      "sms": 78,
+      "push": 65
+    },
+    "content": {
+      "status": "Submitted for Approval",
+      "contacts": [
+        "Priya Sharma",
+        "James Carter",
+        "Aisha Khan"
+      ],
+      "fields": [
+        "Name",
+        "Last 5 Purchases",
+        "Country of Residence",
+        "Loyalty Tier",
+        "Preferred Channel",
+        "Sentiment",
+        "Hobbies",
+        "Purchase Intent",
+        "Lifestyle Quotient",
+        "Favourite Brands",
+        "Favourite Destinations"
+      ]
+    },
+    "orchestration": {
+      "steps": [
+        {
+          "type": "decision_split",
+          "label": "Decision Split on Purchase Intent",
+          "detail": "Split audience into groups based on Purchase Intent",
+          "members": 24320,
+          "field": "Purchase Intent"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+          "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+          "members": 14592,
+          "channel": "Marketing Cloud WhatsApp"
+        },
+        {
+          "type": "event_trigger",
+          "label": "Wait for WhatsApp Click Event",
+          "detail": "Wait up to 2 days for click event",
+          "wait_days": 2
+        },
+        {
+          "type": "dispatch",
+          "label": "No Event \u2192 Dispatch to Adtech - Meta",
+          "detail": "If no click event within wait period, activate via Meta Ads",
+          "members": 4866,
+          "channel": "Adtech - Meta"
+        },
+        {
+          "type": "dispatch",
+          "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+          "detail": "If click event received, follow up via Email",
+          "members": 9726,
+          "channel": "Marketing Cloud Email"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Advertising - TTD",
+          "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+          "members": 9728,
+          "channel": "Advertising - TTD"
+        }
+      ],
+      "status": "Approved",
+      "activation_id": "76cd976c-477a-4949-8dd5-372b9eb26c01",
+      "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+      "created_by": "U0AG38SEPJN",
+      "created_at": "2026-02-21T17:10:58.847894"
+    }
+  },
+  "f679000a-d1f6-4b54-979e-13be051329a4": {
+    "id": "f679000a-d1f6-4b54-979e-13be051329a4",
+    "segment_id": "38dc8278-ef39-4e6e-9db1-b044d73df3cc",
+    "segment_name": "Segment for: please help me win back high value customers at risk by buil",
+    "status": "Active \u2014 Orchestrated",
+    "created_at": "2026-02-21T21:43:11.697798",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T21:43:17.839966"
+      },
+      {
+        "action": "Content generated",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T21:45:59.612379"
+      },
+      {
+        "action": "Content sent for approval",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-21T21:48:01.370395"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T21:51:58.885563"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-21T21:51:59.471390"
+      },
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T21:54:40.634454"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-21T21:54:41.215851"
+      }
+    ],
+    "consent": {
+      "email": 92,
+      "whatsapp": 87,
+      "sms": 78,
+      "push": 65
+    },
+    "content": {
+      "contacts": [
+        "Priya Sharma",
+        "James Carter",
+        "Aisha Khan"
+      ],
+      "status": "Generated"
+    },
+    "orchestration": {
+      "steps": [
+        {
+          "type": "decision_split",
+          "label": "Decision Split on Purchase Intent",
+          "detail": "Split audience into groups based on Purchase Intent",
+          "members": 24320,
+          "field": "Purchase Intent"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+          "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+          "members": 14592,
+          "channel": "Marketing Cloud WhatsApp"
+        },
+        {
+          "type": "event_trigger",
+          "label": "Wait for WhatsApp Click Event",
+          "detail": "Wait up to 2 days for click event",
+          "wait_days": 2
+        },
+        {
+          "type": "dispatch",
+          "label": "No Event \u2192 Dispatch to Adtech - Meta",
+          "detail": "If no click event within wait period, activate via Meta Ads",
+          "members": 4866,
+          "channel": "Adtech - Meta"
+        },
+        {
+          "type": "dispatch",
+          "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+          "detail": "If click event received, follow up via Email",
+          "members": 9726,
+          "channel": "Marketing Cloud Email"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Advertising - TTD",
+          "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+          "members": 9728,
+          "channel": "Advertising - TTD"
+        }
+      ],
+      "status": "Approved",
+      "activation_id": "f679000a-d1f6-4b54-979e-13be051329a4",
+      "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+      "created_by": "U0AG38SEPJN",
+      "created_at": "2026-02-21T21:53:51.133380"
+    }
+  },
+  "139aec0c-1d53-4c52-abe7-fa5abc26adfe": {
+    "id": "139aec0c-1d53-4c52-abe7-fa5abc26adfe",
+    "segment_id": "d8190187-37a2-4b61-ae9f-bb49fc3b7979",
+    "segment_name": "Segment for: please help me win back high value customers at risk by buil",
+    "status": "Active \u2014 Orchestrated",
+    "created_at": "2026-02-21T22:04:03.805937",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T22:04:09.667750"
+      },
+      {
+        "action": "Content generated",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T22:04:30.944681"
+      },
+      {
+        "action": "Content sent for approval",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-21T22:05:57.432439"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T22:07:53.919176"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-21T22:07:54.469478"
+      },
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-21T22:09:26.382830"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-21T22:09:26.983461"
+      }
+    ],
+    "consent": {
+      "email": 92,
+      "whatsapp": 87,
+      "sms": 78,
+      "push": 65
+    },
+    "content": {
+      "contacts": [
+        "Priya Sharma",
+        "James Carter",
+        "Aisha Khan"
+      ],
+      "status": "Generated"
+    },
+    "orchestration": {
+      "steps": [
+        {
+          "type": "decision_split",
+          "label": "Decision Split on Purchase Intent",
+          "detail": "Split audience into groups based on Purchase Intent",
+          "members": 24320,
+          "field": "Purchase Intent"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+          "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+          "members": 14592,
+          "channel": "Marketing Cloud WhatsApp"
+        },
+        {
+          "type": "event_trigger",
+          "label": "Wait for WhatsApp Click Event",
+          "detail": "Wait up to 2 days for click event",
+          "wait_days": 2
+        },
+        {
+          "type": "dispatch",
+          "label": "No Event \u2192 Dispatch to Adtech - Meta",
+          "detail": "If no click event within wait period, activate via Meta Ads",
+          "members": 4866,
+          "channel": "Adtech - Meta"
+        },
+        {
+          "type": "dispatch",
+          "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+          "detail": "If click event received, follow up via Email",
+          "members": 9726,
+          "channel": "Marketing Cloud Email"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Advertising - TTD",
+          "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+          "members": 9728,
+          "channel": "Advertising - TTD"
+        }
+      ],
+      "status": "Approved",
+      "activation_id": "139aec0c-1d53-4c52-abe7-fa5abc26adfe",
+      "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+      "created_by": "U0AG38SEPJN",
+      "created_at": "2026-02-21T22:08:21.093009"
+    }
+  },
+  "54a8492e-ea87-46e8-bbbf-0c36d0d2434e": {
+    "id": "54a8492e-ea87-46e8-bbbf-0c36d0d2434e",
+    "segment_id": "01d0e610-4a12-4199-9d8d-0b2c235a842c",
+    "segment_name": "Win-back High Value At-Risk Customers",
+    "status": "Active \u2014 Orchestrated",
+    "created_at": "2026-02-22T19:54:11.964017",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-22T19:54:17.141579"
+      },
+      {
+        "action": "Consent confirmed",
+        "by": "Campaign Manager",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-22T19:54:37.447200"
+      },
+      {
+        "action": "Content generated",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T07:00:05.223646"
+      },
+      {
+        "action": "Content sent for approval",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-23T07:01:27.943462"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T07:02:53.162247"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-23T07:02:53.906663"
+      },
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T07:07:19.254232"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-23T07:07:19.925465"
+      }
+    ],
+    "consent": {
+      "email": 92,
+      "whatsapp": 87,
+      "sms": 78,
+      "push": 65
+    },
+    "content": {
+      "status": "Submitted",
+      "fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Country of Residence",
+        "Loyalty Tier",
+        "LTV",
+        "Preferred Channel",
+        "Sentiment",
+        "Hobbies",
+        "Purchase Intent",
+        "Lifestyle Quotient"
+      ],
+      "enrichment_fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Country of Residence",
+        "Loyalty Tier",
+        "LTV",
+        "Preferred Channel",
+        "Sentiment",
+        "Hobbies",
+        "Purchase Intent",
+        "Lifestyle Quotient"
+      ],
+      "contacts": [
+        "Priya Sharma",
+        "James Carter",
+        "Aisha Khan"
+      ]
+    },
+    "orchestration": {
+      "steps": [
+        {
+          "type": "decision_split",
+          "label": "Decision Split on Purchase Intent",
+          "detail": "Split audience into groups based on Purchase Intent",
+          "members": 24320,
+          "field": "Purchase Intent"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+          "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+          "members": 14592,
+          "channel": "Marketing Cloud WhatsApp"
+        },
+        {
+          "type": "event_trigger",
+          "label": "Wait for WhatsApp Click Event",
+          "detail": "Wait up to 2 days for click event",
+          "wait_days": 2
+        },
+        {
+          "type": "dispatch",
+          "label": "No Event \u2192 Dispatch to Adtech - Meta",
+          "detail": "If no click event within wait period, activate via Meta Ads",
+          "members": 4866,
+          "channel": "Adtech - Meta"
+        },
+        {
+          "type": "dispatch",
+          "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+          "detail": "If click event received, follow up via Email",
+          "members": 9726,
+          "channel": "Marketing Cloud Email"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Advertising - TTD",
+          "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+          "members": 9728,
+          "channel": "Advertising - TTD"
+        }
+      ],
+      "status": "Approved",
+      "activation_id": "54a8492e-ea87-46e8-bbbf-0c36d0d2434e",
+      "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+      "created_by": "U0AG38SEPJN",
+      "created_at": "2026-02-23T07:04:51.911342"
+    }
+  },
+  "a72e5e26-2b14-4290-8cc7-012aef709dff": {
+    "id": "a72e5e26-2b14-4290-8cc7-012aef709dff",
+    "segment_id": "1bf54d23-fe55-469f-a88e-b8a9f718375c",
+    "segment_name": "Win-back High Value At-Risk Customers",
+    "status": "Active \u2014 Orchestrated",
+    "created_at": "2026-02-23T10:01:58.939726",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T10:02:09.798902"
+      },
+      {
+        "action": "Content generated",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T10:02:43.127671"
+      },
+      {
+        "action": "Content sent for approval",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-23T10:04:50.420135"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T10:05:59.489306"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-23T10:06:00.129169"
+      },
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T10:09:33.311018"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-23T10:09:33.901110"
+      }
+    ],
+    "consent": {
+      "email": 92,
+      "whatsapp": 87,
+      "sms": 78,
+      "push": 65
+    },
+    "content": {
+      "contacts": [
+        "Priya Sharma",
+        "James Carter",
+        "Aisha Khan"
+      ],
+      "status": "Generated",
+      "fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Loyalty Tier",
+        "LTV",
+        "RFM Score",
+        "Preferred Channel",
+        "Sentiment",
+        "Purchase Intent",
+        "Favourite Brands"
+      ],
+      "enrichment_fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Loyalty Tier",
+        "LTV",
+        "RFM Score",
+        "Preferred Channel",
+        "Sentiment",
+        "Purchase Intent",
+        "Favourite Brands"
+      ]
+    },
+    "orchestration": {
+      "steps": [
+        {
+          "type": "decision_split",
+          "label": "Decision Split on Purchase Intent",
+          "detail": "Split audience into groups based on Purchase Intent",
+          "members": 24320,
+          "field": "Purchase Intent"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+          "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+          "members": 14592,
+          "channel": "Marketing Cloud WhatsApp"
+        },
+        {
+          "type": "event_trigger",
+          "label": "Wait for WhatsApp Click Event",
+          "detail": "Wait up to 2 days for click event",
+          "wait_days": 2
+        },
+        {
+          "type": "dispatch",
+          "label": "No Event \u2192 Dispatch to Adtech - Meta",
+          "detail": "If no click event within wait period, activate via Meta Ads",
+          "members": 4866,
+          "channel": "Adtech - Meta"
+        },
+        {
+          "type": "dispatch",
+          "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+          "detail": "If click event received, follow up via Email",
+          "members": 9726,
+          "channel": "Marketing Cloud Email"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Advertising - TTD",
+          "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+          "members": 9728,
+          "channel": "Advertising - TTD"
+        }
+      ],
+      "status": "Approved",
+      "activation_id": "a72e5e26-2b14-4290-8cc7-012aef709dff",
+      "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+      "created_by": "U0AG38SEPJN",
+      "created_at": "2026-02-23T10:08:43.369930"
+    }
+  },
+  "698009e6-14d1-472c-960c-d638746a55da": {
+    "id": "698009e6-14d1-472c-960c-d638746a55da",
+    "segment_id": "9b438204-1122-4a09-ad55-5911b0ad74b6",
+    "segment_name": "Segment for: Please help me win back high value customers at risk by buil",
+    "member_count": 7092,
+    "status": "Active \u2014 Orchestrated",
+    "created_at": "2026-02-23T16:10:57.853316",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Activation & Content Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T16:11:08.549428"
+      },
+      {
+        "action": "Content generated",
+        "by": "Activation & Content Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T16:11:28.794245"
+      },
+      {
+        "action": "Content sent for approval",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-23T16:13:07.196267"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T16:14:01.152136"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-23T16:14:01.701407"
+      },
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T16:17:24.994803"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-23T16:17:25.517323"
+      }
+    ],
+    "consent": {
+      "email": 92,
+      "whatsapp": 87,
+      "sms": 78,
+      "push": 65
+    },
+    "content": {
+      "contacts": [
+        "Priya Sharma",
+        "James Carter",
+        "Aisha Khan"
+      ],
+      "status": "Generated",
+      "fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Country of Residence",
+        "Loyalty Tier",
+        "RFM Score",
+        "Preferred Channel",
+        "Average Order Value",
+        "Sentiment",
+        "Hobbies",
+        "Purchase Intent",
+        "Lifestyle Quotient",
+        "Favourite Brands"
+      ],
+      "enrichment_fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Country of Residence",
+        "Loyalty Tier",
+        "RFM Score",
+        "Preferred Channel",
+        "Average Order Value",
+        "Sentiment",
+        "Hobbies",
+        "Purchase Intent",
+        "Lifestyle Quotient",
+        "Favourite Brands"
+      ]
+    },
+    "orchestration": {
+      "steps": [
+        {
+          "type": "decision_split",
+          "label": "Decision Split on Purchase Intent",
+          "detail": "Split audience into groups based on Purchase Intent",
+          "members": 7092,
+          "field": "Purchase Intent"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+          "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+          "members": 4255,
+          "channel": "Marketing Cloud WhatsApp"
+        },
+        {
+          "type": "event_trigger",
+          "label": "Wait for WhatsApp Click Event",
+          "detail": "Wait up to 2 days for click event",
+          "wait_days": 2
+        },
+        {
+          "type": "dispatch",
+          "label": "No Event \u2192 Dispatch to Adtech - Meta",
+          "detail": "If no click event within wait period, activate via Meta Ads",
+          "members": 1419,
+          "channel": "Adtech - Meta"
+        },
+        {
+          "type": "dispatch",
+          "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+          "detail": "If click event received, follow up via Email",
+          "members": 2836,
+          "channel": "Marketing Cloud Email"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Advertising - TTD",
+          "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+          "members": 2837,
+          "channel": "Advertising - TTD"
+        }
+      ],
+      "status": "Approved",
+      "activation_id": "698009e6-14d1-472c-960c-d638746a55da",
+      "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+      "created_by": "U0AG38SEPJN",
+      "created_at": "2026-02-23T16:15:47.698471"
+    }
+  },
+  "ebbcf2ac-83ba-4391-851c-fa7db58f3aa2": {
+    "id": "ebbcf2ac-83ba-4391-851c-fa7db58f3aa2",
+    "segment_id": "6c81b241-2b78-4443-8a94-fa26993bed0d",
+    "segment_name": "Segment for: Please help me win back high value customers at risk by buil",
+    "member_count": 7092,
+    "status": "Active \u2014 Orchestrated",
+    "created_at": "2026-02-23T16:44:03.275952",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Activation & Content Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T16:44:21.874187"
+      },
+      {
+        "action": "Content generated",
+        "by": "Activation & Content Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T16:44:57.358048"
+      },
+      {
+        "action": "Content sent for approval",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-23T16:48:02.857181"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T16:49:34.904483"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-23T16:49:35.399982"
+      },
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-23T16:54:27.114299"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-23T16:54:27.649225"
+      }
+    ],
+    "consent": {
+      "email": 92,
+      "whatsapp": 87,
+      "sms": 78,
+      "push": 65
+    },
+    "content": {
+      "contacts": [
+        "Priya Sharma",
+        "James Carter",
+        "Aisha Khan"
+      ],
+      "status": "Generated",
+      "fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Loyalty Tier",
+        "RFM Score",
+        "Preferred Channel",
+        "Sentiment",
+        "Hobbies",
+        "Purchase Intent",
+        "Lifestyle Quotient",
+        "Favourite Brands"
+      ],
+      "enrichment_fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Loyalty Tier",
+        "RFM Score",
+        "Preferred Channel",
+        "Sentiment",
+        "Hobbies",
+        "Purchase Intent",
+        "Lifestyle Quotient",
+        "Favourite Brands"
+      ]
+    },
+    "orchestration": {
+      "steps": [
+        {
+          "type": "decision_split",
+          "label": "Decision Split on Purchase Intent",
+          "detail": "Split audience into groups based on Purchase Intent",
+          "members": 7092,
+          "field": "Purchase Intent"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+          "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+          "members": 4255,
+          "channel": "Marketing Cloud WhatsApp"
+        },
+        {
+          "type": "event_trigger",
+          "label": "Wait for WhatsApp Click Event",
+          "detail": "Wait up to 2 days for click event",
+          "wait_days": 2
+        },
+        {
+          "type": "dispatch",
+          "label": "No Event \u2192 Dispatch to Adtech - Meta",
+          "detail": "If no click event within wait period, activate via Meta Ads",
+          "members": 1419,
+          "channel": "Adtech - Meta"
+        },
+        {
+          "type": "dispatch",
+          "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+          "detail": "If click event received, follow up via Email",
+          "members": 2836,
+          "channel": "Marketing Cloud Email"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Advertising - TTD",
+          "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+          "members": 2837,
+          "channel": "Advertising - TTD"
+        }
+      ],
+      "status": "Approved",
+      "activation_id": "ebbcf2ac-83ba-4391-851c-fa7db58f3aa2",
+      "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+      "created_by": "U0AG38SEPJN",
+      "created_at": "2026-02-23T16:51:06.043295"
+    }
+  },
+  "1aaf99b1-a874-4a79-90dc-abbd0cd4d2fb": {
+    "id": "1aaf99b1-a874-4a79-90dc-abbd0cd4d2fb",
+    "segment_id": "7dee6d4e-aeb3-41c0-b166-2935cf3857a2",
+    "segment_name": "Segment for: Please help me win back high value customers at risk by buil",
+    "member_count": 7092,
+    "status": "Active \u2014 Orchestrated",
+    "created_at": "2026-02-24T10:01:00.022525",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Activation & Content Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-24T10:01:10.544619"
+      },
+      {
+        "action": "Content generated",
+        "by": "Activation & Content Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-24T10:01:52.668187"
+      },
+      {
+        "action": "Content sent for approval",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-24T10:04:44.681923"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-24T10:05:44.987293"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-24T10:05:45.493055"
+      },
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-24T10:11:05.134904"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-24T10:11:05.648437"
+      }
+    ],
+    "consent": {
+      "email": 92,
+      "whatsapp": 87,
+      "sms": 78,
+      "push": 65
+    },
+    "content": {
+      "contacts": [
+        "Priya Sharma",
+        "James Carter",
+        "Aisha Khan"
+      ],
+      "status": "Generated",
+      "fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Loyalty Tier",
+        "Age Group",
+        "LTV",
+        "Total Order Value",
+        "Preferred Channel",
+        "Sentiment",
+        "Hobbies",
+        "Purchase Intent",
+        "Favourite Brands"
+      ],
+      "enrichment_fields": [
+        "Name",
+        "Gender",
+        "Last 5 Purchases",
+        "Loyalty Tier",
+        "Age Group",
+        "LTV",
+        "Total Order Value",
+        "Preferred Channel",
+        "Sentiment",
+        "Hobbies",
+        "Purchase Intent",
+        "Favourite Brands"
+      ]
+    },
+    "orchestration": {
+      "steps": [
+        {
+          "type": "decision_split",
+          "label": "Decision Split on Purchase Intent",
+          "detail": "Split audience into groups based on Purchase Intent",
+          "members": 7092,
+          "field": "Purchase Intent"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+          "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+          "members": 4255,
+          "channel": "Marketing Cloud WhatsApp"
+        },
+        {
+          "type": "event_trigger",
+          "label": "Wait for WhatsApp Click Event",
+          "detail": "Wait up to 2 days for click event",
+          "wait_days": 2
+        },
+        {
+          "type": "dispatch",
+          "label": "No Event \u2192 Dispatch to Adtech - Meta",
+          "detail": "If no click event within wait period, activate via Meta Ads",
+          "members": 1419,
+          "channel": "Adtech - Meta"
+        },
+        {
+          "type": "dispatch",
+          "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+          "detail": "If click event received, follow up via Email",
+          "members": 2836,
+          "channel": "Marketing Cloud Email"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Advertising - TTD",
+          "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+          "members": 2837,
+          "channel": "Advertising - TTD"
+        }
+      ],
+      "status": "Approved",
+      "activation_id": "1aaf99b1-a874-4a79-90dc-abbd0cd4d2fb",
+      "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+      "created_by": "U0AG38SEPJN",
+      "created_at": "2026-02-24T10:08:29.215476"
+    }
+  },
+  "fc0d8339-ca44-4333-a32c-59f6d63918a3": {
+    "id": "fc0d8339-ca44-4333-a32c-59f6d63918a3",
+    "segment_id": "69636619-072d-493f-8dde-f409f496e167",
+    "segment_name": "Segment for: Help me win back high value consumers at risk by building a ",
+    "member_count": 7092,
+    "status": "Active \u2014 Orchestrated",
+    "created_at": "2026-02-25T09:18:58.736405",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Activation & Content Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-25T09:19:07.981753"
+      },
+      {
+        "action": "Content generated",
+        "by": "Activation & Content Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-25T09:20:35.678462"
+      },
+      {
+        "action": "Content sent for approval",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-25T09:25:41.008940"
+      },
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-25T09:27:07.779660"
+      },
+      {
+        "action": "Content approved",
+        "by": "Biswarup Banerjee",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-02-25T09:27:08.448917"
+      },
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-25T09:29:36.379182"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-25T09:29:37.216900"
+      }
+    ],
+    "consent": {
+      "email": 92,
+      "whatsapp": 87,
+      "sms": 78,
+      "push": 65
+    },
+    "content": {
+      "contacts": [
+        "Priya Sharma",
+        "James Carter",
+        "Aisha Khan"
+      ],
+      "status": "Generated"
+    },
+    "orchestration": {
+      "steps": [
+        {
+          "type": "decision_split",
+          "label": "Decision Split on Purchase Intent",
+          "detail": "Split audience into groups based on Purchase Intent",
+          "members": 7092,
+          "field": "Purchase Intent"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Marketing Cloud WhatsApp",
+          "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
+          "members": 4255,
+          "channel": "Marketing Cloud WhatsApp"
+        },
+        {
+          "type": "event_trigger",
+          "label": "Wait for WhatsApp Click Event",
+          "detail": "Wait up to 2 days for click event",
+          "wait_days": 2
+        },
+        {
+          "type": "dispatch",
+          "label": "No Event \u2192 Dispatch to Adtech - Meta",
+          "detail": "If no click event within wait period, activate via Meta Ads",
+          "members": 1419,
+          "channel": "Adtech - Meta"
+        },
+        {
+          "type": "dispatch",
+          "label": "Event Received \u2192 Dispatch to Marketing Cloud Email",
+          "detail": "If click event received, follow up via Email",
+          "members": 2836,
+          "channel": "Marketing Cloud Email"
+        },
+        {
+          "type": "dispatch",
+          "label": "Dispatch \u2192 Advertising - TTD",
+          "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
+          "members": 2837,
+          "channel": "Advertising - TTD"
+        }
+      ],
+      "status": "Approved",
+      "activation_id": "fc0d8339-ca44-4333-a32c-59f6d63918a3",
+      "strategy_prompt": "Split the audience by a decision split on Purchase Intent into 2 groups - group 1 (higher Purchase intent) and group 2 (lower Purchase intent). Activate group 1 to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event Activate to Marketing Cloud - Email. Activate group 2 to TTD",
+      "created_by": "U0AG38SEPJN",
+      "created_at": "2026-02-25T09:28:01.701385"
+    }
+  },
+  "09f85748-3262-42f7-9df9-fd2e98835dd4": {
+    "id": "09f85748-3262-42f7-9df9-fd2e98835dd4",
+    "segment_id": "cfe33835-f664-4f1c-b565-46061c2140c2",
+    "segment_name": "Segment for: Please help me win back high value customers at risk by buil",
+    "member_count": 7092,
+    "status": "Draft",
+    "created_at": "2026-02-25T16:56:31.837187",
+    "audit_trail": []
+  }
+}

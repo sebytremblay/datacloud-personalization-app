@@ -1,0 +1,50 @@
+"""
+Thin wrapper around simple-salesforce for Data Cloud operations.
+"""
+
+import os
+import logging
+from simple_salesforce import Salesforce
+
+logger = logging.getLogger(__name__)
+
+
+class SalesforceClient:
+    def __init__(self):
+        self.sf = None
+        self.instance_url = os.environ.get("SF_INSTANCE_URL", "")
+
+    def connect(self):
+        username = os.environ.get("SF_USERNAME")
+        password = os.environ.get("SF_PASSWORD")
+        token = os.environ.get("SF_SECURITY_TOKEN", "")
+        if username and password:
+            try:
+                self.sf = Salesforce(username=username, password=password, security_token=token)
+                self.instance_url = self.sf.sf_instance
+                logger.info("Connected to Salesforce as %s (%s)", username, self.instance_url)
+            except Exception as exc:
+                logger.warning("Salesforce auto-connect failed: %s", exc)
+
+    def is_connected(self):
+        return self.sf is not None
+
+    def query(self, soql: str):
+        if not self.sf:
+            raise RuntimeError("Not connected to Salesforce")
+        return self.sf.query(soql)
+
+    def create(self, sobject: str, data: dict):
+        if not self.sf:
+            raise RuntimeError("Not connected to Salesforce")
+        return getattr(self.sf, sobject).create(data)
+
+    def update(self, sobject: str, record_id: str, data: dict):
+        if not self.sf:
+            raise RuntimeError("Not connected to Salesforce")
+        return getattr(self.sf, sobject).update(record_id, data)
+
+    def describe(self, sobject: str):
+        if not self.sf:
+            raise RuntimeError("Not connected to Salesforce")
+        return getattr(self.sf, sobject).describe()
