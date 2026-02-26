@@ -20,6 +20,7 @@ from slack_bolt.adapter.socket_mode import SocketModeHandler
 from modules.salesforce_client import SalesforceClient
 from modules.state_store import StateStore
 from modules.llm_client import LLMClient
+from modules.datacloud_client import DataCloudClient
 from agents.marketing_strategy import MarketingStrategyAgent
 from agents.segmentation_activation import SegmentationActivationAgent
 from agents.approval import ApprovalAgent
@@ -72,6 +73,7 @@ if os.environ.get("SLACK_APP_TOKEN"):
 sf_client = SalesforceClient()
 state = StateStore()
 llm = LLMClient()
+dc_client = DataCloudClient(sf_client)
 
 DATA_CLOUD_URL = os.environ.get("SF_INSTANCE_URL", "https://sftutor.lightning.force.com")
 APP_URL = os.environ.get("APP_URL", "http://localhost:5001")
@@ -106,11 +108,11 @@ if CONTENT_CHANNEL:
 # ---------------------------------------------------------------------------
 # Agent instances
 # ---------------------------------------------------------------------------
-marketing_agent = MarketingStrategyAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm)
-seg_agent = SegmentationActivationAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm)
-approval_agent = ApprovalAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm)
-content_agent = ContentApprovalAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm)
-orch_agent = OrchestrationStrategyAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm)
+marketing_agent = MarketingStrategyAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm, dc_client)
+seg_agent = SegmentationActivationAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm, dc_client)
+approval_agent = ApprovalAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm, dc_client)
+content_agent = ContentApprovalAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm, dc_client)
+orch_agent = OrchestrationStrategyAgent(slack_app.client, sf_client, state, DATA_CLOUD_URL, APP_URL, llm, dc_client)
 
 AGENTS = {
     "marketing_strategy": marketing_agent,
@@ -734,6 +736,25 @@ def api_reject_segment(segment_id):
 def api_segment_analytics(segment_id):
     segment = state.get_segment(segment_id)
     analytics = state.get_segment_analytics(segment_id)
+
+    # Enrich with live Data Cloud pivots if available
+    if dc_client.connected and segment:
+        try:
+            rules = segment.get("rules")
+            live_pivots = {}
+            for label in ["Engagement Category", "Country", "Income Range", "Occupation"]:
+                data = dc_client.get_aggregate_pivots(label, rules)
+                if data:
+                    live_pivots[label] = data
+            reach = dc_client.get_channel_reach(rules)
+            if reach:
+                live_pivots["Channel Reach"] = reach
+            if live_pivots:
+                analytics["live_pivots"] = live_pivots
+                analytics["data_source"] = "Data Cloud (Live)"
+        except Exception as e:
+            logger.warning("DC analytics enrichment failed: %s", e)
+
     return jsonify({"segment": segment, "analytics": analytics})
 
 
@@ -929,6 +950,37 @@ def api_approve_orchestration(activation_id):
     out = {"orchestration": orch, "activation": activation}
     out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
     return jsonify(out)
+
+
+# ===================================================================
+# DEBUG — Data Cloud query endpoint (dev only)
+# ===================================================================
+
+@flask_app.route("/api/datacloud/query", methods=["POST"])
+def api_datacloud_query():
+    """Ad-hoc Data Cloud SQL query endpoint for debugging."""
+    sql = (request.json or {}).get("sql", "")
+    if not sql:
+        return jsonify({"error": "sql is required"}), 400
+    if not dc_client.connected:
+        return jsonify({"error": "Not connected to Salesforce / Data Cloud"}), 503
+    try:
+        rows = dc_client.query(sql)
+        return jsonify({"rows": rows, "count": len(rows)})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@flask_app.route("/api/datacloud/stats")
+def api_datacloud_stats():
+    """Return high-level Data Cloud population statistics."""
+    if not dc_client.connected:
+        return jsonify({"error": "Not connected to Salesforce / Data Cloud", "connected": False}), 503
+    try:
+        stats = dc_client.get_population_stats()
+        return jsonify({"connected": True, "stats": stats})
+    except Exception as e:
+        return jsonify({"error": str(e), "connected": False}), 500
 
 
 # ===================================================================

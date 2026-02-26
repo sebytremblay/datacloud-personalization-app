@@ -3,6 +3,7 @@ Marketing Strategy Agent
 Lives in the campaign Slack channel alongside a human Campaign Manager.
 Receives campaign briefs, asks follow-up questions, creates campaigns in
 Salesforce Data Cloud, then hands off to the Segmentation & Activation Agent.
+Grounded in real Data Cloud data via DataCloudClient + Claude Opus 4.6.
 """
 
 import uuid
@@ -13,14 +14,30 @@ from agents.base import BaseAgent
 logger = logging.getLogger(__name__)
 
 FIND_SEGMENTS_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
-Given a campaign brief, suggest 3 customer segments that would be relevant.
+Given a campaign brief and real Data Cloud population statistics (provided in
+<data_context>), suggest 3 customer segments that would be relevant.
+
+Use the actual population data to ground your recommendations:
+- Reference real country distributions and engagement categories
+- Base member_count estimates on the actual total population size
+- Consider the available contact points (email, phone) for reachability
+
+Data Cloud schema available:
+- ssot__Individual__dlm: 6.7M+ profiles with Engagement_Score, Engagement_Category,
+  ResidenceCountry, YearlyIncome, Occupation, BirthDate, NetWorth
+- ssot__ContactPointEmail__dlm: 6.2M+ email contact points
+- ssot__ContactPointPhone__dlm: phone numbers with SMS capability
+- ssot__SalesOrder__dlm: 133K+ purchase orders
+- ssot__Account__dlm: 242K+ accounts with Industry
+
 Return ONLY valid JSON — no markdown, no commentary — in this exact format:
 [
-  {"name": "...", "description": "...", "member_count": <int 5000-30000>, "confidence": <int 70-98>}
+  {"name": "...", "description": "...", "member_count": <int>, "confidence": <int 70-98>}
 ]
 Each segment should have a clear marketing-oriented name, a one-line description
-mentioning the data attributes used, a realistic member_count, and a confidence
-score reflecting how well it matches the brief. Order by confidence descending."""
+mentioning the data attributes used, a realistic member_count based on the actual
+data, and a confidence score reflecting how well it matches the brief.
+Order by confidence descending."""
 
 
 class MarketingStrategyAgent(BaseAgent):
@@ -262,9 +279,11 @@ class MarketingStrategyAgent(BaseAgent):
         if not self.llm or not self.llm.available or not brief.strip():
             return None
         try:
-            result = self.llm.generate_json(
+            dc_context = self._dc_context()
+            result = self.llm.generate_json_with_context(
                 FIND_SEGMENTS_SYSTEM,
                 f"Campaign brief: {brief}",
+                data_context=dc_context,
             )
             if isinstance(result, list) and len(result) >= 1:
                 for seg in result:

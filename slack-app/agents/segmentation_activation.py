@@ -2,6 +2,7 @@
 Segmentation & Activation Agent
 Manages segment creation, inspection, analytics, saving, approval routing,
 and activation (consent, content, orchestration) workflows.
+Grounded in real Data Cloud data via DataCloudClient + Claude Opus 4.6.
 """
 
 import uuid
@@ -13,7 +14,21 @@ from agents.base import BaseAgent
 logger = logging.getLogger(__name__)
 
 RECOMMEND_RULES_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
-Given a campaign brief, recommend inclusion and exclusion rules for a customer segment.
+Given a campaign brief and real Data Cloud population statistics, recommend
+inclusion and exclusion rules for a customer segment.
+
+You have access to the following Data Cloud schema:
+- ssot__Individual__dlm: FirstName, LastName, Engagement_Score__c (0-100),
+  Engagement_Category__c (e.g. Gold/Silver/Bronze), ResidenceCountryName,
+  YearlyIncome, Occupation, BirthDate, NetWorth, IsAnonymous
+- ssot__ContactPointEmail__dlm: email addresses linked by PartyId
+- ssot__ContactPointPhone__dlm: phone numbers, IsSMSCapable
+- ssot__SalesOrder__dlm: purchase orders with dates and amounts
+- ssot__Account__dlm: company accounts with Industry
+
+Use the <data_context> statistics to ground your recommendations in real data.
+For example, if 30% of individuals are in a specific country, reference that.
+
 Return ONLY valid JSON with this structure (no markdown, no commentary):
 {
   "inclusion": [
@@ -34,8 +49,14 @@ IMPORTANT: Always include an exclusion rule to exclude members who have a Case i
 This ensures we do not target customers with unresolved support cases."""
 
 INSPECT_PERSON_SYSTEM = """You are a Salesforce Data Cloud segmentation analyst.
-Given a person's name, segment name, and the segment's inclusion rules,
-generate a realistic inspection result showing whether this person qualifies.
+Given a person's name, segment name, the segment's inclusion rules, and real
+individual profile data from Data Cloud (provided in <data_context>),
+generate an inspection result showing whether this person qualifies.
+
+Use the actual profile data to provide precise attribute values.
+If the person was found in Data Cloud, use their real engagement score,
+country, occupation, and other attributes. If not found, say so.
+
 Return ONLY valid JSON (no markdown):
 {
   "found": true,
@@ -43,13 +64,15 @@ Return ONLY valid JSON (no markdown):
     {"attribute": "...", "value": "...", "rule_summary": "..."}
   ]
 }
-Generate 4-6 realistic attribute values that explain why they qualify (or don't).
-Use realistic values that would match the segment rules."""
+Generate 4-6 attribute values that explain why they qualify (or don't)."""
 
 APPROVAL_RECOMMENDATION_SYSTEM = """You are a Salesforce Data Cloud segment approval agent.
-Given a segment's name, description, rules, member count, and the original campaign brief,
-provide a brief (2-3 sentence) recommendation for the Marketing Manager.
-Assess whether the segment aligns with the campaign objectives.
+Given a segment's name, description, rules, member count, the original campaign brief,
+and real Data Cloud population statistics (in <data_context>), provide a brief
+(2-3 sentence) recommendation for the Marketing Manager.
+
+Use the data context to validate whether the segment size is reasonable relative
+to the total population, and whether the rules target the right demographics.
 Return plain text only, no JSON, no markdown formatting."""
 
 
@@ -118,13 +141,16 @@ class SegmentationActivationAgent(BaseAgent):
 
         recommended_rules = self._recommend_rules(brief)
 
+        # Try to get real member count from Data Cloud
+        member_count = self._dc_member_count(recommended_rules) or 14592
+
         segment = self.state.save_segment({
             "id": segment_id,
             "name": f"Segment for: {brief[:60]}",
             "description": "Auto-generated segment from campaign brief",
             "campaign_id": campaign_id,
             "rules": recommended_rules,
-            "member_count": 14592,
+            "member_count": member_count,
             "status": "Creating",
         })
         self.state.set_current("segment_id", segment_id)
@@ -151,6 +177,7 @@ class SegmentationActivationAgent(BaseAgent):
         blocks.extend([
             self._divider(),
             self._section(
+                f"👥 *Estimated Audience:* {member_count:,} individuals (from Data Cloud)\n"
                 f"You can add more rules, set publish frequency, and preview the audience in the Segment Builder.\n"
                 f"🔗 <{url}|Open Segment Builder in Data Cloud>"
             ),
@@ -212,10 +239,36 @@ class SegmentationActivationAgent(BaseAgent):
             return None
         rules = segment.get("rules", {}).get("inclusion", [])
         rules_text = json.dumps(rules, default=str)
+
+        # Fetch real profile data from Data Cloud for grounding
+        dc_context = ""
+        if self.dc and self.dc.connected:
+            try:
+                samples = self.dc.sample_individuals(limit=5)
+                if samples:
+                    matching = [s for s in samples if name.lower() in f"{s.get('first_name','')} {s.get('last_name','')}".lower()]
+                    if matching:
+                        profile = matching[0]
+                        full = self.dc.get_individual_profile(profile["id"])
+                        dc_context = (
+                            f"Individual found in Data Cloud:\n"
+                            f"  Name: {profile.get('first_name','')} {profile.get('last_name','')}\n"
+                            f"  Country: {profile.get('country','N/A')}\n"
+                            f"  Engagement Score: {profile.get('engagement_score','N/A')}\n"
+                            f"  Engagement Category: {profile.get('engagement_category','N/A')}\n"
+                            f"  Occupation: {profile.get('occupation','N/A')}\n"
+                            f"  Emails: {', '.join(full.get('emails', [])) or 'N/A'}\n"
+                        )
+                    else:
+                        dc_context = f"Person '{name}' not found by exact match in Data Cloud. Generating realistic inspection based on segment rules."
+            except Exception as e:
+                logger.warning("DC inspect lookup failed: %s", e)
+
         try:
-            result = self.llm.generate_json(
+            result = self.llm.generate_json_with_context(
                 INSPECT_PERSON_SYSTEM,
                 f"Person: {name}\nSegment: {segment.get('name', '')}\nInclusion rules: {rules_text}",
+                data_context=dc_context,
             )
             if not result or not isinstance(result, dict):
                 return None
@@ -248,19 +301,49 @@ class SegmentationActivationAgent(BaseAgent):
         )
 
     # ------------------------------------------------------------------
-    # Analyse
+    # Analyse — grounded in Data Cloud pivots
     # ------------------------------------------------------------------
     def handle_analyse(self, body, say):
         channel = body["channel"]["id"]
         segment_id = body["actions"][0]["value"]
-        analytics = self.state.get_segment_analytics(segment_id)
         segment = self.state.get_segment(segment_id)
 
-        default_pivots = ["Purchase Intent", "Channel Affinity", "Sentiment"]
-        self._post_analytics(channel, segment_id, segment, analytics, default_pivots)
+        # Try live Data Cloud pivots
+        live_pivots = self._dc_pivots(segment)
 
-    def _post_analytics(self, channel, segment_id, segment, analytics, selected_pivots):
-        all_pivots = {
+        default_pivots = ["Engagement Category", "Country", "Channel Reach"]
+        if not live_pivots:
+            default_pivots = ["Purchase Intent", "Channel Affinity", "Sentiment"]
+
+        analytics = self.state.get_segment_analytics(segment_id)
+        self._post_analytics(channel, segment_id, segment, analytics, default_pivots, live_pivots)
+
+    def _dc_pivots(self, segment: dict | None) -> dict | None:
+        """Fetch live pivot data from Data Cloud."""
+        if not self.dc or not self.dc.connected:
+            return None
+        try:
+            rules = segment.get("rules") if segment else None
+            pivots = {}
+            for label in ["Engagement Category", "Country", "Income Range", "Occupation"]:
+                data = self.dc.get_aggregate_pivots(label, rules)
+                if data:
+                    pivots[label] = data
+            # Channel reach as a special pivot
+            reach = self.dc.get_channel_reach(rules)
+            if reach:
+                pivots["Channel Reach"] = {
+                    "Email": reach.get("email", 0),
+                    "Phone": reach.get("phone", 0),
+                    "SMS": reach.get("sms", 0),
+                }
+            return pivots if pivots else None
+        except Exception as e:
+            logger.warning("DC pivots failed: %s", e)
+            return None
+
+    def _post_analytics(self, channel, segment_id, segment, analytics, selected_pivots, live_pivots=None):
+        fallback_pivots = {
             "Purchase Intent": {"High": 35, "Medium": 40, "Low": 25},
             "Loyalty Tier": {"Gold": 20, "Silver": 45, "Bronze": 35},
             "Channel Affinity": {"Email": 28, "SMS": 18, "WhatsApp": 27, "Push": 15, "Web": 12},
@@ -269,18 +352,37 @@ class SegmentationActivationAgent(BaseAgent):
             "Churn Risk": {"Low": 50, "Medium": 30, "High": 20},
         }
 
+        all_pivots = {}
+        if live_pivots:
+            all_pivots.update(live_pivots)
+        all_pivots.update({k: v for k, v in fallback_pivots.items() if k not in all_pivots})
+
+        data_source = "Data Cloud (Live)" if live_pivots else "Estimated"
+
         blocks = [
             self._header(f"📊 Segment Analytics: {segment['name'] if segment else ''}"),
-            self._section(f"👥 *Total Members:* {analytics.get('total_members', 0):,}"),
+            self._section(f"👥 *Total Members:* {analytics.get('total_members', 0):,}  •  _Source: {data_source}_"),
             self._divider(),
         ]
 
         for pivot_name in selected_pivots:
             distribution = all_pivots.get(pivot_name, {})
+            if not distribution:
+                continue
+
+            # For live DC data, convert counts to percentages
+            total = sum(distribution.values()) if distribution else 1
+            is_large_numbers = any(v > 100 for v in distribution.values())
+
             bar_parts = []
-            for k, v in distribution.items():
-                filled = "█" * (v // 5)
-                bar_parts.append(f"`{k:12s}` {filled} *{v}%*")
+            for k, v in list(distribution.items())[:10]:
+                if is_large_numbers:
+                    pct = round(v / total * 100) if total else 0
+                    filled = "█" * (pct // 5) if pct > 0 else "▏"
+                    bar_parts.append(f"`{str(k):12s}` {filled} *{pct}%* ({v:,})")
+                else:
+                    filled = "█" * (v // 5)
+                    bar_parts.append(f"`{str(k):12s}` {filled} *{v}%*")
             blocks.append(self._section(f"📈 *{pivot_name}*\n" + "\n".join(bar_parts)))
 
             preview_buttons = [
@@ -309,32 +411,36 @@ class SegmentationActivationAgent(BaseAgent):
         parts = value.split("|")
         segment_id, pivot, slice_label = parts[0], parts[1], parts[2]
 
-        sample_members = {
-            "High": ["Priya Sharma (Gold, Happy)", "Raj Patel (Gold, Pleased)", "Sophie Martin (Gold, Elated)", "Fatima Al-Rashid (Gold, Happy)", "Aisha Khan (Gold, Excited)"],
-            "Medium": ["James Carter (Platinum, Satisfied)", "Emily Chen (Platinum, Happy)", "Oliver Wright (Platinum, Pleased)", "Kenji Tanaka (Bronze, Satisfied)"],
-            "Low": ["Carlos Mendez (Silver, Neutral)"],
-            "Gold": ["Priya Sharma (Churn 0.85)", "Aisha Khan (Churn 0.83)", "Raj Patel (Churn 0.87)", "Sophie Martin (Churn 0.88)", "Fatima Al-Rashid (Churn 0.86)"],
-            "Platinum": ["James Carter (Churn 0.91)", "Emily Chen (Churn 0.82)", "Oliver Wright (Churn 0.80)"],
-            "Silver": ["Carlos Mendez (Churn 0.45)"],
-            "Bronze": ["Kenji Tanaka (Churn 0.55)"],
-            "Email": ["James Carter (Platinum)", "Emily Chen (Platinum)", "Sophie Martin (Gold)", "Oliver Wright (Platinum)"],
-            "WhatsApp": ["Priya Sharma (Gold)", "Raj Patel (Gold)", "Fatima Al-Rashid (Gold)"],
-            "SMS": ["Aisha Khan (Gold)", "Kenji Tanaka (Bronze)"],
-            "Push": ["Carlos Mendez (Silver)"],
-            "Happy": ["Priya Sharma (Gold)", "Emily Chen (Platinum)", "Fatima Al-Rashid (Gold)"],
-            "Elated": ["Sophie Martin (Gold)"],
-            "Satisfied": ["James Carter (Platinum)", "Kenji Tanaka (Bronze)"],
-            "Pleased": ["Raj Patel (Gold)", "Oliver Wright (Platinum)"],
-            "Neutral": ["Carlos Mendez (Silver)"],
-            "Sports": ["James Carter (Platinum)", "Kenji Tanaka (Bronze)"],
-            "Music": ["Aisha Khan (Gold)", "Fatima Al-Rashid (Gold)"],
-            "Travel": ["Priya Sharma (Gold)", "Sophie Martin (Gold)"],
-            "Reading": ["Raj Patel (Gold)", "Oliver Wright (Platinum)"],
-            "Cooking": ["Emily Chen (Platinum)"],
-            "Gaming": ["Carlos Mendez (Silver)"],
-        }
+        # Try to fetch real sample from Data Cloud
+        members = self._dc_sample_for_slice(pivot, slice_label)
 
-        members = sample_members.get(slice_label, ["No members found"])
+        if not members:
+            sample_members = {
+                "High": ["Priya Sharma (Gold, Happy)", "Raj Patel (Gold, Pleased)", "Sophie Martin (Gold, Elated)", "Fatima Al-Rashid (Gold, Happy)", "Aisha Khan (Gold, Excited)"],
+                "Medium": ["James Carter (Platinum, Satisfied)", "Emily Chen (Platinum, Happy)", "Oliver Wright (Platinum, Pleased)", "Kenji Tanaka (Bronze, Satisfied)"],
+                "Low": ["Carlos Mendez (Silver, Neutral)"],
+                "Gold": ["Priya Sharma (Churn 0.85)", "Aisha Khan (Churn 0.83)", "Raj Patel (Churn 0.87)", "Sophie Martin (Churn 0.88)", "Fatima Al-Rashid (Churn 0.86)"],
+                "Platinum": ["James Carter (Churn 0.91)", "Emily Chen (Churn 0.82)", "Oliver Wright (Churn 0.80)"],
+                "Silver": ["Carlos Mendez (Churn 0.45)"],
+                "Bronze": ["Kenji Tanaka (Churn 0.55)"],
+                "Email": ["James Carter (Platinum)", "Emily Chen (Platinum)", "Sophie Martin (Gold)", "Oliver Wright (Platinum)"],
+                "WhatsApp": ["Priya Sharma (Gold)", "Raj Patel (Gold)", "Fatima Al-Rashid (Gold)"],
+                "SMS": ["Aisha Khan (Gold)", "Kenji Tanaka (Bronze)"],
+                "Push": ["Carlos Mendez (Silver)"],
+                "Happy": ["Priya Sharma (Gold)", "Emily Chen (Platinum)", "Fatima Al-Rashid (Gold)"],
+                "Elated": ["Sophie Martin (Gold)"],
+                "Satisfied": ["James Carter (Platinum)", "Kenji Tanaka (Bronze)"],
+                "Pleased": ["Raj Patel (Gold)", "Oliver Wright (Platinum)"],
+                "Neutral": ["Carlos Mendez (Silver)"],
+                "Sports": ["James Carter (Platinum)", "Kenji Tanaka (Bronze)"],
+                "Music": ["Aisha Khan (Gold)", "Fatima Al-Rashid (Gold)"],
+                "Travel": ["Priya Sharma (Gold)", "Sophie Martin (Gold)"],
+                "Reading": ["Raj Patel (Gold)", "Oliver Wright (Platinum)"],
+                "Cooking": ["Emily Chen (Platinum)"],
+                "Gaming": ["Carlos Mendez (Silver)"],
+            }
+            members = sample_members.get(slice_label, ["No members found"])
+
         member_list = "\n".join(f"• {m}" for m in members[:10])
 
         blocks = [
@@ -344,6 +450,33 @@ class SegmentationActivationAgent(BaseAgent):
         blocks.extend(self._segment_action_blocks(segment_id))
         self.post(channel, text=f"Members for {pivot}: {slice_label}", blocks=blocks)
 
+    def _dc_sample_for_slice(self, pivot: str, slice_label: str) -> list[str] | None:
+        """Fetch real sample individuals from Data Cloud for a given pivot/slice."""
+        if not self.dc or not self.dc.connected:
+            return None
+        from modules.datacloud_client import PIVOT_FIELDS, INDIVIDUAL
+        col = PIVOT_FIELDS.get(pivot)
+        if not col:
+            return None
+        try:
+            from modules.datacloud_client import _sanitize
+            safe_label = _sanitize(slice_label)
+            rows = self.dc.query(
+                f"SELECT ssot__FirstName__c, ssot__LastName__c, "
+                f"Engagement_Category__c, ssot__Occupation__c "
+                f"FROM {INDIVIDUAL} "
+                f"WHERE {col} = '{safe_label}' LIMIT 10"
+            )
+            if rows:
+                return [
+                    f"{r.get('ssot__FirstName__c','')} {r.get('ssot__LastName__c','')} "
+                    f"({r.get('Engagement_Category__c','')}, {r.get('ssot__Occupation__c','')})"
+                    for r in rows
+                ]
+        except Exception as e:
+            logger.warning("DC sample for slice failed: %s", e)
+        return None
+
     def handle_change_pivot(self, body, say):
         channel = body["channel"]["id"]
         value = body["actions"][0]["value"]
@@ -352,12 +485,13 @@ class SegmentationActivationAgent(BaseAgent):
 
         segment = self.state.get_segment(segment_id)
         analytics = self.state.get_segment_analytics(segment_id)
+        live_pivots = self._dc_pivots(segment)
 
-        current = ["Purchase Intent", "Channel Affinity", "Sentiment"]
+        current = ["Engagement Category", "Country", "Channel Reach"] if live_pivots else ["Purchase Intent", "Channel Affinity", "Sentiment"]
         if new_pivot not in current:
             current[-1] = new_pivot
 
-        self._post_analytics(channel, segment_id, segment, analytics, current)
+        self._post_analytics(channel, segment_id, segment, analytics, current, live_pivots)
 
     # ------------------------------------------------------------------
     # Overlap Analysis
@@ -465,7 +599,7 @@ class SegmentationActivationAgent(BaseAgent):
 
         segment["status"] = "Draft"
         if not segment.get("member_count"):
-            segment["member_count"] = 14592
+            segment["member_count"] = self._dc_member_count(segment.get("rules")) or 14592
         segment["audit_trail"] = segment.get("audit_trail", [])
         if not segment["audit_trail"]:
             segment["audit_trail"].append({
@@ -793,9 +927,11 @@ class SegmentationActivationAgent(BaseAgent):
         if not self.llm or not self.llm.available or not (brief or "").strip():
             return None
         try:
-            result = self.llm.generate_json(
+            dc_context = self._dc_context()
+            result = self.llm.generate_json_with_context(
                 RECOMMEND_RULES_SYSTEM,
                 f"Campaign brief: {brief}",
+                data_context=dc_context,
             )
             if isinstance(result, dict) and result.get("inclusion"):
                 for rule in result["inclusion"]:
@@ -848,13 +984,15 @@ class SegmentationActivationAgent(BaseAgent):
         campaign = self.state.get_campaign(campaign_id) if campaign_id else None
         brief = (campaign.get("brief", "") if campaign else "") or ""
         rules = segment.get("rules", {})
+        dc_context = self._dc_context()
         try:
-            text = self.llm.generate(
+            text = self.llm.generate_with_context(
                 APPROVAL_RECOMMENDATION_SYSTEM,
                 f"Campaign brief: {brief}\nSegment name: {segment.get('name', '')}\n"
                 f"Description: {segment.get('description', '')}\n"
                 f"Rules: {json.dumps(rules, default=str)}\n"
                 f"Member count: {segment.get('member_count', 0)}",
+                data_context=dc_context,
                 max_tokens=300,
             )
             if text and len(text) > 20:
@@ -862,3 +1000,13 @@ class SegmentationActivationAgent(BaseAgent):
         except Exception as e:
             logger.exception("LLM approval recommendation failed: %s", e)
         return None
+
+    def _dc_member_count(self, rules: dict | None) -> int | None:
+        """Get real member count from Data Cloud for given rules."""
+        if not self.dc or not self.dc.connected or not rules:
+            return None
+        try:
+            return self.dc.get_segment_population_count(rules)
+        except Exception as e:
+            logger.warning("DC member count failed: %s", e)
+            return None

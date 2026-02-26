@@ -2,6 +2,7 @@
 Approval Agent
 Lives in a dedicated approval Slack channel with a Marketing Manager.
 Validates segments against campaign briefs and facilitates approve/reject.
+Grounded in real Data Cloud data via DataCloudClient + Claude Opus 4.6.
 """
 
 import json
@@ -13,9 +14,15 @@ logger = logging.getLogger(__name__)
 
 VALIDATE_SEGMENT_SYSTEM = """You are a Salesforce Data Cloud segment approval agent.
 Given a segment's name, description, rules, member count, and the original campaign brief,
-provide a concise (2-3 sentence) validation assessment. Mention whether the rules
-align with the campaign objectives, if the audience size is appropriate, and
-any potential concerns. Be professional and decisive.
+along with real Data Cloud population statistics (in <data_context>), provide a concise
+(2-3 sentence) validation assessment.
+
+Use the data context to check:
+- Whether the segment size is reasonable vs. the total population
+- Whether the demographic targeting makes sense given the actual data distributions
+- Any potential concerns about reach or overlap
+
+Be professional and decisive.
 Return plain text only, no JSON, no markdown."""
 
 
@@ -188,7 +195,7 @@ class ApprovalAgent(BaseAgent):
             )
 
     # ------------------------------------------------------------------
-    # LLM validation
+    # LLM validation — grounded in Data Cloud stats
     # ------------------------------------------------------------------
     def _llm_validate(self, segment: dict) -> str | None:
         if not self.llm or not self.llm.available:
@@ -197,13 +204,15 @@ class ApprovalAgent(BaseAgent):
         campaign = self.state.get_campaign(campaign_id) if campaign_id else None
         brief = (campaign or {}).get("brief", "")
         rules = segment.get("rules", {})
+        dc_context = self._dc_context()
         try:
-            text = self.llm.generate(
+            text = self.llm.generate_with_context(
                 VALIDATE_SEGMENT_SYSTEM,
                 f"Campaign brief: {brief}\nSegment name: {segment.get('name', '')}\n"
                 f"Description: {segment.get('description', '')}\n"
                 f"Rules: {json.dumps(rules, default=str)}\n"
                 f"Member count: {segment.get('member_count', 0)}",
+                data_context=dc_context,
                 max_tokens=300,
             )
             if text and len(text) > 20:

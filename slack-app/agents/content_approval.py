@@ -2,6 +2,7 @@
 Content Approval Agent
 Handles consent management, content enrichment, personalised content generation,
 and the approval flow with a Senior Content Specialist.
+Grounded in real Data Cloud data via DataCloudClient + Claude Opus 4.6.
 """
 
 import uuid
@@ -22,13 +23,23 @@ SAMPLE_CONTACTS = [
 
 GENERATE_CONTENT_SYSTEM = """You are a marketing content specialist for a CRM platform.
 Given a contact's profile (name, tier, purchase intent, sentiment, preferred channel)
-and a campaign brief, generate a short personalised marketing message (2-3 sentences)
-suitable for their preferred channel. Be warm, concise, and include a clear call to action.
+and a campaign brief, along with real Data Cloud profile data (in <data_context>),
+generate a short personalised marketing message (2-3 sentences) suitable for their
+preferred channel.
+
+Use any real profile data provided (engagement score, country, occupation, purchase
+history) to make the message more personal and relevant.
+Be warm, concise, and include a clear call to action.
 Return ONLY the message text, no JSON, no markdown formatting."""
 
 CONSENT_ANALYSIS_SYSTEM = """You are a data privacy and consent management specialist.
-Given a segment's member count and the activation channels (Email, WhatsApp, SMS, Push),
-provide a brief consent summary with realistic opt-in percentages.
+Given a segment's member count and real channel reach data from Data Cloud
+(provided in <data_context>), provide consent opt-in percentages.
+
+Use the actual email/phone/SMS contact point counts to derive realistic percentages.
+For example, if 90% of individuals have email contact points, the email opt-in should
+be proportionally high.
+
 Return ONLY valid JSON (no markdown):
 {"email": <int 80-98>, "whatsapp": <int 75-95>, "sms": <int 65-90>, "push": <int 55-80>}"""
 
@@ -45,7 +56,7 @@ class ContentApprovalAgent(BaseAgent):
         )
 
     # ------------------------------------------------------------------
-    # Consent Management
+    # Consent Management — grounded in Data Cloud channel reach
     # ------------------------------------------------------------------
     def handle_consent(self, body, say):
         channel = body["channel"]["id"]
@@ -91,10 +102,27 @@ class ContentApprovalAgent(BaseAgent):
         if not self.llm or not self.llm.available:
             return None
         member_count = (activation or {}).get("member_count", 14000)
+
+        # Get real channel reach from Data Cloud
+        dc_context = ""
+        if self.dc and self.dc.connected:
+            try:
+                reach = self.dc.get_channel_reach()
+                dc_context = (
+                    f"Real Data Cloud channel reach:\n"
+                    f"  Email Contact Points: {reach.get('email', 0):,}\n"
+                    f"  Phone Contact Points: {reach.get('phone', 0):,}\n"
+                    f"  SMS-Capable Phones: {reach.get('sms', 0):,}\n"
+                    f"  Total Individuals: {self.dc.get_population_stats().get('total_individuals', 0):,}"
+                )
+            except Exception as e:
+                logger.warning("DC channel reach failed: %s", e)
+
         try:
-            result = self.llm.generate_json(
+            result = self.llm.generate_json_with_context(
                 CONSENT_ANALYSIS_SYSTEM,
                 f"Segment has {member_count} members. Channels: Email, WhatsApp, SMS, Push.",
+                data_context=dc_context,
             )
             if isinstance(result, dict) and "email" in result:
                 return {k: int(v) for k, v in result.items() if k in ("email", "whatsapp", "sms", "push")}
@@ -103,7 +131,7 @@ class ContentApprovalAgent(BaseAgent):
         return None
 
     # ------------------------------------------------------------------
-    # Content Management
+    # Content Management — grounded with real profiles
     # ------------------------------------------------------------------
     def handle_content_management(self, body, say):
         channel = body["channel"]["id"]
@@ -114,34 +142,37 @@ class ContentApprovalAgent(BaseAgent):
 
         campaign_brief = self._get_campaign_brief(activation)
 
+        # Try to get real sample contacts from Data Cloud
+        contacts = self._dc_sample_contacts(activation) or SAMPLE_CONTACTS
+
         blocks = [
             self._header("✏️ Content Enrichment & Personalisation"),
             self._section(
-                "I'm collecting *structured and unstructured insights* for enrichment:\n\n"
-                "*Structured:*\n"
-                "• Purchase Intent score\n"
-                "• Loyalty Tier\n"
-                "• Lifetime Value\n"
-                "• Preferred Channel\n\n"
-                "*Unstructured:*\n"
-                "• Sentiment Analysis\n"
-                "• Recent support interactions\n"
-                "• Social media engagement themes"
+                "I'm collecting *structured and unstructured insights* from Data Cloud for enrichment:\n\n"
+                "*Structured (from Individual profiles):*\n"
+                "• Engagement Score & Category\n"
+                "• Occupation & Country\n"
+                "• Income & Net Worth\n"
+                "• Contact Points (Email, Phone, SMS)\n\n"
+                "*Derived Insights:*\n"
+                "• Purchase History & Recency\n"
+                "• Channel Affinity\n"
+                "• Account Industry context"
             ),
             self._divider(),
             self._section("*Preview — Generated Content for Sample Contacts:*"),
         ]
 
-        for contact in SAMPLE_CONTACTS:
+        for contact in contacts[:3]:
             content = self._generate_content_for_contact(contact, campaign_brief)
             prompt = (
-                f"Generate a personalised {contact['preferred_channel']} message for {contact['name']}, "
-                f"a {contact['tier']} tier customer with {contact['purchase_intent']} purchase intent "
-                f"who is feeling {contact['sentiment']}."
+                f"Generate a personalised {contact.get('preferred_channel', 'Email')} message for {contact['name']}, "
+                f"a {contact.get('tier', 'N/A')} tier customer with {contact.get('purchase_intent', 'N/A')} purchase intent "
+                f"who is feeling {contact.get('sentiment', 'N/A')}."
             )
             blocks.append(
                 self._section(
-                    f"👤 *{contact['name']}* ({contact['tier']} • {contact['preferred_channel']})\n"
+                    f"👤 *{contact['name']}* ({contact.get('tier', 'N/A')} • {contact.get('preferred_channel', 'Email')})\n"
                     f"_Prompt:_ {prompt}\n"
                     f"_Generated:_ {content}"
                 )
@@ -160,27 +191,68 @@ class ContentApprovalAgent(BaseAgent):
             existing_content = activation.get("content") or {}
             if not isinstance(existing_content, dict):
                 existing_content = {}
-            existing_content["contacts"] = [c["name"] for c in SAMPLE_CONTACTS]
+            existing_content["contacts"] = [c["name"] for c in contacts[:3]]
             existing_content["status"] = "Generated"
             activation["content"] = existing_content
             activation.setdefault("audit_trail", [])
             activation["audit_trail"].append({
-                "action": "Content generated",
+                "action": "Content generated with Data Cloud enrichment",
                 "by": "Activation & Content Agent",
                 "role": "AI Agent",
                 "timestamp": datetime.now().isoformat(),
             })
             self.state.save_activation(activation)
 
+    def _dc_sample_contacts(self, activation: dict | None) -> list[dict] | None:
+        """Fetch real sample contacts from Data Cloud for the segment."""
+        if not self.dc or not self.dc.connected:
+            return None
+        try:
+            segment_id = (activation or {}).get("segment_id", "")
+            segment = self.state.get_segment(segment_id) if segment_id else None
+            rules = segment.get("rules") if segment else None
+            samples = self.dc.sample_individuals(rules, limit=5)
+            if not samples:
+                return None
+            contacts = []
+            for s in samples[:3]:
+                name = f"{s.get('first_name', '')} {s.get('last_name', '')}".strip() or "Unknown"
+                profile = self.dc.get_individual_profile(s["id"])
+                emails = profile.get("emails", [])
+                contacts.append({
+                    "id": s["id"],
+                    "name": name,
+                    "email": emails[0] if emails else f"{name.split()[0].lower()}@example.com",
+                    "tier": s.get("engagement_category") or "Gold",
+                    "purchase_intent": "High" if (s.get("engagement_score") or 0) > 50 else "Medium",
+                    "sentiment": "Happy",
+                    "preferred_channel": "Email" if emails else "SMS",
+                    "country": s.get("country", ""),
+                    "occupation": s.get("occupation", ""),
+                })
+            return contacts if contacts else None
+        except Exception as e:
+            logger.warning("DC sample contacts failed: %s", e)
+            return None
+
     def _generate_content_for_contact(self, contact: dict, campaign_brief: str) -> str:
         if self.llm and self.llm.available:
             try:
-                result = self.llm.generate(
+                dc_context = ""
+                if contact.get("country") or contact.get("occupation"):
+                    dc_context = (
+                        f"Data Cloud profile data:\n"
+                        f"  Country: {contact.get('country', 'N/A')}\n"
+                        f"  Occupation: {contact.get('occupation', 'N/A')}\n"
+                        f"  Engagement Score: {contact.get('engagement_score', 'N/A')}"
+                    )
+                result = self.llm.generate_with_context(
                     GENERATE_CONTENT_SYSTEM,
-                    f"Contact: {contact['name']}, Tier: {contact['tier']}, "
-                    f"Purchase Intent: {contact['purchase_intent']}, Sentiment: {contact['sentiment']}, "
-                    f"Preferred Channel: {contact['preferred_channel']}.\n"
+                    f"Contact: {contact['name']}, Tier: {contact.get('tier', 'N/A')}, "
+                    f"Purchase Intent: {contact.get('purchase_intent', 'N/A')}, Sentiment: {contact.get('sentiment', 'N/A')}, "
+                    f"Preferred Channel: {contact.get('preferred_channel', 'Email')}.\n"
                     f"Campaign brief: {campaign_brief or 'Win-back campaign for high-value customers'}",
+                    data_context=dc_context,
                     max_tokens=200,
                 )
                 if result and len(result) > 10:
@@ -190,7 +262,7 @@ class ContentApprovalAgent(BaseAgent):
 
         first_name = contact["name"].split()[0]
         return (
-            f"Hi {first_name}! As a valued {contact['tier']} member, "
+            f"Hi {first_name}! As a valued {contact.get('tier', '')} member, "
             f"we have an exclusive offer just for you. Based on your interests, "
             f"enjoy 20% off your next purchase. Shop now!"
         )
@@ -234,7 +306,7 @@ class ContentApprovalAgent(BaseAgent):
             self._section(
                 f"*Activation:* {activation.get('segment_name', 'N/A')}\n"
                 f"*Contacts previewed:* {len(SAMPLE_CONTACTS)}\n"
-                f"*Enrichment:* Structured + Unstructured insights applied"
+                f"*Enrichment:* Data Cloud Individual profiles + engagement data applied"
             ),
             self._divider(),
             self._section(

@@ -7,6 +7,7 @@ from slack_sdk import WebClient
 from modules.salesforce_client import SalesforceClient
 from modules.state_store import StateStore
 from modules.llm_client import LLMClient
+from modules.datacloud_client import DataCloudClient
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ class BaseAgent:
         data_cloud_url: str,
         app_url: str,
         llm: LLMClient | None = None,
+        dc: DataCloudClient | None = None,
     ):
         self.slack = slack
         self.sf = sf
@@ -32,6 +34,7 @@ class BaseAgent:
         self.data_cloud_url = data_cloud_url
         self.app_url = app_url
         self.llm = llm
+        self.dc = dc
 
     def post(self, channel: str, text: str = "", blocks: list | None = None, thread_ts: str | None = None):
         """Send a message with optional Block Kit blocks."""
@@ -84,3 +87,14 @@ class BaseAgent:
             return info["user"]["real_name"]
         except Exception:
             return user_id
+
+    def _dc_context(self) -> str:
+        """Fetch Data Cloud population stats and format as context string for LLM grounding."""
+        if not self.dc or not self.dc.connected:
+            return ""
+        try:
+            stats = self.dc.get_population_stats()
+            return self.dc.format_stats_for_context(stats)
+        except Exception as e:
+            logger.warning("Failed to fetch DC context: %s", e)
+            return ""

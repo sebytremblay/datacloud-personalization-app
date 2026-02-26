@@ -12,7 +12,7 @@ import anthropic
 
 logger = logging.getLogger(__name__)
 
-MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-20250514")
+MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-4-20250514")
 
 
 class LLMClient:
@@ -30,7 +30,7 @@ class LLMClient:
     def available(self) -> bool:
         return self.client is not None
 
-    def generate(self, system_prompt: str, user_prompt: str, max_tokens: int = 1024) -> str | None:
+    def generate(self, system_prompt: str, user_prompt: str, max_tokens: int = 2048) -> str | None:
         if not self.client:
             return None
         try:
@@ -45,7 +45,23 @@ class LLMClient:
             logger.exception("LLM generate error: %s", e)
             return None
 
-    def generate_json(self, system_prompt: str, user_prompt: str, max_tokens: int = 1024) -> dict | list | None:
+    def generate_with_context(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        data_context: str,
+        max_tokens: int = 2048,
+    ) -> str | None:
+        """Generate with Data Cloud grounding data prepended to the user prompt."""
+        if data_context:
+            enriched_prompt = (
+                f"<data_context>\n{data_context}\n</data_context>\n\n{user_prompt}"
+            )
+        else:
+            enriched_prompt = user_prompt
+        return self.generate(system_prompt, enriched_prompt, max_tokens)
+
+    def generate_json(self, system_prompt: str, user_prompt: str, max_tokens: int = 2048) -> dict | list | None:
         text = self.generate(system_prompt, user_prompt, max_tokens)
         if not text:
             return None
@@ -59,3 +75,19 @@ class LLMClient:
         except json.JSONDecodeError:
             logger.warning("LLM returned non-JSON: %.200s", text)
         return None
+
+    def generate_json_with_context(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        data_context: str,
+        max_tokens: int = 2048,
+    ) -> dict | list | None:
+        """generate_json but with Data Cloud grounding context."""
+        if data_context:
+            enriched_prompt = (
+                f"<data_context>\n{data_context}\n</data_context>\n\n{user_prompt}"
+            )
+        else:
+            enriched_prompt = user_prompt
+        return self.generate_json(system_prompt, enriched_prompt, max_tokens)

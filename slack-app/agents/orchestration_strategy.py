@@ -3,6 +3,7 @@ Orchestration Strategy Agent
 Receives a journey strategy prompt from the Campaign Manager, generates a
 multi-channel orchestration flow, and navigates to the Data Cloud UI for
 review and approval.
+Grounded in real Data Cloud data via DataCloudClient + Claude Opus 4.6.
 """
 
 import uuid
@@ -14,8 +15,15 @@ from agents.base import BaseAgent
 logger = logging.getLogger(__name__)
 
 PARSE_STRATEGY_SYSTEM = """You are a Salesforce Marketing Cloud journey orchestration expert.
-Given a natural-language strategy from a Campaign Manager and the total segment member count,
-generate a structured multi-channel journey flow.
+Given a natural-language strategy from a Campaign Manager, the total segment member count,
+and real Data Cloud channel reach data (in <data_context>), generate a structured
+multi-channel journey flow.
+
+Use the channel reach data to set realistic member counts per channel:
+- If X individuals have email contact points, the email dispatch members should not exceed X
+- SMS dispatch members should be based on SMS-capable phone contacts
+- Decision splits should reference real engagement categories or countries from the data
+
 Return ONLY valid JSON (no markdown):
 {
   "steps": [
@@ -71,7 +79,7 @@ class OrchestrationStrategyAgent(BaseAgent):
             self.state.set_current("pending_action", "")
 
     # ------------------------------------------------------------------
-    # Generate orchestration flow
+    # Generate orchestration flow — grounded in Data Cloud channel reach
     # ------------------------------------------------------------------
     def _generate_flow(self, channel, user, strategy, say):
         activation_id = self.state.get_current("activation_id")
@@ -206,7 +214,7 @@ class OrchestrationStrategyAgent(BaseAgent):
                 self.post(other, text=f"🎉 Activation *{segment_name}* is now live! (approved from Data Cloud)")
 
     # ------------------------------------------------------------------
-    # Parse strategy
+    # Parse strategy — grounded in Data Cloud channel reach
     # ------------------------------------------------------------------
     def _parse_strategy(self, strategy: str, total_members: int = 24320) -> dict:
         llm_flow = self._llm_parse_strategy(strategy, total_members)
@@ -217,10 +225,38 @@ class OrchestrationStrategyAgent(BaseAgent):
     def _llm_parse_strategy(self, strategy: str, total_members: int) -> dict | None:
         if not self.llm or not self.llm.available:
             return None
+
+        # Get Data Cloud channel reach for grounding
+        dc_context = ""
+        if self.dc and self.dc.connected:
+            try:
+                reach = self.dc.get_channel_reach()
+                stats = self.dc.get_population_stats()
+                dc_context = (
+                    f"Data Cloud Channel Reach:\n"
+                    f"  Email Contact Points: {reach.get('email', 0):,}\n"
+                    f"  Phone Contact Points: {reach.get('phone', 0):,}\n"
+                    f"  SMS-Capable Phones: {reach.get('sms', 0):,}\n"
+                    f"  Total Individuals: {stats.get('total_individuals', 0):,}\n"
+                )
+                eng_dist = stats.get("engagement_distribution", [])
+                if eng_dist:
+                    dc_context += "  Engagement Categories: " + ", ".join(
+                        f"{e['category']}={e['count']:,}" for e in eng_dist[:5]
+                    ) + "\n"
+                countries = stats.get("top_countries", [])
+                if countries:
+                    dc_context += "  Top Countries: " + ", ".join(
+                        f"{c['country']}={c['count']:,}" for c in countries[:5]
+                    )
+            except Exception as e:
+                logger.warning("DC reach for orchestration failed: %s", e)
+
         try:
-            result = self.llm.generate_json(
+            result = self.llm.generate_json_with_context(
                 PARSE_STRATEGY_SYSTEM,
                 f"Strategy: {strategy}\nTotal segment members: {total_members}",
+                data_context=dc_context,
             )
             if isinstance(result, dict) and result.get("steps"):
                 for step in result["steps"]:
