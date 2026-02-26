@@ -13,16 +13,18 @@ from agents.base import BaseAgent
 logger = logging.getLogger(__name__)
 
 VALIDATE_SEGMENT_SYSTEM = """You are a Salesforce Data Cloud segment approval agent.
-Given a segment's name, description, rules, member count, and the original campaign brief,
-along with real Data Cloud population statistics (in <data_context>), provide a concise
-(2-3 sentence) validation assessment.
+Given a segment definition and real Data Cloud statistics including Channel Affinity
+engagement data (in <data_context>), provide a concise (2-3 sentence) validation.
 
-Use the data context to check:
-- Whether the segment size is reasonable vs. the total population
-- Whether the demographic targeting makes sense given the actual data distributions
-- Any potential concerns about reach or overlap
+Use the data context to assess:
+- Segment size vs. total population (is it reasonable?)
+- Channel engagement volumes: email (14M+), website (108M+), mobile (20M+)
+- Attrition/churn risk distribution: are we appropriately targeting or avoiding high-risk?
+- Account Fit (Loyalty) scores: are high-value accounts included?
+- Demographic alignment: country, engagement category, occupation distributions
+- Customer case status: are there open support issues to consider?
 
-Be professional and decisive.
+Be professional and decisive. Reference specific Channel Affinity metrics.
 Return plain text only, no JSON, no markdown."""
 
 

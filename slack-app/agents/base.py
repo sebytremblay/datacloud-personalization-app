@@ -89,12 +89,11 @@ class BaseAgent:
             return user_id
 
     def _dc_context(self) -> str:
-        """Fetch Data Cloud population stats and format as context string for LLM grounding."""
+        """Fetch full Data Cloud context (population + Channel Affinity data) for LLM grounding."""
         if not self.dc or not self.dc.connected:
             return ""
         try:
-            stats = self.dc.get_population_stats()
-            return self.dc.format_stats_for_context(stats)
+            return self.dc.format_full_grounding_context()
         except Exception as e:
             logger.warning("Failed to fetch DC context: %s", e)
             return ""

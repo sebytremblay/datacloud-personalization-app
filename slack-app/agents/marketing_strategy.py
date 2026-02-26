@@ -14,30 +14,39 @@ from agents.base import BaseAgent
 logger = logging.getLogger(__name__)
 
 FIND_SEGMENTS_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
-Given a campaign brief and real Data Cloud population statistics (provided in
-<data_context>), suggest 3 customer segments that would be relevant.
+Given a campaign brief and real Data Cloud statistics including Channel Affinity
+engagement data (in <data_context>), suggest 3 customer segments.
 
-Use the actual population data to ground your recommendations:
+Use the actual data to ground your recommendations:
 - Reference real country distributions and engagement categories
-- Base member_count estimates on the actual total population size
-- Consider the available contact points (email, phone) for reachability
+- Base member_count estimates on actual population sizes
+- Consider channel engagement volumes when selecting target channels
+- Factor in attrition/churn risk levels for retention campaigns
+- Use Account Fit (Loyalty) scores for loyalty-focused segments
 
 Data Cloud schema available:
-- ssot__Individual__dlm: 6.7M+ profiles with Engagement_Score, Engagement_Category,
-  ResidenceCountry, YearlyIncome, Occupation, BirthDate, NetWorth
-- ssot__ContactPointEmail__dlm: 6.2M+ email contact points
+- ssot__Individual__dlm: profiles with Engagement_Score, Engagement_Category,
+  ResidenceCountry, YearlyIncome, Occupation, BirthDate
+- ssot__ContactPointEmail__dlm: email contact points
 - ssot__ContactPointPhone__dlm: phone numbers with SMS capability
-- ssot__SalesOrder__dlm: 133K+ purchase orders
-- ssot__Account__dlm: 242K+ accounts with Industry
+- ssot__SalesOrder__dlm: purchase orders with dates and amounts
+
+Channel Affinity ML-Derived Insights:
+- Email Engagements (14M+): send/open/click/bounce actions
+- Website Engagements (108M+): page views, form submissions
+- Message Engagements (1.2M+): SMS/WhatsApp messages
+- Mobile App (20M+): app sessions and lifecycle events
+- Attrition Risk: account-level churn scores (High/Medium/Low)
+- Account Fit: loyalty scores 0-100 across 242K accounts
+- Customer Cases: 7M+ case records by status
 
 Return ONLY valid JSON — no markdown, no commentary — in this exact format:
 [
   {"name": "...", "description": "...", "member_count": <int>, "confidence": <int 70-98>}
 ]
-Each segment should have a clear marketing-oriented name, a one-line description
-mentioning the data attributes used, a realistic member_count based on the actual
-data, and a confidence score reflecting how well it matches the brief.
-Order by confidence descending."""
+Each segment should have a clear marketing name, a one-line description
+referencing Channel Affinity data attributes, a realistic member_count,
+and a confidence score. Order by confidence descending."""
 
 
 class MarketingStrategyAgent(BaseAgent):

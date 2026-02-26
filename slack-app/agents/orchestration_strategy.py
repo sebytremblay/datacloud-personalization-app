@@ -15,14 +15,16 @@ from agents.base import BaseAgent
 logger = logging.getLogger(__name__)
 
 PARSE_STRATEGY_SYSTEM = """You are a Salesforce Marketing Cloud journey orchestration expert.
-Given a natural-language strategy from a Campaign Manager, the total segment member count,
-and real Data Cloud channel reach data (in <data_context>), generate a structured
-multi-channel journey flow.
+Given a strategy, total segment members, and real Data Cloud channel reach &
+Channel Affinity engagement data (in <data_context>), generate a multi-channel flow.
 
-Use the channel reach data to set realistic member counts per channel:
-- If X individuals have email contact points, the email dispatch members should not exceed X
-- SMS dispatch members should be based on SMS-capable phone contacts
-- Decision splits should reference real engagement categories or countries from the data
+Use the Channel Affinity data to set realistic channel allocations:
+- Email Engagements (14M+): highest volume channel — prioritize for broad reach
+- Website (108M+): use for web personalization and retargeting triggers
+- Message/SMS (1.2M+): secondary channel for SMS-capable contacts
+- Mobile App (20M+): push notifications for app-installed users
+- Attrition risk: route high-risk accounts to retention/nurture paths
+- Decision splits should reference real engagement categories, countries, or risk levels
 
 Return ONLY valid JSON (no markdown):
 {
@@ -43,8 +45,8 @@ Step types:
 - dispatch: sends to a channel connector (set channel, members = subset)
 - event_trigger: waits for an event (set wait_days)
 - time_delay: waits a fixed period (set wait_days)
-Generate 4-7 steps that form a logical journey. Member counts should sum
-roughly to total_members. Be specific with channel names."""
+Generate 4-7 steps forming a logical journey. Use channel engagement volumes
+to proportionally allocate members. Be specific with channel names."""
 
 
 class OrchestrationStrategyAgent(BaseAgent):
@@ -226,28 +228,47 @@ class OrchestrationStrategyAgent(BaseAgent):
         if not self.llm or not self.llm.available:
             return None
 
-        # Get Data Cloud channel reach for grounding
+        # Get Data Cloud channel reach + Channel Affinity engagement for grounding
         dc_context = ""
         if self.dc and self.dc.connected:
             try:
                 reach = self.dc.get_channel_reach()
                 stats = self.dc.get_population_stats()
+                eng = self.dc.get_channel_engagement_summary()
                 dc_context = (
-                    f"Data Cloud Channel Reach:\n"
+                    f"Data Cloud Channel Reach & Affinity:\n"
+                    f"  Total Individuals: {stats.get('total_individuals', 0):,}\n"
                     f"  Email Contact Points: {reach.get('email', 0):,}\n"
                     f"  Phone Contact Points: {reach.get('phone', 0):,}\n"
                     f"  SMS-Capable Phones: {reach.get('sms', 0):,}\n"
-                    f"  Total Individuals: {stats.get('total_individuals', 0):,}\n"
+                    f"Channel Engagement Volumes:\n"
+                    f"  Email Engagements: {eng.get('email_total', 0):,}\n"
+                    f"  Website Engagements: {eng.get('website_total', 0):,}\n"
+                    f"  Message Engagements: {eng.get('message_total', 0):,}\n"
+                    f"  Mobile App Engagements: {eng.get('mobile_app_total', 0):,}\n"
+                    f"  Product Browse: {eng.get('product_browse_total', 0):,}\n"
+                    f"  Shopping Cart: {eng.get('shopping_cart_total', 0):,}\n"
                 )
+                if eng.get("email_actions"):
+                    dc_context += "Email Actions: " + ", ".join(
+                        f"{a}={c:,}" for a, c in list(eng["email_actions"].items())[:5]
+                    ) + "\n"
                 eng_dist = stats.get("engagement_distribution", [])
                 if eng_dist:
-                    dc_context += "  Engagement Categories: " + ", ".join(
+                    dc_context += "Engagement Categories: " + ", ".join(
                         f"{e['category']}={e['count']:,}" for e in eng_dist[:5]
                     ) + "\n"
                 countries = stats.get("top_countries", [])
                 if countries:
-                    dc_context += "  Top Countries: " + ", ".join(
+                    dc_context += "Top Countries: " + ", ".join(
                         f"{c['country']}={c['count']:,}" for c in countries[:5]
+                    )
+
+                # Include attrition risk for journey optimization
+                risk = self.dc.get_attrition_risk_summary()
+                if risk.get("distribution"):
+                    dc_context += "\nAttrition/Churn Risk: " + ", ".join(
+                        f"{level}={cnt:,}" for level, cnt in risk["distribution"].items()
                     )
             except Exception as e:
                 logger.warning("DC reach for orchestration failed: %s", e)

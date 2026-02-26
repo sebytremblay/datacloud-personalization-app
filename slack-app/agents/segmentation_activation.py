@@ -14,20 +14,27 @@ from agents.base import BaseAgent
 logger = logging.getLogger(__name__)
 
 RECOMMEND_RULES_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
-Given a campaign brief and real Data Cloud population statistics, recommend
-inclusion and exclusion rules for a customer segment.
+Given a campaign brief and real Data Cloud population statistics (including
+Channel Affinity engagement data), recommend inclusion and exclusion rules.
 
-You have access to the following Data Cloud schema:
+Data Cloud schema available:
 - ssot__Individual__dlm: FirstName, LastName, Engagement_Score__c (0-100),
-  Engagement_Category__c (e.g. Gold/Silver/Bronze), ResidenceCountryName,
-  YearlyIncome, Occupation, BirthDate, NetWorth, IsAnonymous
-- ssot__ContactPointEmail__dlm: email addresses linked by PartyId
+  Engagement_Category__c, ResidenceCountryName, YearlyIncome, Occupation, BirthDate
+- ssot__ContactPointEmail__dlm: email addresses (linked by PartyId)
 - ssot__ContactPointPhone__dlm: phone numbers, IsSMSCapable
 - ssot__SalesOrder__dlm: purchase orders with dates and amounts
 - ssot__Account__dlm: company accounts with Industry
 
-Use the <data_context> statistics to ground your recommendations in real data.
-For example, if 30% of individuals are in a specific country, reference that.
+Channel Affinity / ML-Derived Insights:
+- Channel Engagement: Email (14M+), Website (108M+), Message (1.2M+), Mobile App (20M+)
+- Attrition/Churn Risk: account-level attrition_score + risk_level (High/Medium/Low)
+- Account Fit (Loyalty): Fit_Score (0-100) for 242K accounts
+- Contact Engagement Score: per-contact Engagement_Score across 1.8M contacts
+- Customer Cases: case status distribution (7M+ case records)
+- Product Browse & Shopping Cart: product affinity signals
+
+Use the <data_context> to ground your recommendations in real data. Reference
+actual counts and distributions when recommending rules.
 
 Return ONLY valid JSON with this structure (no markdown, no commentary):
 {
@@ -49,13 +56,18 @@ IMPORTANT: Always include an exclusion rule to exclude members who have a Case i
 This ensures we do not target customers with unresolved support cases."""
 
 INSPECT_PERSON_SYSTEM = """You are a Salesforce Data Cloud segmentation analyst.
-Given a person's name, segment name, the segment's inclusion rules, and real
-individual profile data from Data Cloud (provided in <data_context>),
+Given a person's name, segment name, segment rules, and real individual profile
+data from Data Cloud (including Channel Affinity engagement data in <data_context>),
 generate an inspection result showing whether this person qualifies.
 
-Use the actual profile data to provide precise attribute values.
-If the person was found in Data Cloud, use their real engagement score,
-country, occupation, and other attributes. If not found, say so.
+Profile data may include:
+- Demographics: engagement score, country, occupation, income
+- Email Engagement: open/click/send counts per individual
+- Website Engagement: page-view event count
+- Channel contact points: email, phone, SMS capability
+
+Use these real values to assess segment fit precisely. Reference their
+actual email open rate, web visits, and engagement patterns.
 
 Return ONLY valid JSON (no markdown):
 {
@@ -67,12 +79,16 @@ Return ONLY valid JSON (no markdown):
 Generate 4-6 attribute values that explain why they qualify (or don't)."""
 
 APPROVAL_RECOMMENDATION_SYSTEM = """You are a Salesforce Data Cloud segment approval agent.
-Given a segment's name, description, rules, member count, the original campaign brief,
-and real Data Cloud population statistics (in <data_context>), provide a brief
-(2-3 sentence) recommendation for the Marketing Manager.
+Given a segment's name, description, rules, member count, the campaign brief,
+and real Data Cloud statistics including Channel Affinity data (in <data_context>),
+provide a 2-3 sentence recommendation for the Marketing Manager.
 
-Use the data context to validate whether the segment size is reasonable relative
-to the total population, and whether the rules target the right demographics.
+Use the data context to validate:
+- Segment size vs. total population
+- Demographic/engagement alignment
+- Channel engagement volumes (email opens, web visits, mobile app usage)
+- Attrition risk distribution (are we targeting at-risk accounts?)
+- Account Fit/Loyalty distribution
 Return plain text only, no JSON, no markdown formatting."""
 
 
@@ -308,10 +324,10 @@ class SegmentationActivationAgent(BaseAgent):
         segment_id = body["actions"][0]["value"]
         segment = self.state.get_segment(segment_id)
 
-        # Try live Data Cloud pivots
+        # Try live Data Cloud pivots including Channel Affinity data
         live_pivots = self._dc_pivots(segment)
 
-        default_pivots = ["Engagement Category", "Country", "Channel Reach"]
+        default_pivots = ["Engagement Category", "Channel Engagement", "Attrition Risk"]
         if not live_pivots:
             default_pivots = ["Purchase Intent", "Channel Affinity", "Sentiment"]
 
@@ -319,16 +335,19 @@ class SegmentationActivationAgent(BaseAgent):
         self._post_analytics(channel, segment_id, segment, analytics, default_pivots, live_pivots)
 
     def _dc_pivots(self, segment: dict | None) -> dict | None:
-        """Fetch live pivot data from Data Cloud."""
+        """Fetch live pivot data from Data Cloud including Channel Affinity insights."""
         if not self.dc or not self.dc.connected:
             return None
         try:
             rules = segment.get("rules") if segment else None
             pivots = {}
+
+            # Standard Individual pivots
             for label in ["Engagement Category", "Country", "Income Range", "Occupation"]:
                 data = self.dc.get_aggregate_pivots(label, rules)
                 if data:
                     pivots[label] = data
+
             # Channel reach as a special pivot
             reach = self.dc.get_channel_reach(rules)
             if reach:
@@ -337,6 +356,26 @@ class SegmentationActivationAgent(BaseAgent):
                     "Phone": reach.get("phone", 0),
                     "SMS": reach.get("sms", 0),
                 }
+
+            # Channel Affinity — Engagement volumes
+            eng = self.dc.get_channel_engagement_summary()
+            if eng:
+                pivots["Channel Engagement"] = {
+                    k.replace("_total", "").replace("_", " ").title(): v
+                    for k, v in eng.items()
+                    if k.endswith("_total") and v
+                }
+
+            # Channel Affinity — Attrition risk distribution
+            risk = self.dc.get_attrition_risk_summary()
+            if risk.get("distribution"):
+                pivots["Attrition Risk"] = risk["distribution"]
+
+            # Channel Affinity — Account Fit (Loyalty) distribution
+            fit = self.dc.get_account_fit_distribution()
+            if fit:
+                pivots["Account Fit (Loyalty)"] = fit
+
             return pivots if pivots else None
         except Exception as e:
             logger.warning("DC pivots failed: %s", e)
@@ -487,7 +526,7 @@ class SegmentationActivationAgent(BaseAgent):
         analytics = self.state.get_segment_analytics(segment_id)
         live_pivots = self._dc_pivots(segment)
 
-        current = ["Engagement Category", "Country", "Channel Reach"] if live_pivots else ["Purchase Intent", "Channel Affinity", "Sentiment"]
+        current = ["Engagement Category", "Channel Engagement", "Attrition Risk"] if live_pivots else ["Purchase Intent", "Channel Affinity", "Sentiment"]
         if new_pivot not in current:
             current[-1] = new_pivot
 

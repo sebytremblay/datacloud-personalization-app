@@ -22,23 +22,34 @@ SAMPLE_CONTACTS = [
 ]
 
 GENERATE_CONTENT_SYSTEM = """You are a marketing content specialist for a CRM platform.
-Given a contact's profile (name, tier, purchase intent, sentiment, preferred channel)
-and a campaign brief, along with real Data Cloud profile data (in <data_context>),
-generate a short personalised marketing message (2-3 sentences) suitable for their
-preferred channel.
+Given a contact's profile and campaign brief, along with real Data Cloud profile
+data including Channel Affinity engagement metrics (in <data_context>),
+generate a short personalised marketing message (2-3 sentences).
 
-Use any real profile data provided (engagement score, country, occupation, purchase
-history) to make the message more personal and relevant.
+Profile data may include:
+- Demographics: engagement score, country, occupation
+- Email Engagement: open/click/send counts (indicating channel preference)
+- Website Engagement: page-view count (indicating digital activity level)
+- Channel Contact Points: email, phone, SMS capability
+
+Use these engagement signals to tailor the message:
+- High email engagement? Reference their email activity and link to more content.
+- High web engagement? Suggest online resources or digital-first experience.
+- Low engagement? Use a re-engagement hook.
 Be warm, concise, and include a clear call to action.
 Return ONLY the message text, no JSON, no markdown formatting."""
 
 CONSENT_ANALYSIS_SYSTEM = """You are a data privacy and consent management specialist.
-Given a segment's member count and real channel reach data from Data Cloud
-(provided in <data_context>), provide consent opt-in percentages.
+Given a segment's member count and real Data Cloud channel reach and engagement
+volumes (in <data_context>), provide consent opt-in percentages.
 
-Use the actual email/phone/SMS contact point counts to derive realistic percentages.
-For example, if 90% of individuals have email contact points, the email opt-in should
-be proportionally high.
+Use the actual data to derive realistic percentages:
+- Email contact points and engagement volumes (14M+ email events)
+- Phone/SMS contact points and message engagement volumes (1.2M+)
+- Mobile app engagement (20M+ sessions) for push notification reach
+- Website engagement (108M+ events) for web push eligibility
+
+Higher engagement volume per channel indicates higher opt-in propensity.
 
 Return ONLY valid JSON (no markdown):
 {"email": <int 80-98>, "whatsapp": <int 75-95>, "sms": <int 65-90>, "push": <int 55-80>}"""
@@ -103,17 +114,23 @@ class ContentApprovalAgent(BaseAgent):
             return None
         member_count = (activation or {}).get("member_count", 14000)
 
-        # Get real channel reach from Data Cloud
+        # Get real channel reach + engagement volumes from Data Cloud
         dc_context = ""
         if self.dc and self.dc.connected:
             try:
                 reach = self.dc.get_channel_reach()
+                eng = self.dc.get_channel_engagement_summary()
+                stats = self.dc.get_population_stats()
                 dc_context = (
-                    f"Real Data Cloud channel reach:\n"
+                    f"Real Data Cloud channel reach & engagement:\n"
+                    f"  Total Individuals: {stats.get('total_individuals', 0):,}\n"
                     f"  Email Contact Points: {reach.get('email', 0):,}\n"
                     f"  Phone Contact Points: {reach.get('phone', 0):,}\n"
                     f"  SMS-Capable Phones: {reach.get('sms', 0):,}\n"
-                    f"  Total Individuals: {self.dc.get_population_stats().get('total_individuals', 0):,}"
+                    f"  Email Engagements: {eng.get('email_total', 0):,}\n"
+                    f"  Website Engagements: {eng.get('website_total', 0):,}\n"
+                    f"  Message Engagements: {eng.get('message_total', 0):,}\n"
+                    f"  Mobile App Engagements: {eng.get('mobile_app_total', 0):,}"
                 )
             except Exception as e:
                 logger.warning("DC channel reach failed: %s", e)
@@ -219,6 +236,8 @@ class ContentApprovalAgent(BaseAgent):
                 name = f"{s.get('first_name', '')} {s.get('last_name', '')}".strip() or "Unknown"
                 profile = self.dc.get_individual_profile(s["id"])
                 emails = profile.get("emails", [])
+                email_eng = profile.get("email_engagement", {})
+                web_eng = profile.get("website_engagements", 0)
                 contacts.append({
                     "id": s["id"],
                     "name": name,
@@ -229,6 +248,9 @@ class ContentApprovalAgent(BaseAgent):
                     "preferred_channel": "Email" if emails else "SMS",
                     "country": s.get("country", ""),
                     "occupation": s.get("occupation", ""),
+                    "engagement_score": s.get("engagement_score"),
+                    "email_engagement": email_eng,
+                    "website_engagements": web_eng,
                 })
             return contacts if contacts else None
         except Exception as e:
@@ -239,13 +261,19 @@ class ContentApprovalAgent(BaseAgent):
         if self.llm and self.llm.available:
             try:
                 dc_context = ""
+                ctx_parts = []
                 if contact.get("country") or contact.get("occupation"):
-                    dc_context = (
+                    ctx_parts.append(
                         f"Data Cloud profile data:\n"
                         f"  Country: {contact.get('country', 'N/A')}\n"
                         f"  Occupation: {contact.get('occupation', 'N/A')}\n"
                         f"  Engagement Score: {contact.get('engagement_score', 'N/A')}"
                     )
+                if contact.get("email_engagement"):
+                    ctx_parts.append(f"  Email Engagement: {contact['email_engagement']}")
+                if contact.get("website_engagements"):
+                    ctx_parts.append(f"  Website Engagement Events: {contact['website_engagements']:,}")
+                dc_context = "\n".join(ctx_parts)
                 result = self.llm.generate_with_context(
                     GENERATE_CONTENT_SYSTEM,
                     f"Contact: {contact['name']}, Tier: {contact.get('tier', 'N/A')}, "

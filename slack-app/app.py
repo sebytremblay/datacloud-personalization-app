@@ -737,7 +737,7 @@ def api_segment_analytics(segment_id):
     segment = state.get_segment(segment_id)
     analytics = state.get_segment_analytics(segment_id)
 
-    # Enrich with live Data Cloud pivots if available
+    # Enrich with live Data Cloud pivots + Channel Affinity data
     if dc_client.connected and segment:
         try:
             rules = segment.get("rules")
@@ -749,9 +749,25 @@ def api_segment_analytics(segment_id):
             reach = dc_client.get_channel_reach(rules)
             if reach:
                 live_pivots["Channel Reach"] = reach
+
+            # Channel Affinity pivots
+            eng = dc_client.get_channel_engagement_summary()
+            if eng:
+                live_pivots["Channel Engagement"] = {
+                    k.replace("_total", "").replace("_", " ").title(): v
+                    for k, v in eng.items()
+                    if k.endswith("_total") and v
+                }
+            risk = dc_client.get_attrition_risk_summary()
+            if risk.get("distribution"):
+                live_pivots["Attrition Risk"] = risk["distribution"]
+            fit = dc_client.get_account_fit_distribution()
+            if fit:
+                live_pivots["Account Fit (Loyalty)"] = fit
+
             if live_pivots:
                 analytics["live_pivots"] = live_pivots
-                analytics["data_source"] = "Data Cloud (Live)"
+                analytics["data_source"] = "Data Cloud + Channel Affinity (Live)"
         except Exception as e:
             logger.warning("DC analytics enrichment failed: %s", e)
 
@@ -973,12 +989,32 @@ def api_datacloud_query():
 
 @flask_app.route("/api/datacloud/stats")
 def api_datacloud_stats():
-    """Return high-level Data Cloud population statistics."""
+    """Return high-level Data Cloud population + Channel Affinity statistics."""
     if not dc_client.connected:
         return jsonify({"error": "Not connected to Salesforce / Data Cloud", "connected": False}), 503
     try:
         stats = dc_client.get_population_stats()
-        return jsonify({"connected": True, "stats": stats})
+        result = {"connected": True, "stats": stats}
+
+        # Channel Affinity data
+        try:
+            result["channel_engagement"] = dc_client.get_channel_engagement_summary()
+        except Exception:
+            pass
+        try:
+            result["attrition_risk"] = dc_client.get_attrition_risk_summary()
+        except Exception:
+            pass
+        try:
+            result["account_fit"] = dc_client.get_account_fit_distribution()
+        except Exception:
+            pass
+        try:
+            result["customer_cases"] = dc_client.get_customer_cases_summary()
+        except Exception:
+            pass
+
+        return jsonify(result)
     except Exception as e:
         return jsonify({"error": str(e), "connected": False}), 500
 
