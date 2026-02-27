@@ -56,17 +56,18 @@ RULE_FIELD_MAP = {
     "engagement score": "Engagement_Score__c",
     "engagement category": "Engagement_Category__c",
     "country": "ssot__ResidenceCountryName__c",
-    "income": "ssot__YearlyIncome__c",
+    "state": "ssot__ResidenceStateProvinceName__c",
+    "city": "ssot__ResidenceCityName__c",
+    "income range": "ssot__YearlyIncomeRangeId__c",
     "occupation": "ssot__Occupation__c",
     "age group": "ssot__BirthDate__c",
+    "gender": "ssot__GenderName__c",
+    "industry": "ssot__IndustryName__c",
     "status": "ssot__IsAnonymous__c",
     "churn risk": "Engagement_Score__c",
     "last purchase": None,
-    "lifetime value": "ssot__NetWorth__c",
-    "preferred channel": None,
-    "purchase intent": "Engagement_Score__c",
+    "product category": None,
     "case status": None,
-    "sentiment": None,
 }
 
 # ── Pivot configurations (field -> label) ────────────────────────────

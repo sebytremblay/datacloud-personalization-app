@@ -15,26 +15,11 @@ logger = logging.getLogger(__name__)
 
 RECOMMEND_RULES_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
 Given a campaign brief and real Data Cloud population statistics (including
-Channel Affinity engagement data), recommend inclusion and exclusion rules.
+Channel Affinity engagement data), recommend inclusion and exclusion rules
+that are SPECIFIC to the campaign objective. Every campaign is different —
+read the brief carefully and pick the rules that best target the described audience.
 
-Data Cloud schema available:
-- ssot__Individual__dlm: FirstName, LastName, Engagement_Score__c (0-100),
-  Engagement_Category__c, ResidenceCountryName, YearlyIncome, Occupation, BirthDate
-- ssot__ContactPointEmail__dlm: email addresses (linked by PartyId)
-- ssot__ContactPointPhone__dlm: phone numbers, IsSMSCapable
-- ssot__SalesOrder__dlm: purchase orders with dates and amounts
-- ssot__Account__dlm: company accounts with Industry
-
-Channel Affinity / ML-Derived Insights:
-- Channel Engagement: Email (14M+), Website (108M+), Message (1.2M+), Mobile App (20M+)
-- Attrition/Churn Risk: account-level attrition_score + risk_level (High/Medium/Low)
-- Account Fit (Loyalty): Fit_Score (0-100) for 242K accounts
-- Contact Engagement Score: per-contact Engagement_Score across 1.8M contacts
-- Customer Cases: case status distribution (7M+ case records)
-- Product Browse & Shopping Cart: product affinity signals
-
-Use the <data_context> to ground your recommendations in real data. Reference
-actual counts and distributions when recommending rules.
+Use the <data_context> to ground your recommendations in real data.
 
 Return ONLY valid JSON with this structure (no markdown, no commentary):
 {
@@ -43,30 +28,41 @@ Return ONLY valid JSON with this structure (no markdown, no commentary):
   ],
   "exclusion": []
 }
-Rules for field types:
-- Numeric fields (scores, days, amounts): use type "slider" with appropriate min/max/step.
-  Store value as a plain number string (e.g. "50", "0.8"). Put unit separately (e.g. " days", "$").
-- Categorical fields (tier, status): use type "select". operator is usually "IN" or "=".
 
-ALLOWED FIELDS (use ONLY these, exactly as spelled):
-- "Loyalty Tier" (select, values: Gold, Silver, Bronze, Platinum)
-- "Churn Risk" (slider, min: 0, max: 1, step: 0.05)
-- "Last Purchase" (slider, min: 0, max: 120, step: 5, unit: " days")
-- "Engagement Score" (slider, min: 0, max: 100, step: 1)
-- "Status" (select, values: Active, Inactive)
-- "Country" (select)
-- "Age Group" (select)
-- "Case Status" (select)
+Field type rules:
+- Numeric fields: type "slider" with min/max/step. Value as a plain number string.
+- Categorical fields: type "select". Operator is usually "IN" or "=".
 
-DO NOT use fields like "Sentiment", "Lifetime Value", "Preferred Channel", or
-"Purchase Intent" — these are not supported in the segment builder UI.
+AVAILABLE FIELDS (use ONLY these, exactly as spelled):
+- "Loyalty Tier" (select; values: Gold, Silver, Bronze, Platinum)
+- "Churn Risk" (slider; min: 0, max: 1, step: 0.05)
+- "Last Purchase" (slider; min: 0, max: 365, step: 5, unit: " days")
+- "Engagement Score" (slider; min: 0, max: 100, step: 1)
+- "Status" (select; values: Active, Inactive)
+- "Country" (select; use actual country names from data)
+- "State" (select; use US state names like California, Texas, New York)
+- "City" (select; use city names)
+- "Age Group" (select; values: 18-24, 25-34, 35-44, 45-54, 55-64, 65+)
+- "Gender" (select; values: Male, Female)
+- "Income Range" (select; values: Low, Medium, High, Very High)
+- "Occupation" (select; use occupation names from data)
+- "Industry" (select; use industry names)
+- "Product Category" (select; use product/category names relevant to the brief)
+- "Case Status" (select; values: Open, Closed, Escalated)
 
 Operators: >=, <=, >, <, =, !=, IN.
-Generate exactly 3 inclusion rules most relevant to the campaign brief.
-For win-back/at-risk campaigns, always use: Loyalty Tier IN Gold,Platinum + Churn Risk > 0.8 + Last Purchase >= 30 days.
-IMPORTANT: Always include an exclusion rule to exclude members who have a Case in
-"Open" status (field: "Case Status", operator: "!=", value: "Open", type: "select").
-This ensures we do not target customers with unresolved support cases."""
+
+CRITICAL INSTRUCTIONS:
+1. Read the campaign brief CAREFULLY. Pick 3-4 inclusion rules that directly
+   address the specific audience described. Do NOT default to generic rules.
+2. Examples of brief-to-rule mapping:
+   - "young males in California" → Age Group IN 18-24,25-34 + Gender = Male + State = California
+   - "high-income professionals" → Income Range IN High,Very High + Occupation IN Engineer,Doctor
+   - "at-risk churning customers" → Churn Risk > 0.7 + Last Purchase >= 60 days
+   - "sports shoe buyers" → Product Category = Sports Shoes
+   - "engaged email subscribers" → Engagement Score >= 70 + Status = Active
+3. Always include an exclusion rule for Case Status != Open.
+4. Do NOT reuse the same rules for every campaign. Tailor them."""
 
 INSPECT_PERSON_SYSTEM = """You are a Salesforce Data Cloud segmentation analyst.
 Given a person's name, segment name, segment rules, and real individual profile
@@ -977,7 +973,9 @@ class SegmentationActivationAgent(BaseAgent):
 
     ALLOWED_FIELDS = {
         "loyalty tier", "churn risk", "last purchase", "engagement score",
-        "status", "country", "age group", "case status",
+        "status", "country", "state", "city", "age group", "gender",
+        "income range", "occupation", "industry", "product category",
+        "case status",
     }
 
     def _llm_recommend_rules(self, brief: str) -> dict | None:
@@ -1016,23 +1014,52 @@ class SegmentationActivationAgent(BaseAgent):
         brief_lower = (brief or "").lower().replace("-", " ")
         rules: dict = {"inclusion": [], "exclusion": []}
 
-        if any(w in brief_lower for w in ["win back", "at risk", "churn", "declining", "high value", "lapsed", "retain", "retention"]):
-            rules["inclusion"] = [
-                {"field": "Loyalty Tier", "operator": "IN", "value": "Gold, Platinum"},
-                {"field": "Churn Risk", "operator": ">", "value": "0.8", "type": "slider", "min": 0, "max": 1, "step": 0.05},
-                {"field": "Last Purchase", "operator": ">=", "value": "30", "type": "slider", "min": 0, "max": 120, "step": 5, "unit": " days"},
-            ]
-        elif any(w in brief_lower for w in ["engagement", "drop", "inactive", "re engage", "reengage"]):
-            rules["inclusion"] = [
+        # Build rules dynamically based on keywords in the brief
+        inclusion = []
+
+        # Demographic targeting
+        if any(w in brief_lower for w in ["male", "men", "boys"]):
+            inclusion.append({"field": "Gender", "operator": "=", "value": "Male", "type": "select"})
+        elif any(w in brief_lower for w in ["female", "women", "girls"]):
+            inclusion.append({"field": "Gender", "operator": "=", "value": "Female", "type": "select"})
+
+        if any(w in brief_lower for w in ["young", "youth", "gen z", "millennial"]):
+            inclusion.append({"field": "Age Group", "operator": "IN", "value": "18-24, 25-34", "type": "select"})
+        elif any(w in brief_lower for w in ["senior", "older", "retired", "boomer"]):
+            inclusion.append({"field": "Age Group", "operator": "IN", "value": "55-64, 65+", "type": "select"})
+
+        # Geographic targeting
+        for state in ["california", "texas", "new york", "florida", "illinois"]:
+            if state in brief_lower:
+                inclusion.append({"field": "State", "operator": "=", "value": state.title(), "type": "select"})
+                break
+
+        # Risk / value targeting
+        if any(w in brief_lower for w in ["at risk", "churn", "declining", "lapsed"]):
+            inclusion.append({"field": "Churn Risk", "operator": ">", "value": "0.7", "type": "slider", "min": 0, "max": 1, "step": 0.05})
+        if any(w in brief_lower for w in ["high value", "premium", "vip", "loyalty", "gold", "platinum"]):
+            inclusion.append({"field": "Loyalty Tier", "operator": "IN", "value": "Gold, Platinum", "type": "select"})
+        if any(w in brief_lower for w in ["engaged", "active", "frequent"]):
+            inclusion.append({"field": "Engagement Score", "operator": ">=", "value": "60", "type": "slider", "min": 0, "max": 100, "step": 1})
+        if any(w in brief_lower for w in ["inactive", "dormant", "win back", "re engage"]):
+            inclusion.append({"field": "Last Purchase", "operator": ">=", "value": "60", "type": "slider", "min": 0, "max": 365, "step": 5, "unit": " days"})
+        if any(w in brief_lower for w in ["high income", "affluent", "wealthy"]):
+            inclusion.append({"field": "Income Range", "operator": "IN", "value": "High, Very High", "type": "select"})
+
+        # Product targeting
+        for product in ["sports shoes", "electronics", "apparel", "fitness", "outdoor"]:
+            if product in brief_lower:
+                inclusion.append({"field": "Product Category", "operator": "=", "value": product.title(), "type": "select"})
+                break
+
+        # Default if nothing matched
+        if not inclusion:
+            inclusion = [
                 {"field": "Engagement Score", "operator": ">=", "value": "50", "type": "slider", "min": 0, "max": 100, "step": 1},
-                {"field": "Status", "operator": "=", "value": "Active"},
-                {"field": "Last Purchase", "operator": ">=", "value": "30", "type": "slider", "min": 0, "max": 120, "step": 5, "unit": " days"},
+                {"field": "Status", "operator": "=", "value": "Active", "type": "select"},
             ]
-        else:
-            rules["inclusion"] = [
-                {"field": "Engagement Score", "operator": ">=", "value": "50", "type": "slider", "min": 0, "max": 100, "step": 1},
-                {"field": "Status", "operator": "=", "value": "Active"},
-            ]
+
+        rules["inclusion"] = inclusion[:5]
         self._ensure_open_case_exclusion(rules)
         return rules
 
