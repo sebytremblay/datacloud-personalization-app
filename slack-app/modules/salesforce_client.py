@@ -15,16 +15,33 @@ class SalesforceClient:
         self.instance_url = os.environ.get("SF_INSTANCE_URL", "")
 
     def connect(self):
+        # Method 1: Session-based auth (access token + instance URL)
+        access_token = os.environ.get("SF_ACCESS_TOKEN")
+        instance_url = os.environ.get("SF_INSTANCE_URL", "")
+        if access_token and instance_url:
+            try:
+                domain = instance_url.replace("https://", "").replace("http://", "").rstrip("/")
+                # Strip .lightning.force.com -> .my.salesforce.com
+                if ".lightning.force.com" in domain:
+                    domain = domain.replace(".lightning.force.com", ".my.salesforce.com")
+                self.sf = Salesforce(instance=domain, session_id=access_token)
+                self.instance_url = domain
+                logger.info("Connected to Salesforce via access token (%s)", domain)
+                return
+            except Exception as exc:
+                logger.warning("Salesforce session-based connect failed: %s", exc)
+
+        # Method 2: Username/password auth
         username = os.environ.get("SF_USERNAME")
         password = os.environ.get("SF_PASSWORD")
         token = os.environ.get("SF_SECURITY_TOKEN", "")
-        if username and password:
+        if username and password and not password.startswith("your-"):
             try:
                 self.sf = Salesforce(username=username, password=password, security_token=token)
                 self.instance_url = self.sf.sf_instance
                 logger.info("Connected to Salesforce as %s (%s)", username, self.instance_url)
             except Exception as exc:
-                logger.warning("Salesforce auto-connect failed: %s", exc)
+                logger.warning("Salesforce username/password connect failed: %s", exc)
 
     def is_connected(self):
         return self.sf is not None
