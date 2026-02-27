@@ -91,6 +91,20 @@ class StateStore:
     def get_segment(self, segment_id: str) -> dict | None:
         return self._segments.get(segment_id)
 
+    def find_segment(self, segment_id: str) -> dict | None:
+        """Try hard to find a segment: by id, then by current pointer, then latest."""
+        seg = self._segments.get(segment_id)
+        if seg:
+            return seg
+        current_id = self._current.get("segment_id")
+        if current_id:
+            seg = self._segments.get(current_id)
+            if seg:
+                return seg
+        if self._segments:
+            return list(self._segments.values())[-1]
+        return None
+
     def list_segments(self) -> list[dict]:
         return list(self._segments.values())
 
@@ -126,8 +140,11 @@ class StateStore:
         SPREAD_ANCHORS = [73, 51, 36, 22, 62, 44, 15, 55, 28, 68]
 
         other_segments = [s for s in self._segments.values() if s.get("id") != segment_id]
-        results = []
+        seen_names: dict[str, dict] = {}
         for idx, other in enumerate(other_segments):
+            name = other.get("name", "Unknown Segment")
+            if not name or name.strip().rstrip(":") in ("Segment for", ""):
+                continue
             h = int(hashlib.md5(f"{segment_id}{other['id']}".encode()).hexdigest(), 16)
             anchor = SPREAD_ANCHORS[idx % len(SPREAD_ANCHORS)]
             jitter = ((h >> 4) % 13) - 6
@@ -141,13 +158,17 @@ class StateStore:
                 base_pct = max(5, int(base_pct * (0.6 + 0.4 * size_ratio)))
 
             shared = int(seg_count * base_pct / 100)
-            results.append({
+            entry = {
                 "id": other["id"],
-                "name": other.get("name", "Unknown Segment"),
+                "name": name,
                 "member_count": other.get("member_count", 0),
                 "overlap_pct": base_pct,
                 "shared_members": shared,
-            })
+            }
+            if name not in seen_names or base_pct > seen_names[name]["overlap_pct"]:
+                seen_names[name] = entry
+
+        results = list(seen_names.values())
 
         for demo in DEMO_SEGMENTS:
             if not any(r["name"] == demo["name"] for r in results):

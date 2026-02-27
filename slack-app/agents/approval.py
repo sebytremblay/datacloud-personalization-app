@@ -46,10 +46,11 @@ class ApprovalAgent(BaseAgent):
         channel = body["channel"]["id"]
         user = body["user"]["id"]
         segment_id = body["actions"][0]["value"]
-        segment = self.state.get_segment(segment_id)
+        segment = self.state.find_segment(segment_id)
         if not segment:
             say(channel=channel, text="Segment not found.")
             return
+        segment_id = segment["id"]
 
         validation_text = self._llm_validate(segment) or "Segment validated by Approval Agent — recommended Approval"
 
@@ -105,10 +106,11 @@ class ApprovalAgent(BaseAgent):
         channel = body["channel"]["id"]
         user = body["user"]["id"]
         segment_id = body["actions"][0]["value"]
-        segment = self.state.get_segment(segment_id)
+        segment = self.state.find_segment(segment_id)
         if not segment:
             say(channel=channel, text="Segment not found.")
             return
+        segment_id = segment["id"]
 
         segment["status"] = "Rejected"
         segment["audit_trail"] = segment.get("audit_trail", [])
@@ -141,9 +143,10 @@ class ApprovalAgent(BaseAgent):
     # Notify Slack when action was taken from Data Cloud
     # ------------------------------------------------------------------
     def notify_segment_approved_from_datacloud(self, segment_id: str, approver_name: str):
-        segment = self.state.get_segment(segment_id)
+        segment = self.state.find_segment(segment_id)
         if not segment:
             return
+        segment_id = segment["id"]
         approval_channel = self.state.get_current("approval_channel") or ""
         campaign_channel = segment.get("channel") or self.state.get_current("campaign_channel") or approval_channel
         if approval_channel:
@@ -175,9 +178,10 @@ class ApprovalAgent(BaseAgent):
             self.post(campaign_channel, text=f"Segment '{segment['name']}' is now Active.", blocks=blocks)
 
     def notify_segment_rejected_from_datacloud(self, segment_id: str, rejector_name: str):
-        segment = self.state.get_segment(segment_id)
+        segment = self.state.find_segment(segment_id)
         if not segment:
             return
+        segment_id = segment["id"]
         approval_channel = self.state.get_current("approval_channel") or ""
         campaign_channel = segment.get("channel") or self.state.get_current("campaign_channel") or approval_channel
         if approval_channel:

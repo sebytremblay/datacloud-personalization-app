@@ -114,11 +114,11 @@ class SegmentationActivationAgent(BaseAgent):
         action = body["actions"][0]
         segment_id = action["value"]
 
-        segment = self.state.get_segment(segment_id)
+        segment = self.state.find_segment(segment_id)
         if not segment:
             say(channel=channel, text="Segment not found.")
             return
-
+        segment_id = segment["id"]
         self.state.set_current("segment_id", segment_id)
         segment["status"] = "Selected"
         segment["audit_trail"] = segment.get("audit_trail", [])
@@ -169,9 +169,11 @@ class SegmentationActivationAgent(BaseAgent):
         # Try to get real member count from Data Cloud
         member_count = self._dc_member_count(recommended_rules) or 14592
 
+        seg_name = self._generate_segment_name(brief)
+
         segment = self.state.save_segment({
             "id": segment_id,
-            "name": f"Segment for: {brief[:60]}",
+            "name": seg_name,
             "description": "Auto-generated segment from campaign brief",
             "campaign_id": campaign_id,
             "rules": recommended_rules,
@@ -547,14 +549,19 @@ class SegmentationActivationAgent(BaseAgent):
     def handle_overlap_analysis(self, body, say):
         channel = body["channel"]["id"]
         segment_id = body["actions"][0]["value"]
-        segment = self.state.get_segment(segment_id)
+        segment = self.state.find_segment(segment_id)
         if not segment:
             say(channel=channel, text="Segment not found.")
             return
+        segment_id = segment["id"]
+
+        approval_channel = self.state.get_current("approval_channel") or ""
+        is_approval = channel == approval_channel
 
         overlap = self.state.get_segment_overlap(segment_id)
-        url = f"{self.app_url}/segment/create?campaign={self.state.get_current('campaign_id') or ''}&segment={segment_id}&show=overlap"
-        view_url = f"{self.app_url}/segment/{segment_id}?show=overlap"
+        from_param = "&from=approval" if is_approval else ""
+        url = f"{self.app_url}/segment/create?campaign={self.state.get_current('campaign_id') or ''}&segment={segment_id}&show=overlap{from_param}"
+        view_url = f"{self.app_url}/segment/{segment_id}?show=overlap{'&from=approval' if is_approval else ''}"
 
         blocks = [
             self._header(f"🔄 Overlap Analysis: {segment['name']}"),
@@ -640,10 +647,11 @@ class SegmentationActivationAgent(BaseAgent):
         channel = body["channel"]["id"]
         user = body["user"]["id"]
         segment_id = body["actions"][0]["value"]
-        segment = self.state.get_segment(segment_id)
+        segment = self.state.find_segment(segment_id)
         if not segment:
             say(channel=channel, text="Segment not found.")
             return
+        segment_id = segment["id"]
 
         segment["status"] = "Draft"
         if not segment.get("member_count"):
@@ -836,10 +844,11 @@ class SegmentationActivationAgent(BaseAgent):
         channel = body["channel"]["id"]
         user = body["user"]["id"]
         segment_id = body["actions"][0]["value"]
-        segment = self.state.get_segment(segment_id)
+        segment = self.state.find_segment(segment_id)
         if not segment:
             say(channel=channel, text="Segment not found.")
             return
+        segment_id = segment["id"]
 
         segment["status"] = "Draft - Waiting for Approval"
         segment.setdefault("audit_trail", [])
@@ -964,6 +973,30 @@ class SegmentationActivationAgent(BaseAgent):
             blocks.append(self._actions(row2))
 
         return blocks
+
+    def _generate_segment_name(self, brief: str) -> str:
+        """Generate a concise, descriptive segment name from the campaign brief."""
+        if not brief or not brief.strip():
+            return "New Campaign Segment"
+        try:
+            resp = self.llm.messages.create(
+                model="claude-sonnet-4-20250514",
+                max_tokens=60,
+                messages=[{"role": "user", "content": brief}],
+                system=(
+                    "Generate a short (3-6 word) segment name for a marketing audience segment "
+                    "based on the campaign brief. Use title case. No quotes, no punctuation, "
+                    "no explanation. Examples: 'Young Male Athletes California', "
+                    "'High-Value At-Risk Customers', 'Lapsed Premium Buyers'."
+                ),
+            )
+            name = resp.content[0].text.strip().strip('"').strip("'")
+            if 3 <= len(name) <= 80:
+                return name
+        except Exception as e:
+            logger.warning("LLM segment name generation failed: %s", e)
+        words = brief.split()[:8]
+        return " ".join(w.capitalize() for w in words) if words else "New Campaign Segment"
 
     def _recommend_rules(self, brief: str) -> dict:
         llm_rules = self._llm_recommend_rules(brief)

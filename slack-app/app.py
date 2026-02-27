@@ -480,12 +480,20 @@ def segment_create():
     if not campaign and segment and segment.get("campaign_id"):
         campaign = state.get_campaign(segment["campaign_id"])
     campaign = campaign or {}
+    from_ctx = request.args.get("from", "")
+    return_channel = CAMPAIGN_CHANNEL
+    if from_ctx == "approval":
+        return_channel = APPROVAL_CHANNEL
+    elif from_ctx == "content":
+        return_channel = CONTENT_CHANNEL
     return render_template(
         "segment/create.html",
         campaign=campaign,
         segment=segment,
         data_cloud_url=DATA_CLOUD_URL,
         app_url=APP_URL,
+        from_ctx=from_ctx,
+        return_channel=return_channel,
     )
 
 
@@ -639,8 +647,9 @@ def _slack_redirect_url(channel_id: str) -> str:
 
 @flask_app.route("/api/segment/<segment_id>/save", methods=["POST"])
 def api_save_segment(segment_id):
-    segment = state.get_segment(segment_id)
+    segment = state.find_segment(segment_id)
     if segment:
+        segment_id = segment["id"]
         segment["status"] = "Draft"
         segment.setdefault("audit_trail", [])
         if not segment["audit_trail"]:
@@ -668,9 +677,10 @@ def api_save_segment(segment_id):
 
 @flask_app.route("/api/segment/<segment_id>/send_for_approval", methods=["POST"])
 def api_send_segment_for_approval(segment_id):
-    segment = state.get_segment(segment_id)
+    segment = state.find_segment(segment_id)
     sender_name = (request.json or {}).get("sender_name") or (request.json or {}).get("by") or "Campaign Manager"
     if segment:
+        segment_id = segment["id"]
         try:
             seg_agent.notify_send_for_approval_from_datacloud(segment_id, sender_name)
         except Exception as e:
@@ -682,9 +692,10 @@ def api_send_segment_for_approval(segment_id):
 
 @flask_app.route("/api/segment/<segment_id>/approve", methods=["POST"])
 def api_approve_segment(segment_id):
-    segment = state.get_segment(segment_id)
+    segment = state.find_segment(segment_id)
     approver_name = (request.json or {}).get("approver") or (request.json or {}).get("by") or "Marketing Manager"
     if segment:
+        segment_id = segment["id"]
         segment["status"] = "Active"
         segment["audit_trail"] = segment.get("audit_trail", [])
         segment["audit_trail"].append({
@@ -711,9 +722,10 @@ def api_approve_segment(segment_id):
 
 @flask_app.route("/api/segment/<segment_id>/reject", methods=["POST"])
 def api_reject_segment(segment_id):
-    segment = state.get_segment(segment_id)
+    segment = state.find_segment(segment_id)
     rejector_name = (request.json or {}).get("approver") or (request.json or {}).get("by") or "Marketing Manager"
     if segment:
+        segment_id = segment["id"]
         segment["status"] = "Rejected"
         segment["audit_trail"] = segment.get("audit_trail", [])
         segment["audit_trail"].append({
