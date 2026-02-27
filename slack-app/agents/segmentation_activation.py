@@ -46,11 +46,24 @@ Return ONLY valid JSON with this structure (no markdown, no commentary):
 Rules for field types:
 - Numeric fields (scores, days, amounts): use type "slider" with appropriate min/max/step.
   Store value as a plain number string (e.g. "50", "0.8"). Put unit separately (e.g. " days", "$").
-- Categorical fields (tier, status, sentiment): use type "select". operator is usually "IN" or "=".
-Available fields: Loyalty Tier, Churn Risk, Last Purchase, Engagement Score, Status,
-Sentiment, Lifetime Value, Preferred Channel, Purchase Intent, Age Group, Case Status.
+- Categorical fields (tier, status): use type "select". operator is usually "IN" or "=".
+
+ALLOWED FIELDS (use ONLY these, exactly as spelled):
+- "Loyalty Tier" (select, values: Gold, Silver, Bronze, Platinum)
+- "Churn Risk" (slider, min: 0, max: 1, step: 0.05)
+- "Last Purchase" (slider, min: 0, max: 120, step: 5, unit: " days")
+- "Engagement Score" (slider, min: 0, max: 100, step: 1)
+- "Status" (select, values: Active, Inactive)
+- "Country" (select)
+- "Age Group" (select)
+- "Case Status" (select)
+
+DO NOT use fields like "Sentiment", "Lifetime Value", "Preferred Channel", or
+"Purchase Intent" — these are not supported in the segment builder UI.
+
 Operators: >=, <=, >, <, =, !=, IN.
-Generate 3-5 inclusion rules that are most relevant to the campaign brief.
+Generate exactly 3 inclusion rules most relevant to the campaign brief.
+For win-back/at-risk campaigns, always use: Loyalty Tier IN Gold,Platinum + Churn Risk > 0.8 + Last Purchase >= 30 days.
 IMPORTANT: Always include an exclusion rule to exclude members who have a Case in
 "Open" status (field: "Case Status", operator: "!=", value: "Open", type: "select").
 This ensures we do not target customers with unresolved support cases."""
@@ -962,6 +975,11 @@ class SegmentationActivationAgent(BaseAgent):
             return llm_rules
         return self._fallback_recommend_rules(brief)
 
+    ALLOWED_FIELDS = {
+        "loyalty tier", "churn risk", "last purchase", "engagement score",
+        "status", "country", "age group", "case status",
+    }
+
     def _llm_recommend_rules(self, brief: str) -> dict | None:
         if not self.llm or not self.llm.available or not (brief or "").strip():
             return None
@@ -973,10 +991,21 @@ class SegmentationActivationAgent(BaseAgent):
                 data_context=dc_context,
             )
             if isinstance(result, dict) and result.get("inclusion"):
+                # Strip any rules with unsupported fields
+                result["inclusion"] = [
+                    r for r in result["inclusion"]
+                    if (r.get("field", "").lower().strip() in self.ALLOWED_FIELDS)
+                ]
+                if not result["inclusion"]:
+                    return None
                 for rule in result["inclusion"]:
                     rule.setdefault("operator", ">=")
                     rule.setdefault("type", "select")
                 result.setdefault("exclusion", [])
+                result["exclusion"] = [
+                    r for r in result["exclusion"]
+                    if (r.get("field", "").lower().strip() in self.ALLOWED_FIELDS)
+                ]
                 self._ensure_open_case_exclusion(result)
                 return result
         except Exception as e:

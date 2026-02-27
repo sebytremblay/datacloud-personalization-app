@@ -676,7 +676,7 @@ def api_send_segment_for_approval(segment_id):
         except Exception as e:
             logger.exception("Slack notify send for approval: %s", e)
     out = dict(segment or {})
-    out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
+    out["slack_redirect_url"] = _slack_redirect_url(APPROVAL_CHANNEL)
     return jsonify(out)
 
 
