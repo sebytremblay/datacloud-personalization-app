@@ -64,6 +64,61 @@ CRITICAL INSTRUCTIONS:
 3. Always include an exclusion rule for Case Status != Open.
 4. Do NOT reuse the same rules for every campaign. Tailor them."""
 
+INTERPRET_RULE_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
+The campaign manager has typed a natural-language phrase describing a rule they
+want to add to a segment. Interpret the phrase and return one or more concrete
+segment rules grounded in the Data Cloud schema.
+
+Data Cloud objects in the sftutor org:
+- ssot__Individual__dlm: Engagement_Score__c (0-100), Engagement_Category__c,
+  ResidenceCountryName, ResidenceStateProvinceName, ResidenceCityName,
+  YearlyIncome, Occupation, BirthDate, GenderName
+- ssot__SalesOrder__dlm: purchase orders with OrderStartDate, TotalAmount
+- ssot__Account__dlm: Industry, attrition_score, risk_level, Fit_Score
+- ssot__ContactPointEmail__dlm / Phone__dlm: contact preferences
+- Customer cases: case status (Open, Closed, Escalated)
+- Product Browse / Shopping Cart: product affinity signals
+
+Return ONLY valid JSON array (no markdown, no commentary):
+[
+  {"field": "...", "operator": "...", "value": "...", "type": "slider|select",
+   "min": 0, "max": 100, "step": 1, "unit": ""}
+]
+
+AVAILABLE FIELDS (use ONLY these, exactly as spelled):
+- "Loyalty Tier" (select; values: Gold, Silver, Bronze, Platinum)
+- "Churn Risk" (slider; min: 0, max: 1, step: 0.05)
+- "Last Purchase" (slider; min: 0, max: 365, step: 5, unit: " days")
+- "Engagement Score" (slider; min: 0, max: 100, step: 1)
+- "Status" (select; values: Active, Inactive)
+- "Country" (select)
+- "State" (select; US state names)
+- "City" (select)
+- "Age Group" (select; values: 18-24, 25-34, 35-44, 45-54, 55-64, 65+)
+- "Gender" (select; values: Male, Female)
+- "Income Range" (select; values: Low, Medium, High, Very High)
+- "Occupation" (select)
+- "Industry" (select)
+- "Product Category" (select)
+- "Case Status" (select; values: Open, Closed, Escalated)
+
+Operators: >=, <=, >, <, =, !=, IN.
+
+Examples of natural language → rules:
+- "no recent purchase" → [{"field":"Last Purchase","operator":">=","value":"90","type":"slider","min":0,"max":365,"step":5,"unit":" days"}]
+- "young women" → [{"field":"Age Group","operator":"IN","value":"18-24, 25-34","type":"select"},{"field":"Gender","operator":"=","value":"Female","type":"select"}]
+- "high earners in Texas" → [{"field":"Income Range","operator":"IN","value":"High, Very High","type":"select"},{"field":"State","operator":"=","value":"Texas","type":"select"}]
+- "not churning" → [{"field":"Churn Risk","operator":"<","value":"0.3","type":"slider","min":0,"max":1,"step":0.05}]
+- "exclude open cases" → [{"field":"Case Status","operator":"!=","value":"Open","type":"select"}]
+- "bought sports shoes" → [{"field":"Product Category","operator":"=","value":"Sports Shoes","type":"select"}]
+- "very engaged" → [{"field":"Engagement Score","operator":">=","value":"75","type":"slider","min":0,"max":100,"step":1}]
+- "inactive for 6 months" → [{"field":"Last Purchase","operator":">=","value":"180","type":"slider","min":0,"max":365,"step":5,"unit":" days"}]
+- "gold or platinum members" → [{"field":"Loyalty Tier","operator":"IN","value":"Gold, Platinum","type":"select"}]
+
+IMPORTANT: Map the user's INTENT to the closest available field. Always return
+at least one rule. If the phrase is ambiguous, pick the most reasonable
+interpretation."""
+
 INSPECT_PERSON_SYSTEM = """You are a Salesforce Data Cloud segmentation analyst.
 Given a person's name, segment name, segment rules, and real individual profile
 data from Data Cloud (including Channel Affinity engagement data in <data_context>),
@@ -997,6 +1052,66 @@ class SegmentationActivationAgent(BaseAgent):
             logger.warning("LLM segment name generation failed: %s", e)
         words = brief.split()[:8]
         return " ".join(w.capitalize() for w in words) if words else "New Campaign Segment"
+
+    def interpret_rule_text(self, text: str) -> list[dict]:
+        """Use LLM to interpret a natural-language phrase as segment rules."""
+        if not text or not text.strip():
+            return []
+
+        if self.llm and self.llm.available:
+            try:
+                dc_context = self._dc_context()
+                result = self.llm.generate_json_with_context(
+                    INTERPRET_RULE_SYSTEM,
+                    f"User phrase: {text}",
+                    data_context=dc_context,
+                    max_tokens=600,
+                )
+                if isinstance(result, list) and result:
+                    valid = [
+                        r for r in result
+                        if isinstance(r, dict)
+                        and r.get("field", "").lower().strip() in self.ALLOWED_FIELDS
+                    ]
+                    for r in valid:
+                        r.setdefault("operator", ">=")
+                        r.setdefault("type", "select")
+                    if valid:
+                        return valid
+            except Exception as e:
+                logger.warning("LLM interpret_rule_text failed: %s", e)
+
+        return self._fallback_interpret_rule(text)
+
+    def _fallback_interpret_rule(self, text: str) -> list[dict]:
+        """Keyword-based fallback when LLM is unavailable."""
+        lower = text.lower().strip()
+        rules = []
+        if any(w in lower for w in ["no recent purchase", "no purchase", "haven't bought", "lapsed", "dormant"]):
+            rules.append({"field": "Last Purchase", "operator": ">=", "value": "90", "type": "slider", "min": 0, "max": 365, "step": 5, "unit": " days"})
+        if any(w in lower for w in ["high risk", "at risk", "churn"]):
+            rules.append({"field": "Churn Risk", "operator": ">", "value": "0.7", "type": "slider", "min": 0, "max": 1, "step": 0.05})
+        if any(w in lower for w in ["very engaged", "highly engaged", "high engagement"]):
+            rules.append({"field": "Engagement Score", "operator": ">=", "value": "75", "type": "slider", "min": 0, "max": 100, "step": 1})
+        if any(w in lower for w in ["not engaged", "low engagement", "disengaged"]):
+            rules.append({"field": "Engagement Score", "operator": "<", "value": "30", "type": "slider", "min": 0, "max": 100, "step": 1})
+        if any(w in lower for w in ["young", "youth", "millennial"]):
+            rules.append({"field": "Age Group", "operator": "IN", "value": "18-24, 25-34", "type": "select"})
+        if any(w in lower for w in ["male", "men"]):
+            rules.append({"field": "Gender", "operator": "=", "value": "Male", "type": "select"})
+        if any(w in lower for w in ["female", "women"]):
+            rules.append({"field": "Gender", "operator": "=", "value": "Female", "type": "select"})
+        if any(w in lower for w in ["gold", "platinum", "premium", "vip"]):
+            rules.append({"field": "Loyalty Tier", "operator": "IN", "value": "Gold, Platinum", "type": "select"})
+        if any(w in lower for w in ["inactive"]):
+            rules.append({"field": "Status", "operator": "=", "value": "Inactive", "type": "select"})
+        if any(w in lower for w in ["active customer"]):
+            rules.append({"field": "Status", "operator": "=", "value": "Active", "type": "select"})
+        if any(w in lower for w in ["high income", "affluent", "wealthy", "rich"]):
+            rules.append({"field": "Income Range", "operator": "IN", "value": "High, Very High", "type": "select"})
+        if any(w in lower for w in ["open case", "support issue", "exclude.*case"]):
+            rules.append({"field": "Case Status", "operator": "!=", "value": "Open", "type": "select"})
+        return rules
 
     def _recommend_rules(self, brief: str) -> dict:
         llm_rules = self._llm_recommend_rules(brief)

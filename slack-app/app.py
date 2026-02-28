@@ -623,6 +623,20 @@ def api_save_rules(segment_id):
     return jsonify(segment or {})
 
 
+@flask_app.route("/api/interpret-rule", methods=["POST"])
+def api_interpret_rule():
+    """Use LLM to interpret natural-language text as segment rules."""
+    text = (request.json or {}).get("text", "").strip()
+    if not text:
+        return jsonify({"rules": [], "error": "No text provided"}), 400
+    try:
+        rules = seg_agent.interpret_rule_text(text)
+        return jsonify({"rules": rules})
+    except Exception as e:
+        logger.exception("interpret-rule failed: %s", e)
+        return jsonify({"rules": [], "error": str(e)}), 500
+
+
 @flask_app.route("/api/segment/<segment_id>/rules", methods=["GET"])
 def api_get_rules(segment_id):
     segment = state.get_segment(segment_id)

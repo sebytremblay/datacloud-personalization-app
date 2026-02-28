@@ -515,16 +515,51 @@ function sendAgentMsg() {
         return;
     }
 
-    // Handle comma-separated multiple rules
     const parts = text.split(',').map(s=>s.trim()).filter(Boolean);
     let added = [];
-    setTimeout(()=>{
-        parts.forEach(part => {
-            const rule = interpretRule(part);
-            if (rule) {
-                rules.push(rule);
-                added.push(`<strong>${rule.field}</strong> ${rule.op} <strong>${rule.value}</strong>`);
-            }
+    let unresolved = [];
+    parts.forEach(part => {
+        const rule = interpretRule(part);
+        if (rule) {
+            rules.push(rule);
+            added.push(`<strong>${rule.field}</strong> ${rule.op} <strong>${rule.value}</strong>`);
+        } else {
+            unresolved.push(part);
+        }
+    });
+    if (added.length > 0 && unresolved.length === 0) {
+        renderRules(); syncRules();
+        const count = recalcAudience();
+        addBotMsg(`✅ Added ${added.length} rule(s):\n• ${added.join('\n• ')}\n\nAudience: <strong>${count.toLocaleString()} members</strong>.`);
+        checkOverlapPrompt();
+        showActionButtons();
+        return;
+    }
+
+    const textToInterpret = unresolved.length > 0 ? unresolved.join(', ') : text;
+    addBotMsg(`🤖 Interpreting "<em>${textToInterpret}</em>" via Data Cloud…`);
+    fetch('/api/interpret-rule', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text: textToInterpret})
+    })
+    .then(r => r.json())
+    .then(data => {
+        const llmRules = data.rules || [];
+        llmRules.forEach(r => {
+            const newRule = {
+                id: 'r' + Date.now() + Math.random().toString(36).slice(2,5),
+                field: r.field,
+                op: r.operator || '>=',
+                value: r.type === 'slider' ? parseFloat(r.value) || 0 : r.value,
+                type: r.type || 'select',
+                min: r.min || 0,
+                max: r.max || (r.type === 'slider' ? 100 : 1),
+                step: r.step || (r.type === 'slider' ? 1 : 0.1),
+                unit: r.unit || ''
+            };
+            rules.push(newRule);
+            added.push(`<strong>${newRule.field}</strong> ${newRule.op} <strong>${newRule.value}${newRule.unit||''}</strong>`);
         });
         if (added.length > 0) {
             renderRules(); syncRules();
@@ -534,10 +569,14 @@ function sendAgentMsg() {
         } else {
             const p = findProfile(text);
             if(p) addBotMsg(`✅ <strong>${p.name}</strong> found! Tier: ${p.tier}, Churn: ${p.churn}`);
-            else addBotMsg(`Try: <em>Happy customers, Big spenders</em> or <em>Is Priya in the segment?</em>`);
+            else addBotMsg(`I couldn't interpret that as a segment rule. Try phrases like <em>"no recent purchase"</em>, <em>"high churn risk"</em>, or <em>"young women in California"</em>.`);
         }
         showActionButtons();
-    },500);
+    })
+    .catch(() => {
+        addBotMsg(`Could not reach the AI agent. Try phrases like <em>"no recent purchase"</em> or use the format <em>Churn Risk > 0.7</em>.`);
+        showActionButtons();
+    });
 }
 
 function interpretRule(text) {
