@@ -584,35 +584,10 @@ class SegmentationActivationAgent(BaseAgent):
         parts = value.split("|")
         segment_id, pivot, slice_label = parts[0], parts[1], parts[2]
 
-        # Try to fetch real sample from Data Cloud
         members = self._dc_sample_for_slice(pivot, slice_label)
 
         if not members:
-            sample_members = {
-                "High": ["Priya Sharma (Gold, Happy)", "Raj Patel (Gold, Pleased)", "Sophie Martin (Gold, Elated)", "Fatima Al-Rashid (Gold, Happy)", "Aisha Khan (Gold, Excited)"],
-                "Medium": ["James Carter (Platinum, Satisfied)", "Emily Chen (Platinum, Happy)", "Oliver Wright (Platinum, Pleased)", "Kenji Tanaka (Bronze, Satisfied)"],
-                "Low": ["Carlos Mendez (Silver, Neutral)"],
-                "Gold": ["Priya Sharma (Churn 0.85)", "Aisha Khan (Churn 0.83)", "Raj Patel (Churn 0.87)", "Sophie Martin (Churn 0.88)", "Fatima Al-Rashid (Churn 0.86)"],
-                "Platinum": ["James Carter (Churn 0.91)", "Emily Chen (Churn 0.82)", "Oliver Wright (Churn 0.80)"],
-                "Silver": ["Carlos Mendez (Churn 0.45)"],
-                "Bronze": ["Kenji Tanaka (Churn 0.55)"],
-                "Email": ["James Carter (Platinum)", "Emily Chen (Platinum)", "Sophie Martin (Gold)", "Oliver Wright (Platinum)"],
-                "WhatsApp": ["Priya Sharma (Gold)", "Raj Patel (Gold)", "Fatima Al-Rashid (Gold)"],
-                "SMS": ["Aisha Khan (Gold)", "Kenji Tanaka (Bronze)"],
-                "Push": ["Carlos Mendez (Silver)"],
-                "Happy": ["Priya Sharma (Gold)", "Emily Chen (Platinum)", "Fatima Al-Rashid (Gold)"],
-                "Elated": ["Sophie Martin (Gold)"],
-                "Satisfied": ["James Carter (Platinum)", "Kenji Tanaka (Bronze)"],
-                "Pleased": ["Raj Patel (Gold)", "Oliver Wright (Platinum)"],
-                "Neutral": ["Carlos Mendez (Silver)"],
-                "Sports": ["James Carter (Platinum)", "Kenji Tanaka (Bronze)"],
-                "Music": ["Aisha Khan (Gold)", "Fatima Al-Rashid (Gold)"],
-                "Travel": ["Priya Sharma (Gold)", "Sophie Martin (Gold)"],
-                "Reading": ["Raj Patel (Gold)", "Oliver Wright (Platinum)"],
-                "Cooking": ["Emily Chen (Platinum)"],
-                "Gaming": ["Carlos Mendez (Silver)"],
-            }
-            members = sample_members.get(slice_label, ["No members found"])
+            members = self._enriched_sample_for_slice(pivot, slice_label)
 
         member_list = "\n".join(f"• {m}" for m in members[:10])
 
@@ -649,6 +624,60 @@ class SegmentationActivationAgent(BaseAgent):
         except Exception as e:
             logger.warning("DC sample for slice failed: %s", e)
         return None
+
+    def _enriched_sample_for_slice(self, pivot: str, slice_label: str) -> list[str]:
+        """Generate 10 enriched sample members for a given pivot/slice using synthetic data."""
+        from modules.synthetic_data import get_enriched_profile
+        names = [
+            "Priya Sharma", "James Carter", "Aisha Khan", "Raj Patel", "Emily Chen",
+            "Carlos Mendez", "Sophie Martin", "Kenji Tanaka", "Fatima Al-Rashid",
+            "Oliver Wright", "Lena Müller", "David Kim", "Maria Garcia", "Yuki Sato",
+            "Amara Okafor", "Lucas Silva", "Nina Petrova", "Hassan Ali", "Chloe Brown",
+            "Marco Rossi", "Ananya Gupta", "Thomas Anderson", "Mei Lin", "Daniel Osei",
+            "Isabella Santos", "Alex Johansson", "Sakura Yamamoto", "Ahmed Hassan",
+            "Victoria Palmer", "Ravi Krishnan",
+        ]
+        field_map = {
+            "Lifestyle Segment": lambda p: p["psychographics"]["lifestyle_segment"],
+            "Purchase Propensity": lambda p: p["ai_insights"]["purchase_propensity_label"],
+            "Churn Risk": lambda p: p["ai_insights"]["churn_risk_label"],
+            "CLV Segment": lambda p: p["ai_insights"]["clv_segment"],
+            "Sentiment": lambda p: p["ai_insights"]["sentiment_label"],
+            "Engagement Trend": lambda p: p["ai_insights"]["engagement_trend"],
+            "Channel Preference": lambda p: p["channel_affinity"]["preferred_channel"],
+            "Price Sensitivity": lambda p: p["psychographics"]["price_sensitivity"],
+            "Innovation Adoption": lambda p: p["psychographics"]["innovation_adoption"],
+            "Decision Style": lambda p: p["psychographics"]["decision_style"],
+            "Social Activity": lambda p: p["psychographics"]["social_activity_level"],
+            "Engagement Category": lambda p: p["ai_insights"]["clv_segment"],
+        }
+        getter = field_map.get(pivot)
+        matched = []
+        for name in names:
+            pid = name.lower().replace(" ", "_")
+            p = get_enriched_profile(pid)
+            ai = p["ai_insights"]
+            ps = p["psychographics"]
+            ca = p["channel_affinity"]
+            if getter and getter(p).lower() == slice_label.lower():
+                matched.append(
+                    f"{name} (CLV: ${ai['customer_lifetime_value']:,.0f}, "
+                    f"{ps['lifestyle_segment']}, {ca['preferred_channel']})"
+                )
+            if len(matched) >= 10:
+                break
+        if not matched:
+            for name in names[:10]:
+                pid = name.lower().replace(" ", "_")
+                p = get_enriched_profile(pid)
+                ai = p["ai_insights"]
+                ps = p["psychographics"]
+                ca = p["channel_affinity"]
+                matched.append(
+                    f"{name} (CLV: ${ai['customer_lifetime_value']:,.0f}, "
+                    f"{ps['lifestyle_segment']}, {ca['preferred_channel']})"
+                )
+        return matched[:10]
 
     def handle_change_pivot(self, body, say):
         channel = body["channel"]["id"]

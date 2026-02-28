@@ -450,6 +450,39 @@ def segment_view(segment_id):
         return_channel = APPROVAL_CHANNEL
     elif from_ctx == "content":
         return_channel = CONTENT_CHANNEL
+    from modules.synthetic_data import (
+        POPULATION_PSYCHOGRAPHIC_DISTRIBUTION,
+        POPULATION_BRAND_AFFINITY,
+        POPULATION_CHANNEL_AFFINITY,
+        POPULATION_AI_INSIGHTS,
+        get_enriched_profile as _get_ep,
+    )
+    _pdata = {}
+    for _lbl, _dist in POPULATION_PSYCHOGRAPHIC_DISTRIBUTION.items():
+        _pdata[_lbl] = _dist
+    for _lbl, _dist in POPULATION_CHANNEL_AFFINITY.items():
+        _pdata[_lbl] = _dist
+    for _lbl, _dist in POPULATION_AI_INSIGHTS.items():
+        _pdata[_lbl] = _dist
+    for _lbl, _dist in POPULATION_BRAND_AFFINITY.items():
+        if isinstance(list(_dist.values())[0], (int, float)):
+            _pdata[_lbl] = {k: (round(v * 100) if isinstance(v, float) and v < 1 else v) for k, v in _dist.items()}
+    _names = [
+        "Priya Sharma", "James Carter", "Aisha Khan", "Raj Patel", "Emily Chen",
+        "Carlos Mendez", "Sophie Martin", "Kenji Tanaka", "Fatima Al-Rashid", "Oliver Wright",
+    ]
+    _eprofiles = []
+    for _n in _names:
+        _p = _get_ep(_n.lower().replace(" ", "_"))
+        _eprofiles.append({
+            "name": _n,
+            "lifestyle": _p["psychographics"]["lifestyle_segment"],
+            "clv": round(_p["ai_insights"]["customer_lifetime_value"]),
+            "sentiment": _p["ai_insights"]["sentiment_label"],
+            "channel": _p["channel_affinity"]["preferred_channel"],
+            "purchasePropensity": _p["ai_insights"]["purchase_propensity_label"],
+            "churnRisk": _p["ai_insights"]["churn_risk_label"],
+        })
     return render_template(
         "segment/view.html",
         segment=segment,
@@ -457,6 +490,8 @@ def segment_view(segment_id):
         app_url=APP_URL,
         return_channel=return_channel,
         from_ctx=from_ctx,
+        pivot_data=_pdata,
+        enriched_profiles=_eprofiles,
     )
 
 
@@ -480,6 +515,60 @@ def segment_create():
         return_channel = APPROVAL_CHANNEL
     elif from_ctx == "content":
         return_channel = CONTENT_CHANNEL
+    from modules.synthetic_data import (
+        POPULATION_PSYCHOGRAPHIC_DISTRIBUTION,
+        POPULATION_BRAND_AFFINITY,
+        POPULATION_CHANNEL_AFFINITY,
+        POPULATION_AI_INSIGHTS,
+        get_enriched_profile,
+        BRAND_CATALOG,
+        PRODUCT_CATEGORIES,
+    )
+    pivot_data = {}
+    for label, dist in POPULATION_PSYCHOGRAPHIC_DISTRIBUTION.items():
+        pivot_data[label] = dist
+    for label, dist in POPULATION_CHANNEL_AFFINITY.items():
+        pivot_data[label] = dist
+    for label, dist in POPULATION_AI_INSIGHTS.items():
+        pivot_data[label] = dist
+    for label, dist in POPULATION_BRAND_AFFINITY.items():
+        if isinstance(list(dist.values())[0], (int, float)):
+            pivot_data[label] = {k: (round(v * 100) if isinstance(v, float) and v < 1 else v) for k, v in dist.items()}
+
+    names = [
+        "Priya Sharma", "James Carter", "Aisha Khan", "Raj Patel", "Emily Chen",
+        "Carlos Mendez", "Sophie Martin", "Kenji Tanaka", "Fatima Al-Rashid",
+        "Oliver Wright", "Lena Müller", "David Kim", "Maria Garcia", "Yuki Sato",
+        "Amara Okafor", "Lucas Silva", "Nina Petrova", "Hassan Ali", "Chloe Brown",
+        "Marco Rossi", "Ananya Gupta", "Thomas Anderson", "Mei Lin", "Daniel Osei",
+        "Isabella Santos", "Alex Johansson", "Sakura Yamamoto", "Ahmed Hassan",
+        "Victoria Palmer", "Ravi Krishnan",
+    ]
+    enriched_profiles = []
+    for n in names:
+        pid = n.lower().replace(" ", "_")
+        p = get_enriched_profile(pid)
+        enriched_profiles.append({
+            "name": n,
+            "lifestyle": p["psychographics"]["lifestyle_segment"],
+            "purchasePropensity": p["ai_insights"]["purchase_propensity_label"],
+            "churnRisk": p["ai_insights"]["churn_risk_label"],
+            "clv": round(p["ai_insights"]["customer_lifetime_value"]),
+            "clvSegment": p["ai_insights"]["clv_segment"],
+            "sentiment": p["ai_insights"]["sentiment_label"],
+            "channel": p["channel_affinity"]["preferred_channel"],
+            "priceSensitivity": p["psychographics"]["price_sensitivity"],
+            "innovationAdoption": p["psychographics"]["innovation_adoption"],
+            "decisionStyle": p["psychographics"]["decision_style"],
+            "socialActivity": p["psychographics"]["social_activity_level"],
+            "engagementTrend": p["ai_insights"]["engagement_trend"],
+            "discountSensitivity": p["ai_insights"]["discount_sensitivity"],
+            "topBrands": ", ".join(list(p["brand_affinity"]["top_brands"].keys())[:3]),
+            "interests": ", ".join(p["psychographics"]["interests"][:3]),
+            "sessions30d": p["clickstream"]["sessions_last_30d"],
+            "cartAbandonment": round(p["clickstream"]["cart_abandonment_rate_pct"]),
+        })
+
     return render_template(
         "segment/create.html",
         campaign=campaign,
@@ -488,6 +577,8 @@ def segment_create():
         app_url=APP_URL,
         from_ctx=from_ctx,
         return_channel=return_channel,
+        pivot_data=pivot_data,
+        enriched_profiles=enriched_profiles,
     )
 
 
@@ -651,6 +742,114 @@ def api_save_rules(segment_id):
         segment["rules"] = data.get("rules", segment.get("rules", {}))
         state.save_segment(segment)
     return jsonify(segment or {})
+
+
+@flask_app.route("/api/segment/inspect", methods=["POST"])
+def api_segment_inspect():
+    """Inspect a person against the current segment using enriched profile data."""
+    data = request.json or {}
+    name = data.get("name", "").strip()
+    segment_id = data.get("segment_id", "latest")
+    if not name:
+        return jsonify({"error": "No name provided"}), 400
+    segment = state.find_segment(segment_id)
+    if not segment:
+        current_id = state.get_current("segment_id")
+        segment = state.get_segment(current_id) if current_id else None
+    if not segment:
+        segments = state.list_segments()
+        segment = segments[-1] if segments else None
+    from modules.synthetic_data import get_enriched_profile, format_enriched_context_for_llm
+    individual_id = name.lower().replace(" ", "_")
+    p = get_enriched_profile(individual_id)
+    ai = p["ai_insights"]
+    ps = p["psychographics"]
+    ca = p["channel_affinity"]
+    ba = p["brand_affinity"]
+    cs = p["clickstream"]
+    profile_data = {
+        "name": name,
+        "lifestyle": ps["lifestyle_segment"],
+        "personality": ", ".join(ps["personality_traits"][:3]),
+        "interests": ", ".join(ps["interests"][:4]),
+        "values": ", ".join(ps["values"]),
+        "price_sensitivity": ps["price_sensitivity"],
+        "decision_style": ps["decision_style"],
+        "innovation_adoption": ps["innovation_adoption"],
+        "preferred_channel": ca["preferred_channel"],
+        "best_contact_time": ca["best_contact_time"],
+        "contact_frequency": ca["contact_frequency_preference"],
+        "top_brands": list(ba["top_brands"].keys())[:4],
+        "brand_loyalty": round(ba["brand_loyalty_score"], 2),
+        "top_categories": list(ba["top_product_categories"].keys())[:3],
+        "cross_sell": round(ba["cross_sell_propensity"], 2),
+        "purchase_propensity": ai["purchase_propensity_label"],
+        "purchase_propensity_score": ai["purchase_propensity_score"],
+        "churn_risk": ai["churn_risk_label"],
+        "churn_score": ai["churn_prediction_score"],
+        "clv": round(ai["customer_lifetime_value"]),
+        "clv_segment": ai["clv_segment"],
+        "sentiment": ai["sentiment_label"],
+        "engagement_trend": ai["engagement_trend"],
+        "next_best_action": ai["next_best_action"],
+        "discount_sensitivity": ai["discount_sensitivity"],
+        "sessions_30d": cs["sessions_last_30d"],
+        "page_views_30d": cs["total_page_views_30d"],
+        "cart_abandonment": round(cs["cart_abandonment_rate_pct"], 1),
+        "recent_searches": cs["recent_search_queries"][:3],
+        "categories_browsed": cs["categories_browsed"][:3],
+    }
+    qualifies = True
+    reasons = []
+    if segment and segment.get("rules", {}).get("inclusion"):
+        for rule in segment["rules"]["inclusion"]:
+            field = rule.get("field", "").lower().strip()
+            reasons.append({
+                "attribute": rule.get("field", ""),
+                "value": _inspect_field_value(field, profile_data, p),
+                "rule_summary": f"{rule.get('field','')} {rule.get('operator', '>=')} {rule.get('value', '')}",
+            })
+    else:
+        reasons = [
+            {"attribute": "Purchase Propensity", "value": f"{ai['purchase_propensity_label']} ({ai['purchase_propensity_score']:.0%})", "rule_summary": "AI-derived propensity score"},
+            {"attribute": "CLV", "value": f"${ai['customer_lifetime_value']:,.0f} ({ai['clv_segment']})", "rule_summary": "Customer lifetime value segment"},
+            {"attribute": "Churn Risk", "value": f"{ai['churn_risk_label']} ({ai['churn_prediction_score']:.0%})", "rule_summary": "Predicted churn probability"},
+            {"attribute": "Lifestyle", "value": ps["lifestyle_segment"], "rule_summary": "Psychographic lifestyle segment"},
+            {"attribute": "Preferred Channel", "value": f"{ca['preferred_channel']} ({ca['best_contact_time']})", "rule_summary": "Channel affinity preference"},
+            {"attribute": "Top Brands", "value": ", ".join(list(ba["top_brands"].keys())[:3]), "rule_summary": "Brand affinity from browse/purchase data"},
+            {"attribute": "Sentiment", "value": f"{ai['sentiment_label']} | Trend: {ai['engagement_trend']}", "rule_summary": "AI-derived sentiment analysis"},
+            {"attribute": "Clickstream", "value": f"{cs['sessions_last_30d']} sessions, {cs['total_page_views_30d']} pages (30d)", "rule_summary": "Recent browsing activity"},
+        ]
+    return jsonify({"found": qualifies, "reasons": reasons, "profile": profile_data})
+
+
+def _inspect_field_value(field: str, profile: dict, enrichment: dict) -> str:
+    """Map a segment rule field to the enriched profile value."""
+    mapping = {
+        "lifestyle segment": profile.get("lifestyle", "N/A"),
+        "purchase propensity": f"{profile['purchase_propensity']} ({profile['purchase_propensity_score']:.0%})",
+        "clv segment": f"${profile['clv']:,} ({profile['clv_segment']})",
+        "brand loyalty score": str(profile.get("brand_loyalty", "N/A")),
+        "cross-sell propensity": str(profile.get("cross_sell", "N/A")),
+        "preferred channel": profile.get("preferred_channel", "N/A"),
+        "price sensitivity": profile.get("price_sensitivity", "N/A"),
+        "innovation adoption": profile.get("innovation_adoption", "N/A"),
+        "sentiment label": profile.get("sentiment", "N/A"),
+        "engagement trend": profile.get("engagement_trend", "N/A"),
+        "discount sensitivity": profile.get("discount_sensitivity", "N/A"),
+        "decision style": profile.get("decision_style", "N/A"),
+        "sessions last 30 days": str(profile.get("sessions_30d", "N/A")),
+        "cart abandonment rate": f"{profile.get('cart_abandonment', 0)}%",
+        "churn risk": f"{profile['churn_risk']} ({profile['churn_score']:.0%})",
+        "engagement score": f"{enrichment['ai_insights']['purchase_propensity_score']:.0%}",
+        "loyalty tier": profile.get("clv_segment", "N/A"),
+        "country": "N/A",
+        "gender": "N/A",
+        "age group": "N/A",
+        "income range": profile.get("price_sensitivity", "N/A"),
+        "occupation": "N/A",
+    }
+    return mapping.get(field, "N/A")
 
 
 @flask_app.route("/api/interpret-rule", methods=["POST"])

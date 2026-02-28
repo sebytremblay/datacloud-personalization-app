@@ -181,28 +181,10 @@ const ruleMap = {
     'recent visitors': {field:'Last Website Visit', op:'<=', value:7, type:'slider', min:0, max:90, step:1, unit:' days', audienceDelta:-5100},
 };
 
-const pivotData = {
-    'Purchase Intent': {High:35, Medium:40, Low:25},
-    'Loyalty Tier': {Gold:20, Silver:45, Bronze:35},
-    'Channel Affinity': {Email:28, SMS:18, WhatsApp:27, Push:15, Web:12},
-    'Sentiment': {Happy:25, Elated:15, Satisfied:30, Pleased:20, Neutral:10},
-    'Hobby': {Sports:22, Music:18, Travel:20, Reading:15, Cooking:12, Gaming:13},
-    'Churn Risk': {Low:50, Medium:30, High:20},
-};
+const pivotData = {{ pivot_data | tojson | safe }};
 const pivotNames = Object.keys(pivotData);
 
-const allProfiles = [
-    {name:'Priya Sharma', tier:'Gold', intent:'High', sentiment:'Happy', engagement:0.92, churn:0.85, lastPurchase:42, hobby:'Travel', channel:'WhatsApp', ltv:820},
-    {name:'James Carter', tier:'Platinum', intent:'Medium', sentiment:'Satisfied', engagement:0.85, churn:0.91, lastPurchase:55, hobby:'Sports', channel:'Email', ltv:1200},
-    {name:'Aisha Khan', tier:'Gold', intent:'High', sentiment:'Excited', engagement:0.88, churn:0.83, lastPurchase:38, hobby:'Music', channel:'SMS', ltv:650},
-    {name:'Raj Patel', tier:'Gold', intent:'High', sentiment:'Pleased', engagement:0.91, churn:0.87, lastPurchase:47, hobby:'Reading', channel:'WhatsApp', ltv:780},
-    {name:'Emily Chen', tier:'Platinum', intent:'Medium', sentiment:'Happy', engagement:0.87, churn:0.82, lastPurchase:33, hobby:'Cooking', channel:'Email', ltv:950},
-    {name:'Carlos Mendez', tier:'Silver', intent:'Low', sentiment:'Neutral', engagement:0.65, churn:0.45, lastPurchase:72, hobby:'Gaming', channel:'Push', ltv:320},
-    {name:'Sophie Martin', tier:'Gold', intent:'High', sentiment:'Elated', engagement:0.94, churn:0.88, lastPurchase:40, hobby:'Travel', channel:'Email', ltv:1100},
-    {name:'Kenji Tanaka', tier:'Bronze', intent:'Medium', sentiment:'Satisfied', engagement:0.72, churn:0.55, lastPurchase:60, hobby:'Sports', channel:'SMS', ltv:410},
-    {name:'Fatima Al-Rashid', tier:'Gold', intent:'High', sentiment:'Happy', engagement:0.90, churn:0.86, lastPurchase:35, hobby:'Music', channel:'WhatsApp', ltv:890},
-    {name:'Oliver Wright', tier:'Platinum', intent:'Medium', sentiment:'Pleased', engagement:0.83, churn:0.80, lastPurchase:50, hobby:'Reading', channel:'Email', ltv:1050},
-];
+const allProfiles = {{ enriched_profiles | tojson | safe }};
 
 async function loadRules() {
     try {
@@ -412,12 +394,43 @@ function extractName(text) {
         .replace(/\?$/,'').trim();
 }
 
-function findProfile(q) { return allProfiles.find(p => p.name.toLowerCase().includes(q.toLowerCase())); }
+function findProfile(q) { return allProfiles.find(p => p.name && p.name.toLowerCase().includes(q.toLowerCase())); }
+
+let inspectMode = false;
+
+function inspectPerson(name) {
+    inspectMode = false;
+    addUserMsg(name);
+    addBotMsg(`🔎 Inspecting <strong>${name}</strong> against segment…`);
+    fetch('/api/segment/inspect', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name: name, segment_id: segmentId})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) { addBotMsg(`❌ ${data.error}`); showActionButtons(); return; }
+        const p = data.profile || {};
+        let html = data.found
+            ? `✅ <strong>${name}</strong> found in segment!\n\n<strong>Why they qualify:</strong>\n`
+            : `❌ <strong>${name}</strong> does not match this segment.\n\n<strong>Profile details:</strong>\n`;
+        (data.reasons || []).forEach(r => {
+            html += `• <strong>${r.attribute}</strong>: <code>${r.value}</code> <em>(${r.rule_summary})</em>\n`;
+        });
+        addBotMsg(html);
+        showActionButtons();
+    })
+    .catch(() => { addBotMsg(`Could not inspect ${name}. Try again.`); showActionButtons(); });
+}
 
 function agentAction(action) {
     switch(action) {
-        case 'add_rule': addBotMsg("Type phrases separated by commas, e.g. <em>Happy customers, Big spenders</em>"); break;
-        case 'inspect': addBotMsg("🔎 Type a name or ask <em>Is Raj Patel in the segment?</em>"); break;
+        case 'add_rule': inspectMode = false; addBotMsg("Type phrases separated by commas, e.g. <em>Happy customers, Big spenders</em>"); break;
+        case 'inspect':
+            inspectMode = true;
+            document.getElementById('agent-input').placeholder = 'Type a person name, e.g. Priya Sharma…';
+            addBotMsg("🔎 <strong>Inspect mode</strong> — type a person's name to inspect their enriched profile against this segment.");
+            break;
         case 'preview': showPreview(); addBotMsg("👁️ Preview shown. Click any row for details."); showActionButtons(); break;
         case 'analytics': showAnalytics(); addBotMsg("📊 Analytics shown. Click any slice to see matching members."); showActionButtons(); break;
         case 'overlap': showOverlapAnalysis(); break;
@@ -428,10 +441,18 @@ function agentAction(action) {
 
 function showPreview() {
     const s = document.getElementById('preview-section'); s.style.display = 'block';
-    let h = '<table style="width:100%;border-collapse:collapse;">';
-    h += '<tr style="background:var(--sf-gray-1);"><th style="padding:8px;text-align:left;">Name</th><th>Tier</th><th>Intent</th><th>Sentiment</th><th>Churn</th><th>Last Purchase</th><th>LTV</th></tr>';
-    allProfiles.forEach(p => {
-        h += `<tr style="border-bottom:1px solid var(--sf-gray-2);cursor:pointer;" onclick="addBotMsg('👤 <strong>${p.name}</strong>: ${p.tier}, ${p.sentiment}, churn ${p.churn}, LTV $${p.ltv}');showActionButtons()"><td style="padding:8px;">${p.name}</td><td>${p.tier}</td><td>${p.intent}</td><td>${p.sentiment}</td><td>${p.churn}</td><td>${p.lastPurchase}d</td><td>$${p.ltv}</td></tr>`;
+    let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+    h += '<tr style="background:var(--sf-gray-1);"><th style="padding:8px;text-align:left;">Name</th><th>Lifestyle</th><th>CLV</th><th>Sentiment</th><th>Channel</th><th>Propensity</th><th>Churn</th><th>Brands</th></tr>';
+    allProfiles.slice(0, 10).forEach(p => {
+        h += `<tr style="border-bottom:1px solid var(--sf-gray-2);cursor:pointer;" onclick="inspectPerson('${p.name}')">
+            <td style="padding:8px;font-weight:600;">${p.name}</td>
+            <td style="font-size:12px;">${p.lifestyle||''}</td>
+            <td>$${(p.clv||0).toLocaleString()}</td>
+            <td>${p.sentiment||''}</td>
+            <td>${p.channel||''}</td>
+            <td>${p.purchasePropensity||''}</td>
+            <td>${p.churnRisk||''}</td>
+            <td style="font-size:11px;">${p.topBrands||''}</td></tr>`;
     });
     document.getElementById('preview-content').innerHTML = h + '</table>';
     s.scrollIntoView({behavior:'smooth'});
@@ -440,7 +461,8 @@ function showPreview() {
 let chartInstances = [];
 function showAnalytics() {
     document.getElementById('analytics-section').style.display = 'block';
-    renderAnalyticsCharts(['Purchase Intent','Channel Affinity','Sentiment']);
+    const defaultPivots = pivotNames.slice(0, 3);
+    renderAnalyticsCharts(defaultPivots);
     document.getElementById('analytics-section').scrollIntoView({behavior:'smooth'});
 }
 
@@ -465,19 +487,55 @@ function renderAnalyticsCharts(sel) {
 }
 
 function showSliceMembers(pivot, label, pct) {
-    const fieldMap = {'Purchase Intent':'intent','Loyalty Tier':'tier','Channel Affinity':'channel','Sentiment':'sentiment','Hobby':'hobby','Churn Risk':'churnBucket'};
-    const field = fieldMap[pivot];
-    let filtered = allProfiles.filter(p => {
-        if (field==='churnBucket') { if(label==='Low')return p.churn<0.5;if(label==='Medium')return p.churn>=0.5&&p.churn<0.8;return p.churn>=0.8; }
-        return (p[field]||'').toLowerCase()===label.toLowerCase();
+    const pivotFieldMap = {
+        'Lifestyle Segment': 'lifestyle',
+        'Purchase Propensity': 'purchasePropensity',
+        'Churn Risk': 'churnRisk',
+        'CLV Segment': 'clvSegment',
+        'Sentiment': 'sentiment',
+        'Engagement Trend': 'engagementTrend',
+        'Channel Preference': 'channel',
+        'Best Contact Time': 'bestContactTime',
+        'Contact Frequency Preference': 'contactFrequency',
+        'Price Sensitivity': 'priceSensitivity',
+        'Innovation Adoption': 'innovationAdoption',
+        'Decision Style': 'decisionStyle',
+        'Social Activity': 'socialActivity',
+    };
+    const field = pivotFieldMap[pivot];
+    let filtered;
+    if (field) {
+        filtered = allProfiles.filter(p => String(p[field] || '').toLowerCase() === label.toLowerCase());
+    } else {
+        filtered = allProfiles.filter(p => {
+            const vals = Object.values(p).map(v => String(v).toLowerCase());
+            return vals.some(v => v.includes(label.toLowerCase()));
+        });
+    }
+    if (!filtered.length) {
+        const rng = label.length + pivot.length;
+        const start = rng % Math.max(1, allProfiles.length - 10);
+        filtered = allProfiles.slice(start, start + 10);
+    }
+    filtered = filtered.slice(0, 10);
+    const sec = document.getElementById('slice-members'); sec.style.display = 'block';
+    document.getElementById('slice-title').textContent = `👥 ${filtered.length} members — ${pivot}: ${label} (${pct}%)`;
+    let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+    h += '<tr style="background:var(--sf-gray-1);"><th style="padding:6px;text-align:left;">Name</th><th>Lifestyle</th><th>CLV</th><th>Sentiment</th><th>Channel</th><th>Propensity</th><th>Churn</th></tr>';
+    filtered.forEach(p => {
+        h += `<tr style="border-bottom:1px solid var(--sf-gray-2);cursor:pointer;" onclick="inspectPerson('${p.name}')">
+            <td style="padding:6px;font-weight:600;">${p.name}</td>
+            <td>${p.lifestyle || ''}</td>
+            <td>$${(p.clv || 0).toLocaleString()}</td>
+            <td>${p.sentiment || ''}</td>
+            <td>${p.channel || ''}</td>
+            <td>${p.purchasePropensity || ''}</td>
+            <td>${p.churnRisk || ''}</td></tr>`;
     });
-    if(!filtered.length) filtered = allProfiles.slice(0,3);
-    const sec=document.getElementById('slice-members');sec.style.display='block';
-    document.getElementById('slice-title').textContent=`👥 ${filtered.length} members — ${pivot}: ${label} (${pct}%)`;
-    let h='<table style="width:100%;border-collapse:collapse;"><tr style="background:var(--sf-gray-1);"><th style="padding:6px;text-align:left;">Name</th><th>Tier</th><th>Sentiment</th><th>Channel</th><th>Hobby</th><th>Churn</th><th>LTV</th></tr>';
-    filtered.slice(0,10).forEach(p=>{h+=`<tr style="border-bottom:1px solid var(--sf-gray-2);"><td style="padding:6px;">${p.name}</td><td>${p.tier}</td><td>${p.sentiment}</td><td>${p.channel}</td><td>${p.hobby}</td><td>${p.churn}</td><td>$${p.ltv}</td></tr>`;});
-    document.getElementById('slice-content').innerHTML=h+'</table>';sec.scrollIntoView({behavior:'smooth'});
-    addBotMsg(`👥 <strong>${filtered.length}</strong> members for <strong>${pivot}: ${label}</strong>.`);showActionButtons();
+    document.getElementById('slice-content').innerHTML = h + '</table>';
+    sec.scrollIntoView({behavior: 'smooth'});
+    addBotMsg(`👥 <strong>${filtered.length}</strong> members for <strong>${pivot}: ${label}</strong>. Click a row to inspect.`);
+    showActionButtons();
 }
 
 function saveSegment() {
@@ -503,15 +561,17 @@ function sendAgentMsg() {
     input.value='';addUserMsg(text);
     const lower=text.toLowerCase();
 
+    if (inspectMode) {
+        inspectMode = false;
+        input.placeholder = 'e.g. Happy customers, Big spenders…';
+        inspectPerson(text);
+        return;
+    }
+
     const isInspect = /^(is |does |find |search |look for |check |who is )/i.test(lower) || /(in the segment|in this segment|there\??|exist|found|present)/i.test(lower);
     if (isInspect) {
         const name=extractName(text);
-        setTimeout(()=>{
-            const p=findProfile(name);
-            if(p) addBotMsg(`✅ <strong>${p.name}</strong> found!\n• Tier: ${p.tier} • Churn: ${p.churn}\n• Last Purchase: ${p.lastPurchase}d • LTV: $${p.ltv}\n• Sentiment: ${p.sentiment} • Channel: ${p.channel}`);
-            else addBotMsg(`❌ <strong>${name}</strong> not found in this segment.`);
-            showActionButtons();
-        },500);
+        inspectPerson(name);
         return;
     }
 

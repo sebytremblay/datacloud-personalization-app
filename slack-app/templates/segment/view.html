@@ -191,14 +191,7 @@ const profiles = [
     {name:'Aisha Khan', tier:'Gold', churn:0.83, lastPurchase:38, sentiment:'Excited', engagement:0.88},
 ];
 
-const pivotData = {
-    'Purchase Intent': {High:35, Medium:40, Low:25},
-    'Loyalty Tier': {Gold:20, Silver:45, Bronze:35},
-    'Channel Affinity': {Email:28, SMS:18, WhatsApp:27, Push:15, Web:12},
-    'Sentiment': {Happy:25, Elated:15, Satisfied:30, Pleased:20, Neutral:10},
-    'Hobby': {Sports:22, Music:18, Travel:20, Reading:15, Cooking:12, Gaming:13},
-    'Churn Risk': {Low:50, Medium:30, High:20},
-};
+const pivotData = {{ pivot_data | tojson | safe }};
 
 function inspectPerson() {
     addBotMsg('🔎 Enter a person\'s name to check:');
@@ -212,7 +205,8 @@ let chartInstances = [];
 
 function showAnalytics() {
     document.getElementById('analytics-section').style.display = 'block';
-    renderAnalyticsCharts(['Purchase Intent','Channel Affinity','Sentiment']);
+    const defaultPivots = pivotNames.slice(0, 3);
+    renderAnalyticsCharts(defaultPivots);
     document.getElementById('analytics-section').scrollIntoView({behavior:'smooth'});
     addBotMsg('📊 Analytics shown below. Click any slice to see matching members.');
 }
@@ -237,14 +231,31 @@ function renderAnalyticsCharts(sel) {
     });
 }
 
+const enrichedViewProfiles = {{ enriched_profiles | tojson | safe }};
+
 function showSliceMembers(pivot, label, pct) {
-    const sec=document.getElementById('slice-members');sec.style.display='block';
-    document.getElementById('slice-title').textContent=`👥 ${pivot}: ${label} (${pct}%)`;
-    const names = profiles.map(p=>p.name).join(', ');
-    let h='<table style="width:100%;border-collapse:collapse;"><tr style="background:var(--sf-gray-1);"><th style="padding:6px;text-align:left;">Name</th><th>Tier</th><th>Sentiment</th><th>Churn</th></tr>';
-    profiles.forEach(p=>{h+=`<tr style="border-bottom:1px solid var(--sf-gray-2);"><td style="padding:6px;">${p.name}</td><td>${p.tier}</td><td>${p.sentiment}</td><td>${p.churn}</td></tr>`;});
-    document.getElementById('slice-content').innerHTML=h+'</table>';sec.scrollIntoView({behavior:'smooth'});
-    addBotMsg(`👥 Showing members for <strong>${pivot}: ${label}</strong>.`);
+    const pivotFieldMap = {
+        'Lifestyle Segment': 'lifestyle', 'Purchase Propensity': 'purchasePropensity',
+        'Churn Risk': 'churnRisk', 'CLV Segment': 'clvSegment',
+        'Sentiment': 'sentiment', 'Engagement Trend': 'engagementTrend',
+        'Channel Preference': 'channel', 'Price Sensitivity': 'priceSensitivity',
+    };
+    const field = pivotFieldMap[pivot];
+    let filtered;
+    if (field) {
+        filtered = enrichedViewProfiles.filter(p => String(p[field] || '').toLowerCase() === label.toLowerCase());
+    }
+    if (!filtered || !filtered.length) filtered = enrichedViewProfiles.slice(0, 10);
+    filtered = filtered.slice(0, 10);
+    const sec = document.getElementById('slice-members'); sec.style.display = 'block';
+    document.getElementById('slice-title').textContent = `👥 ${filtered.length} members — ${pivot}: ${label} (${pct}%)`;
+    let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="background:var(--sf-gray-1);"><th style="padding:6px;text-align:left;">Name</th><th>Lifestyle</th><th>CLV</th><th>Sentiment</th><th>Channel</th><th>Churn</th></tr>';
+    filtered.forEach(p => {
+        h += `<tr style="border-bottom:1px solid var(--sf-gray-2);"><td style="padding:6px;font-weight:600;">${p.name}</td><td>${p.lifestyle||''}</td><td>$${(p.clv||0).toLocaleString()}</td><td>${p.sentiment||''}</td><td>${p.channel||''}</td><td>${p.churnRisk||''}</td></tr>`;
+    });
+    document.getElementById('slice-content').innerHTML = h + '</table>';
+    sec.scrollIntoView({behavior: 'smooth'});
+    addBotMsg(`👥 <strong>${filtered.length}</strong> members for <strong>${pivot}: ${label}</strong>.`);
 }
 
 function sendMsg() {

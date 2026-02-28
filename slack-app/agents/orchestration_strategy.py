@@ -16,12 +16,16 @@ logger = logging.getLogger(__name__)
 
 PARSE_STRATEGY_SYSTEM = """You are a Salesforce Marketing Cloud journey orchestration expert.
 Given a strategy prompt, total segment members, and real Data Cloud channel
-reach data (in <data_context>), generate a multi-channel journey flow.
+reach / enrichment data (in <data_context>), generate a multi-channel journey flow.
 
-IMPORTANT: Read the strategy prompt CAREFULLY. Use EXACTLY the destinations
-and channels mentioned by the user. Do NOT substitute or ignore them.
+CRITICAL: Read the strategy prompt WORD BY WORD. Follow it exactly.
+- If it says "split on Purchase Intent into 2 groups", create a decision_split step with field "Purchase Intent"
+- If it says "group 1 higher, group 2 lower", allocate 60% to group 1 and 40% to group 2
+- If it says "activate group 1 to Marketing Cloud Email", create a dispatch with channel "Marketing Cloud Email" and members = 60% of total
+- If it says "wait for click event for 2 days", create an event_trigger with wait_days = 2
+- If it mentions "multichannel affinity" or "preferred channel", use the Channel Affinity enrichment data to pick the channel
 
-Available connectors/destinations (use the user's exact names when specified):
+Available connectors/destinations:
 - Marketing Cloud WhatsApp, Marketing Cloud Email, Marketing Cloud SMS
 - Advertising - TTD (The Trade Desk), Adtech - Meta (Facebook/Instagram)
 - Marketo, Survey Monkey, Salesforce CRM, Google Ads, LinkedIn Ads
@@ -37,22 +41,38 @@ Return ONLY valid JSON (no markdown):
       "members": <int or null>,
       "channel": "<exact destination name>|null",
       "field": "field name for splits or null",
-      "wait_days": <int or null>
+      "wait_days": <int or null>,
+      "group": "group 1|group 2|null"
     }
   ]
 }
-Step types:
-- decision_split: splits audience by an attribute (set field, members = total)
-- dispatch: activates to a channel connector (set channel, members = subset)
-- event_trigger: waits for an event (set wait_days)
-- time_delay: waits a fixed period (set wait_days)
 
-Rules:
-1. Generate 4-7 steps forming a logical journey
-2. Proportionally allocate members across branches
-3. Use the user's EXACT channel/destination names
-4. If the user says to CHANGE a destination, generate the NEW flow accordingly
-5. Be specific with member counts based on the total provided"""
+Step types:
+- decision_split: splits audience by an attribute. Set field and members = total. Always the first step if splitting.
+- dispatch: sends a group to a specific channel. Set channel and members = group size.
+- event_trigger: waits for an engagement event. Set wait_days and detail describing the event.
+- time_delay: pauses before next step. Set wait_days.
+
+RULES:
+1. Parse the prompt step by step. Each action described = one step in the output.
+2. The decision_split step MUST have members = total segment members.
+3. After a split, subsequent dispatch steps MUST specify which group they belong to.
+4. Member counts MUST be proportional. E.g. "2 groups" = 60%/40% split unless specified.
+5. Use the user's EXACT channel/destination names — do NOT rename them.
+6. If the user says to CHANGE a destination, generate the entire NEW flow accordingly.
+7. Include wait/event steps exactly where the user describes them.
+8. Generate as many steps as the user describes. Do NOT skip or combine steps.
+
+EXAMPLE:
+Prompt: "Split on Purchase Intent into 2 groups. Group 1 (higher intent) to Marketing Cloud Email. Group 2 to Adtech - Meta. Wait 2 days for email click. Then send group 1 non-clickers to Marketing Cloud WhatsApp."
+Total: 1000 members
+Output steps:
+1. decision_split: "Decision Split on Purchase Intent", field: "Purchase Intent", members: 1000
+2. dispatch: "Dispatch → Marketing Cloud Email", channel: "Marketing Cloud Email", members: 600, group: "group 1"
+3. dispatch: "Dispatch → Adtech - Meta", channel: "Adtech - Meta", members: 400, group: "group 2"
+4. event_trigger: "Wait for Email Click", detail: "Monitor group 1 for email click within 2 days", wait_days: 2
+5. dispatch: "Dispatch → Marketing Cloud WhatsApp", channel: "Marketing Cloud WhatsApp", members: 180, group: "group 1"
+"""
 
 
 class OrchestrationStrategyAgent(BaseAgent):
