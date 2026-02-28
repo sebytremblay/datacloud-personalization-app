@@ -543,6 +543,51 @@ class DataCloudClient:
         return "\n".join(parts)
 
     # ══════════════════════════════════════════════════════════════════
+    # ENRICHED PROFILE — Data Cloud + Synthetic Data
+    # ══════════════════════════════════════════════════════════════════
+
+    def get_enriched_profile(self, individual_id: str) -> dict:
+        """Combine Data Cloud profile with synthetic enrichment data."""
+        from modules.synthetic_data import get_enriched_profile as synth_profile
+        profile = self.get_individual_profile(individual_id) if self.connected else {}
+        profile["enrichment"] = synth_profile(individual_id)
+        return profile
+
+    def format_enriched_individual_context(self, individual_id: str) -> str:
+        """Full individual context combining DC + synthetic data for LLM grounding."""
+        from modules.synthetic_data import format_enriched_context_for_llm
+        dc_ctx = ""
+        if self.connected:
+            try:
+                profile = self.get_individual_profile(individual_id)
+                indiv = profile.get("individual", {})
+                parts = [
+                    "=== Data Cloud Individual Profile ===",
+                    f"  Name: {indiv.get('ssot__FirstName__c', '')} {indiv.get('ssot__LastName__c', '')}",
+                    f"  Country: {indiv.get('ssot__ResidenceCountryName__c', 'N/A')}",
+                    f"  Engagement Score: {indiv.get('Engagement_Score__c', 'N/A')}",
+                    f"  Engagement Category: {indiv.get('Engagement_Category__c', 'N/A')}",
+                    f"  Occupation: {indiv.get('ssot__Occupation__c', 'N/A')}",
+                    f"  Emails: {', '.join(profile.get('emails', [])) or 'N/A'}",
+                ]
+                if profile.get("email_engagement"):
+                    parts.append(f"  Email Engagement: {profile['email_engagement']}")
+                if profile.get("website_engagements"):
+                    parts.append(f"  Website Engagements: {profile['website_engagements']:,}")
+                dc_ctx = "\n".join(parts)
+            except Exception as e:
+                logger.warning("DC profile for enrichment failed: %s", e)
+        synth_ctx = format_enriched_context_for_llm(individual_id)
+        return f"{dc_ctx}\n\n{synth_ctx}" if dc_ctx else synth_ctx
+
+    def format_full_grounding_with_enrichment(self) -> str:
+        """Combine DC population stats + channel affinity + population-level enrichment."""
+        from modules.synthetic_data import format_population_insights_for_llm
+        base = self.format_full_grounding_context()
+        enrichment = format_population_insights_for_llm()
+        return f"{base}\n\n{enrichment}"
+
+    # ══════════════════════════════════════════════════════════════════
     # INTERNAL — SQL builder
     # ══════════════════════════════════════════════════════════════════
 

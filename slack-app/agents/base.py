@@ -89,11 +89,16 @@ class BaseAgent:
             return user_id
 
     def _dc_context(self) -> str:
-        """Fetch full Data Cloud context (population + Channel Affinity data) for LLM grounding."""
-        if not self.dc or not self.dc.connected:
-            return ""
+        """Fetch full Data Cloud + enrichment context for LLM grounding."""
+        parts = []
+        if self.dc and self.dc.connected:
+            try:
+                parts.append(self.dc.format_full_grounding_context())
+            except Exception as e:
+                logger.warning("Failed to fetch DC context: %s", e)
+        from modules.synthetic_data import format_population_insights_for_llm
         try:
-            return self.dc.format_full_grounding_context()
+            parts.append(format_population_insights_for_llm())
         except Exception as e:
-            logger.warning("Failed to fetch DC context: %s", e)
-            return ""
+            logger.warning("Failed to fetch enrichment context: %s", e)
+        return "\n\n".join(parts)

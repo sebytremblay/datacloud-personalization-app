@@ -541,7 +541,34 @@ def activation_content(activation_id):
     content_data = (activation or {}).get("content") or {}
     enrichment_fields = content_data.get("fields") or content_data.get("enrichment_fields")
     if not enrichment_fields:
-        enrichment_fields = ["Name", "Loyalty Tier", "Preferred Channel", "Sentiment", "Purchase Intent"]
+        enrichment_fields = ["Name", "Loyalty Tier", "CLV", "Preferred Channel", "Lifestyle Segment", "Sentiment", "Purchase Intent"]
+    from modules.synthetic_data import get_enriched_profile
+    sample_contacts = []
+    for name, email, tier in [("Priya Sharma", "priya@example.com", "Gold"), ("James Carter", "james@example.com", "Platinum"), ("Aisha Khan", "aisha@example.com", "Silver")]:
+        cid = name.lower().replace(" ", "_")
+        p = get_enriched_profile(cid)
+        sample_contacts.append({
+            "name": name, "email": email, "tier": tier,
+            "intent": p["ai_insights"]["purchase_propensity_label"],
+            "sentiment": p["ai_insights"]["sentiment_label"],
+            "channel": p["channel_affinity"]["preferred_channel"],
+            "preferred_channel": p["channel_affinity"]["preferred_channel"],
+            "lifestyle": p["psychographics"]["lifestyle_segment"],
+            "interests": ", ".join(p["psychographics"]["interests"][:3]),
+            "top_brands": ", ".join(list(p["brand_affinity"]["top_brands"].keys())[:3]),
+            "clv": f"${p['ai_insights']['customer_lifetime_value']:,.0f}",
+            "clv_segment": p["ai_insights"]["clv_segment"],
+            "next_best_action": p["ai_insights"]["next_best_action"],
+            "personality": ", ".join(p["psychographics"]["personality_traits"][:2]),
+            "decision_style": p["psychographics"]["decision_style"],
+            "price_sensitivity": p["psychographics"]["price_sensitivity"],
+            "sessions_30d": p["clickstream"]["sessions_last_30d"],
+            "categories_browsed": ", ".join(p["clickstream"]["categories_browsed"][:3]),
+            "purchase_intent": p["ai_insights"]["purchase_propensity_label"],
+            "churn_risk": p["ai_insights"]["churn_risk_label"],
+            "discount_sensitivity": p["ai_insights"]["discount_sensitivity"],
+            "engagement_trend": p["ai_insights"]["engagement_trend"],
+        })
     return render_template(
         "activation/content.html",
         activation=activation,
@@ -551,6 +578,7 @@ def activation_content(activation_id):
         return_channel=return_channel,
         role=role,
         enrichment_fields=enrichment_fields,
+        sample_contacts=sample_contacts,
     )
 
 

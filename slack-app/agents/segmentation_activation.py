@@ -14,12 +14,13 @@ from agents.base import BaseAgent
 logger = logging.getLogger(__name__)
 
 RECOMMEND_RULES_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
-Given a campaign brief and real Data Cloud population statistics (including
-Channel Affinity engagement data), recommend inclusion and exclusion rules
-that are SPECIFIC to the campaign objective. Every campaign is different —
-read the brief carefully and pick the rules that best target the described audience.
+Given a campaign brief and real Data Cloud population statistics combined with
+enrichment data (clickstream, psychographic insights, brand/product/channel
+affinity, and AI-powered insights in <data_context>), recommend inclusion and
+exclusion rules that are SPECIFIC to the campaign objective.
 
-Use the <data_context> to ground your recommendations in real data.
+Use the <data_context> to ground your recommendations in real data — reference
+actual population distributions, channel preferences, and AI insight scores.
 
 Return ONLY valid JSON with this structure (no markdown, no commentary):
 {
@@ -33,51 +34,67 @@ Field type rules:
 - Numeric fields: type "slider" with min/max/step. Value as a plain number string.
 - Categorical fields: type "select". Operator is usually "IN" or "=".
 
-AVAILABLE FIELDS (use ONLY these, exactly as spelled):
+AVAILABLE FIELDS — Data Cloud Standard (use ONLY these, exactly as spelled):
 - "Loyalty Tier" (select; values: Gold, Silver, Bronze, Platinum)
 - "Churn Risk" (slider; min: 0, max: 1, step: 0.05)
 - "Last Purchase" (slider; min: 0, max: 365, step: 5, unit: " days")
 - "Engagement Score" (slider; min: 0, max: 100, step: 1)
 - "Status" (select; values: Active, Inactive)
 - "Country" (select; use actual country names from data)
-- "State" (select; use US state names like California, Texas, New York)
+- "State" (select; use US state names)
 - "City" (select; use city names)
 - "Age Group" (select; values: 18-24, 25-34, 35-44, 45-54, 55-64, 65+)
 - "Gender" (select; values: Male, Female)
 - "Income Range" (select; values: Low, Medium, High, Very High)
 - "Occupation" (select; use occupation names from data)
 - "Industry" (select; use industry names)
-- "Product Category" (select; use product/category names relevant to the brief)
+- "Product Category" (select; use product/category names)
 - "Case Status" (select; values: Open, Closed, Escalated)
+
+AVAILABLE FIELDS — Enrichment / AI Insights:
+- "Lifestyle Segment" (select; values: Premium Urban Professional, Digital Native Explorer, Eco-Conscious Minimalist, Luxury Lifestyle Enthusiast, Active Wellness Seeker, Budget-Smart Shopper, Tech-Forward Innovator)
+- "Purchase Propensity" (select; values: Very High, High, Medium, Low)
+- "CLV Segment" (select; values: Premium, High, Medium, Low)
+- "Brand Loyalty Score" (slider; min: 0, max: 1, step: 0.05)
+- "Cross-Sell Propensity" (slider; min: 0, max: 1, step: 0.05)
+- "Preferred Channel" (select; values: Email, WhatsApp, SMS, Push Notification, In-App, Web)
+- "Price Sensitivity" (select; values: Low, Medium, High)
+- "Innovation Adoption" (select; values: Innovator, Early Adopter, Early Majority, Late Majority)
+- "Sentiment Label" (select; values: Very Positive, Positive, Neutral, Negative)
+- "Engagement Trend" (select; values: Rising, Stable, Declining)
+- "Discount Sensitivity" (select; values: High, Medium, Low)
+- "Decision Style" (select; values: Research-Heavy, Impulse Buyer, Deal Seeker, Brand Loyal, Peer Influenced)
+- "Social Activity Level" (select; values: Low, Medium, High, Very High)
+- "Sessions Last 30 Days" (slider; min: 0, max: 60, step: 1)
+- "Cart Abandonment Rate" (slider; min: 0, max: 100, step: 5, unit: "%")
 
 Operators: >=, <=, >, <, =, !=, IN.
 
 CRITICAL INSTRUCTIONS:
-1. Read the campaign brief CAREFULLY. Pick 3-4 inclusion rules that directly
-   address the specific audience described. Do NOT default to generic rules.
-2. Examples of brief-to-rule mapping:
-   - "young males in California" → Age Group IN 18-24,25-34 + Gender = Male + State = California
-   - "high-income professionals" → Income Range IN High,Very High + Occupation IN Engineer,Doctor
-   - "at-risk churning customers" → Churn Risk > 0.7 + Last Purchase >= 60 days
-   - "sports shoe buyers" → Product Category = Sports Shoes
-   - "engaged email subscribers" → Engagement Score >= 70 + Status = Active
+1. Read the campaign brief CAREFULLY. Pick 4-6 inclusion rules mixing both
+   Data Cloud standard AND enrichment fields that directly target the audience.
+2. Examples:
+   - "win back high value at-risk" → CLV Segment IN Premium,High + Churn Risk > 0.6 + Engagement Trend = Declining + Last Purchase >= 60
+   - "young digital natives" → Age Group IN 18-24,25-34 + Lifestyle Segment IN Digital Native Explorer + Innovation Adoption IN Innovator,Early Adopter
+   - "brand loyal premium shoppers" → Brand Loyalty Score >= 0.7 + CLV Segment IN Premium,High + Price Sensitivity = Low
+   - "re-engage cart abandoners" → Cart Abandonment Rate >= 40 + Purchase Propensity IN High,Very High + Preferred Channel = Email
 3. Always include an exclusion rule for Case Status != Open.
 4. Do NOT reuse the same rules for every campaign. Tailor them."""
 
 INTERPRET_RULE_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
 The campaign manager has typed a natural-language phrase describing a rule they
 want to add to a segment. Interpret the phrase and return one or more concrete
-segment rules grounded in the Data Cloud schema.
+segment rules grounded in the Data Cloud schema and enrichment data.
 
-Data Cloud objects in the sftutor org:
-- ssot__Individual__dlm: Engagement_Score__c (0-100), Engagement_Category__c,
-  ResidenceCountryName, ResidenceStateProvinceName, ResidenceCityName,
-  YearlyIncome, Occupation, BirthDate, GenderName
-- ssot__SalesOrder__dlm: purchase orders with OrderStartDate, TotalAmount
+Data Cloud objects + Enrichment in the sftutor org:
+- ssot__Individual__dlm: Engagement_Score, Engagement_Category, Country, State, City, Income, Occupation, BirthDate, Gender
+- ssot__SalesOrder__dlm: purchase orders, amounts
 - ssot__Account__dlm: Industry, attrition_score, risk_level, Fit_Score
-- ssot__ContactPointEmail__dlm / Phone__dlm: contact preferences
-- Customer cases: case status (Open, Closed, Escalated)
-- Product Browse / Shopping Cart: product affinity signals
+- Clickstream: sessions, page views, cart abandonment, browsing behaviour
+- Psychographics: lifestyle segment, personality, interests, price sensitivity
+- Brand/Product Affinity: top brands, loyalty scores, cross-sell propensity
+- Channel Affinity: preferred channel, response rates, best contact time
+- AI Insights: purchase propensity, CLV, churn prediction, sentiment, next best action
 
 Return ONLY valid JSON array (no markdown, no commentary):
 [
@@ -85,53 +102,60 @@ Return ONLY valid JSON array (no markdown, no commentary):
    "min": 0, "max": 100, "step": 1, "unit": ""}
 ]
 
-AVAILABLE FIELDS (use ONLY these, exactly as spelled):
-- "Loyalty Tier" (select; values: Gold, Silver, Bronze, Platinum)
-- "Churn Risk" (slider; min: 0, max: 1, step: 0.05)
-- "Last Purchase" (slider; min: 0, max: 365, step: 5, unit: " days")
-- "Engagement Score" (slider; min: 0, max: 100, step: 1)
-- "Status" (select; values: Active, Inactive)
-- "Country" (select)
-- "State" (select; US state names)
-- "City" (select)
-- "Age Group" (select; values: 18-24, 25-34, 35-44, 45-54, 55-64, 65+)
-- "Gender" (select; values: Male, Female)
-- "Income Range" (select; values: Low, Medium, High, Very High)
-- "Occupation" (select)
-- "Industry" (select)
-- "Product Category" (select)
-- "Case Status" (select; values: Open, Closed, Escalated)
+AVAILABLE FIELDS — Data Cloud Standard:
+- "Loyalty Tier", "Churn Risk", "Last Purchase", "Engagement Score", "Status"
+- "Country", "State", "City", "Age Group", "Gender"
+- "Income Range", "Occupation", "Industry", "Product Category", "Case Status"
+
+AVAILABLE FIELDS — Enrichment / AI:
+- "Lifestyle Segment" (select; Premium Urban Professional, Digital Native Explorer, etc.)
+- "Purchase Propensity" (select; Very High, High, Medium, Low)
+- "CLV Segment" (select; Premium, High, Medium, Low)
+- "Brand Loyalty Score" (slider; 0-1)
+- "Cross-Sell Propensity" (slider; 0-1)
+- "Preferred Channel" (select; Email, WhatsApp, SMS, Push Notification, In-App, Web)
+- "Price Sensitivity" (select; Low, Medium, High)
+- "Innovation Adoption" (select; Innovator, Early Adopter, Early Majority, Late Majority)
+- "Sentiment Label" (select; Very Positive, Positive, Neutral, Negative)
+- "Engagement Trend" (select; Rising, Stable, Declining)
+- "Discount Sensitivity" (select; High, Medium, Low)
+- "Decision Style" (select; Research-Heavy, Impulse Buyer, Deal Seeker, Brand Loyal, Peer Influenced)
+- "Sessions Last 30 Days" (slider; 0-60)
+- "Cart Abandonment Rate" (slider; 0-100, unit: "%")
 
 Operators: >=, <=, >, <, =, !=, IN.
 
-Examples of natural language → rules:
-- "no recent purchase" → [{"field":"Last Purchase","operator":">=","value":"90","type":"slider","min":0,"max":365,"step":5,"unit":" days"}]
-- "young women" → [{"field":"Age Group","operator":"IN","value":"18-24, 25-34","type":"select"},{"field":"Gender","operator":"=","value":"Female","type":"select"}]
-- "high earners in Texas" → [{"field":"Income Range","operator":"IN","value":"High, Very High","type":"select"},{"field":"State","operator":"=","value":"Texas","type":"select"}]
-- "not churning" → [{"field":"Churn Risk","operator":"<","value":"0.3","type":"slider","min":0,"max":1,"step":0.05}]
-- "exclude open cases" → [{"field":"Case Status","operator":"!=","value":"Open","type":"select"}]
-- "bought sports shoes" → [{"field":"Product Category","operator":"=","value":"Sports Shoes","type":"select"}]
-- "very engaged" → [{"field":"Engagement Score","operator":">=","value":"75","type":"slider","min":0,"max":100,"step":1}]
-- "inactive for 6 months" → [{"field":"Last Purchase","operator":">=","value":"180","type":"slider","min":0,"max":365,"step":5,"unit":" days"}]
-- "gold or platinum members" → [{"field":"Loyalty Tier","operator":"IN","value":"Gold, Platinum","type":"select"}]
+Examples:
+- "no recent purchase" → Last Purchase >= 90 days
+- "brand loyal" → Brand Loyalty Score >= 0.7
+- "high value customers" → CLV Segment IN Premium, High
+- "likely to buy" → Purchase Propensity IN Very High, High
+- "cart abandoners" → Cart Abandonment Rate >= 40
+- "digital natives" → Lifestyle Segment = Digital Native Explorer
+- "eco conscious" → Lifestyle Segment = Eco-Conscious Minimalist
+- "deal seekers" → Decision Style = Deal Seeker + Discount Sensitivity = High
+- "declining engagement" → Engagement Trend = Declining
+- "prefers whatsapp" → Preferred Channel = WhatsApp
+- "impulse buyers" → Decision Style = Impulse Buyer
+- "positive sentiment" → Sentiment Label IN Very Positive, Positive
 
-IMPORTANT: Map the user's INTENT to the closest available field. Always return
-at least one rule. If the phrase is ambiguous, pick the most reasonable
-interpretation."""
+Map the user's INTENT to the closest available field. Always return at least one rule."""
 
 INSPECT_PERSON_SYSTEM = """You are a Salesforce Data Cloud segmentation analyst.
-Given a person's name, segment name, segment rules, and real individual profile
-data from Data Cloud (including Channel Affinity engagement data in <data_context>),
-generate an inspection result showing whether this person qualifies.
+Given a person's name, segment name, segment rules, and their full enriched profile
+from Data Cloud + synthetic enrichment data (in <data_context>), generate an
+inspection result showing whether this person qualifies for the segment.
 
-Profile data may include:
-- Demographics: engagement score, country, occupation, income
-- Email Engagement: open/click/send counts per individual
-- Website Engagement: page-view event count
-- Channel contact points: email, phone, SMS capability
+The enriched profile includes:
+- Data Cloud: engagement score, country, occupation, email/web engagement, contact points
+- Clickstream: sessions, page views, browsing categories, search queries, cart abandonment
+- Psychographics: lifestyle segment, personality traits, interests, price sensitivity
+- Brand Affinity: top brands, loyalty score, cross-sell propensity
+- Channel Affinity: preferred channel, response rates, best contact time
+- AI Insights: purchase propensity, CLV, churn risk, sentiment, next best action
 
-Use these real values to assess segment fit precisely. Reference their
-actual email open rate, web visits, and engagement patterns.
+Use ALL of these data points to assess segment fit. Be specific — reference their
+actual clickstream behaviour, psychographic profile, brand preferences, and AI scores.
 
 Return ONLY valid JSON (no markdown):
 {
@@ -140,7 +164,8 @@ Return ONLY valid JSON (no markdown):
     {"attribute": "...", "value": "...", "rule_summary": "..."}
   ]
 }
-Generate 4-6 attribute values that explain why they qualify (or don't)."""
+Generate 6-8 attribute values that explain why they qualify (or don't), drawing
+from BOTH Data Cloud and enrichment sources."""
 
 APPROVAL_RECOMMENDATION_SYSTEM = """You are a Salesforce Data Cloud segment approval agent.
 Given a segment's name, description, rules, member count, the campaign brief,
@@ -324,8 +349,9 @@ class SegmentationActivationAgent(BaseAgent):
         rules = segment.get("rules", {}).get("inclusion", [])
         rules_text = json.dumps(rules, default=str)
 
-        # Fetch real profile data from Data Cloud for grounding
+        from modules.synthetic_data import format_enriched_context_for_llm
         dc_context = ""
+        individual_id = name.strip().lower().replace(" ", "_")
         if self.dc and self.dc.connected:
             try:
                 samples = self.dc.sample_individuals(limit=5)
@@ -333,20 +359,18 @@ class SegmentationActivationAgent(BaseAgent):
                     matching = [s for s in samples if name.lower() in f"{s.get('first_name','')} {s.get('last_name','')}".lower()]
                     if matching:
                         profile = matching[0]
-                        full = self.dc.get_individual_profile(profile["id"])
-                        dc_context = (
-                            f"Individual found in Data Cloud:\n"
-                            f"  Name: {profile.get('first_name','')} {profile.get('last_name','')}\n"
-                            f"  Country: {profile.get('country','N/A')}\n"
-                            f"  Engagement Score: {profile.get('engagement_score','N/A')}\n"
-                            f"  Engagement Category: {profile.get('engagement_category','N/A')}\n"
-                            f"  Occupation: {profile.get('occupation','N/A')}\n"
-                            f"  Emails: {', '.join(full.get('emails', [])) or 'N/A'}\n"
-                        )
+                        individual_id = profile["id"]
+                        dc_context = self.dc.format_enriched_individual_context(individual_id)
                     else:
-                        dc_context = f"Person '{name}' not found by exact match in Data Cloud. Generating realistic inspection based on segment rules."
+                        dc_context = (
+                            f"Person '{name}' not found by exact match in Data Cloud.\n"
+                            f"Generating enriched profile based on name hash:\n\n"
+                            + format_enriched_context_for_llm(individual_id)
+                        )
             except Exception as e:
                 logger.warning("DC inspect lookup failed: %s", e)
+        if not dc_context:
+            dc_context = format_enriched_context_for_llm(individual_id)
 
         try:
             result = self.llm.generate_json_with_context(
@@ -373,15 +397,26 @@ class SegmentationActivationAgent(BaseAgent):
             return None
 
     def _fallback_inspect(self, name: str, segment: dict | None) -> str:
+        from modules.synthetic_data import get_enriched_profile
         seg_name = segment["name"] if segment else "N/A"
+        individual_id = name.strip().lower().replace(" ", "_")
+        p = get_enriched_profile(individual_id)
+        ai = p["ai_insights"]
+        ps = p["psychographics"]
+        ca = p["channel_affinity"]
+        ba = p["brand_affinity"]
+        cs = p["clickstream"]
         return (
             f"✅ *{name}* exists in segment *{seg_name}*\n\n"
             f"*Why they qualify:*\n"
-            f"• Sentiment: `Happy` (IN inclusion rule)\n"
-            f"• Churn Risk: `0.08` (≤ 0.1 threshold)\n"
-            f"• Channel Engagement Score: `0.85` (≥ 0.8)\n"
-            f"• Loyalty Tier: `Gold` (IN Gold, Platinum)\n"
-            f"• Last Purchase: 42 days ago"
+            f"• Purchase Propensity: `{ai['purchase_propensity_label']}` ({ai['purchase_propensity_score']:.0%})\n"
+            f"• CLV: `${ai['customer_lifetime_value']:,.0f}` ({ai['clv_segment']} segment)\n"
+            f"• Churn Risk: `{ai['churn_risk_label']}` ({ai['churn_prediction_score']:.0%})\n"
+            f"• Lifestyle: `{ps['lifestyle_segment']}`\n"
+            f"• Preferred Channel: `{ca['preferred_channel']}` | Best Time: {ca['best_contact_time']}\n"
+            f"• Top Brands: `{', '.join(list(ba['top_brands'].keys())[:3])}`\n"
+            f"• Sentiment: `{ai['sentiment_label']}` | Engagement Trend: `{ai['engagement_trend']}`\n"
+            f"• Sessions (30d): `{cs['sessions_last_30d']}` | Pages: `{cs['total_page_views_30d']}`"
         )
 
     # ------------------------------------------------------------------
@@ -397,9 +432,9 @@ class SegmentationActivationAgent(BaseAgent):
         # Try live Data Cloud pivots including Channel Affinity data
         live_pivots = self._dc_pivots(segment)
 
-        default_pivots = ["Engagement Category", "Channel Engagement", "Attrition Risk"]
-        if not live_pivots:
-            default_pivots = ["Purchase Intent", "Channel Affinity", "Sentiment"]
+        default_pivots = ["Lifestyle Segment", "Purchase Propensity", "Channel Preference"]
+        if live_pivots:
+            default_pivots = ["Engagement Category", "Channel Preference", "Purchase Propensity"]
 
         analytics = self.state.get_segment_analytics(segment_id)
         self._post_analytics(channel, segment_id, segment, analytics, default_pivots, live_pivots)
@@ -446,20 +481,49 @@ class SegmentationActivationAgent(BaseAgent):
             if fit:
                 pivots["Account Fit (Loyalty)"] = fit
 
+            # Enrichment pivots from synthetic data
+            from modules.synthetic_data import (
+                POPULATION_PSYCHOGRAPHIC_DISTRIBUTION,
+                POPULATION_BRAND_AFFINITY,
+                POPULATION_CHANNEL_AFFINITY,
+                POPULATION_AI_INSIGHTS,
+            )
+            for label, dist in POPULATION_PSYCHOGRAPHIC_DISTRIBUTION.items():
+                pivots[label] = dist
+            for label, dist in POPULATION_BRAND_AFFINITY.items():
+                if isinstance(list(dist.values())[0], (int, float)):
+                    pivots[label] = {k: (round(v * 100) if isinstance(v, float) and v < 1 else v) for k, v in dist.items()}
+            for label, dist in POPULATION_CHANNEL_AFFINITY.items():
+                pivots[label] = dist
+            for label, dist in POPULATION_AI_INSIGHTS.items():
+                pivots[label] = dist
+
             return pivots if pivots else None
         except Exception as e:
             logger.warning("DC pivots failed: %s", e)
             return None
 
     def _post_analytics(self, channel, segment_id, segment, analytics, selected_pivots, live_pivots=None):
+        from modules.synthetic_data import (
+            POPULATION_PSYCHOGRAPHIC_DISTRIBUTION,
+            POPULATION_BRAND_AFFINITY,
+            POPULATION_CHANNEL_AFFINITY,
+            POPULATION_AI_INSIGHTS,
+        )
         fallback_pivots = {
             "Purchase Intent": {"High": 35, "Medium": 40, "Low": 25},
             "Loyalty Tier": {"Gold": 20, "Silver": 45, "Bronze": 35},
-            "Channel Affinity": {"Email": 28, "SMS": 18, "WhatsApp": 27, "Push": 15, "Web": 12},
-            "Sentiment": {"Happy": 25, "Elated": 15, "Satisfied": 30, "Pleased": 20, "Neutral": 10},
-            "Hobby": {"Sports": 22, "Music": 18, "Travel": 20, "Reading": 15, "Cooking": 12, "Gaming": 13},
             "Churn Risk": {"Low": 50, "Medium": 30, "High": 20},
         }
+        for label, dist in POPULATION_PSYCHOGRAPHIC_DISTRIBUTION.items():
+            fallback_pivots[label] = dist
+        for label, dist in POPULATION_BRAND_AFFINITY.items():
+            if isinstance(list(dist.values())[0], (int, float)):
+                fallback_pivots[label] = {k: (round(v * 100) if isinstance(v, float) and v < 1 else v) for k, v in dist.items()}
+        for label, dist in POPULATION_CHANNEL_AFFINITY.items():
+            fallback_pivots[label] = dist
+        for label, dist in POPULATION_AI_INSIGHTS.items():
+            fallback_pivots[label] = dist
 
         all_pivots = {}
         if live_pivots:
@@ -1128,6 +1192,11 @@ class SegmentationActivationAgent(BaseAgent):
         "status", "country", "state", "city", "age group", "gender",
         "income range", "occupation", "industry", "product category",
         "case status",
+        "lifestyle segment", "purchase propensity", "clv segment",
+        "brand loyalty score", "cross-sell propensity", "preferred channel",
+        "price sensitivity", "innovation adoption", "sentiment label",
+        "engagement trend", "discount sensitivity", "decision style",
+        "social activity level", "sessions last 30 days", "cart abandonment rate",
     }
 
     def _llm_recommend_rules(self, brief: str) -> dict | None:

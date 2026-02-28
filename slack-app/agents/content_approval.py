@@ -12,30 +12,51 @@ from agents.base import BaseAgent
 
 logger = logging.getLogger(__name__)
 
-SAMPLE_CONTACTS = [
-    {"id": "C001", "name": "Priya Sharma", "email": "priya@example.com", "tier": "Gold",
-     "purchase_intent": "High", "sentiment": "Happy", "preferred_channel": "WhatsApp"},
-    {"id": "C002", "name": "James Carter", "email": "james@example.com", "tier": "Platinum",
-     "purchase_intent": "Medium", "sentiment": "Satisfied", "preferred_channel": "Email"},
-    {"id": "C003", "name": "Aisha Khan", "email": "aisha@example.com", "tier": "Silver",
-     "purchase_intent": "High", "sentiment": "Excited", "preferred_channel": "SMS"},
-]
+def _build_sample_contacts():
+    from modules.synthetic_data import get_enriched_profile
+    contacts = [
+        {"id": "C001", "name": "Priya Sharma", "email": "priya@example.com", "tier": "Gold"},
+        {"id": "C002", "name": "James Carter", "email": "james@example.com", "tier": "Platinum"},
+        {"id": "C003", "name": "Aisha Khan", "email": "aisha@example.com", "tier": "Silver"},
+    ]
+    for c in contacts:
+        p = get_enriched_profile(c["id"])
+        c["purchase_intent"] = p["ai_insights"]["purchase_propensity_label"]
+        c["sentiment"] = p["ai_insights"]["sentiment_label"]
+        c["preferred_channel"] = p["channel_affinity"]["preferred_channel"]
+        c["lifestyle"] = p["psychographics"]["lifestyle_segment"]
+        c["interests"] = ", ".join(p["psychographics"]["interests"][:3])
+        c["top_brands"] = ", ".join(list(p["brand_affinity"]["top_brands"].keys())[:3])
+        c["clv"] = f"${p['ai_insights']['customer_lifetime_value']:,.0f}"
+        c["clv_segment"] = p["ai_insights"]["clv_segment"]
+        c["next_best_action"] = p["ai_insights"]["next_best_action"]
+        c["personality"] = ", ".join(p["psychographics"]["personality_traits"][:2])
+        c["decision_style"] = p["psychographics"]["decision_style"]
+        c["sessions_30d"] = p["clickstream"]["sessions_last_30d"]
+        c["categories_browsed"] = ", ".join(p["clickstream"]["categories_browsed"][:3])
+    return contacts
+
+SAMPLE_CONTACTS = _build_sample_contacts()
 
 GENERATE_CONTENT_SYSTEM = """You are a marketing content specialist for a CRM platform.
-Given a contact's profile and campaign brief, along with real Data Cloud profile
-data including Channel Affinity engagement metrics (in <data_context>),
-generate a short personalised marketing message (2-3 sentences).
+Given a contact's enriched profile and campaign brief, along with Data Cloud
+profile data and synthetic enrichment (in <data_context>), generate a short
+personalised marketing message (2-3 sentences).
 
-Profile data may include:
-- Demographics: engagement score, country, occupation
-- Email Engagement: open/click/send counts (indicating channel preference)
-- Website Engagement: page-view count (indicating digital activity level)
-- Channel Contact Points: email, phone, SMS capability
+Enriched profile includes:
+- Demographics: engagement score, country, occupation, income
+- Clickstream: sessions, page views, categories browsed, search queries
+- Psychographics: lifestyle segment, personality traits, interests, values
+- Brand Affinity: top brands, loyalty score, product categories
+- Channel Affinity: preferred channel, response rates, best contact time
+- AI Insights: purchase propensity, CLV, sentiment, next best action
 
-Use these engagement signals to tailor the message:
-- High email engagement? Reference their email activity and link to more content.
-- High web engagement? Suggest online resources or digital-first experience.
-- Low engagement? Use a re-engagement hook.
+Use these signals to deeply personalise:
+- Reference their lifestyle and interests (e.g. "We know you enjoy travel and fitness")
+- Mention their preferred brands or product categories
+- Use their preferred channel's tone (WhatsApp = casual, Email = professional)
+- High CLV? Offer exclusivity. High churn risk? Use urgency/win-back hooks.
+- Reference their next best action or product recommendation.
 Be warm, concise, and include a clear call to action.
 Return ONLY the message text, no JSON, no markdown formatting."""
 
@@ -221,10 +242,11 @@ class ContentApprovalAgent(BaseAgent):
             self.state.save_activation(activation)
 
     def _dc_sample_contacts(self, activation: dict | None) -> list[dict] | None:
-        """Fetch real sample contacts from Data Cloud for the segment."""
+        """Fetch real sample contacts from Data Cloud enriched with synthetic data."""
         if not self.dc or not self.dc.connected:
             return None
         try:
+            from modules.synthetic_data import get_enriched_profile
             segment_id = (activation or {}).get("segment_id", "")
             segment = self.state.get_segment(segment_id) if segment_id else None
             rules = segment.get("rules") if segment else None
@@ -238,19 +260,35 @@ class ContentApprovalAgent(BaseAgent):
                 emails = profile.get("emails", [])
                 email_eng = profile.get("email_engagement", {})
                 web_eng = profile.get("website_engagements", 0)
+                enrichment = get_enriched_profile(s["id"])
+                ai = enrichment["ai_insights"]
+                ps = enrichment["psychographics"]
+                ca = enrichment["channel_affinity"]
+                ba = enrichment["brand_affinity"]
+                cs = enrichment["clickstream"]
                 contacts.append({
                     "id": s["id"],
                     "name": name,
                     "email": emails[0] if emails else f"{name.split()[0].lower()}@example.com",
                     "tier": s.get("engagement_category") or "Gold",
-                    "purchase_intent": "High" if (s.get("engagement_score") or 0) > 50 else "Medium",
-                    "sentiment": "Happy",
-                    "preferred_channel": "Email" if emails else "SMS",
+                    "purchase_intent": ai["purchase_propensity_label"],
+                    "sentiment": ai["sentiment_label"],
+                    "preferred_channel": ca["preferred_channel"],
                     "country": s.get("country", ""),
                     "occupation": s.get("occupation", ""),
                     "engagement_score": s.get("engagement_score"),
                     "email_engagement": email_eng,
                     "website_engagements": web_eng,
+                    "lifestyle": ps["lifestyle_segment"],
+                    "interests": ", ".join(ps["interests"][:3]),
+                    "top_brands": ", ".join(list(ba["top_brands"].keys())[:3]),
+                    "clv": f"${ai['customer_lifetime_value']:,.0f}",
+                    "clv_segment": ai["clv_segment"],
+                    "next_best_action": ai["next_best_action"],
+                    "personality": ", ".join(ps["personality_traits"][:2]),
+                    "decision_style": ps["decision_style"],
+                    "sessions_30d": cs["sessions_last_30d"],
+                    "categories_browsed": ", ".join(cs["categories_browsed"][:3]),
                 })
             return contacts if contacts else None
         except Exception as e:
@@ -260,28 +298,33 @@ class ContentApprovalAgent(BaseAgent):
     def _generate_content_for_contact(self, contact: dict, campaign_brief: str) -> str:
         if self.llm and self.llm.available:
             try:
-                dc_context = ""
-                ctx_parts = []
+                from modules.synthetic_data import format_enriched_context_for_llm
+                individual_id = contact.get("id", contact["name"].lower().replace(" ", "_"))
+                dc_context = format_enriched_context_for_llm(individual_id)
                 if contact.get("country") or contact.get("occupation"):
-                    ctx_parts.append(
-                        f"Data Cloud profile data:\n"
+                    dc_context = (
+                        f"Data Cloud profile:\n"
                         f"  Country: {contact.get('country', 'N/A')}\n"
                         f"  Occupation: {contact.get('occupation', 'N/A')}\n"
-                        f"  Engagement Score: {contact.get('engagement_score', 'N/A')}"
+                        f"  Engagement Score: {contact.get('engagement_score', 'N/A')}\n\n"
+                        + dc_context
                     )
-                if contact.get("email_engagement"):
-                    ctx_parts.append(f"  Email Engagement: {contact['email_engagement']}")
-                if contact.get("website_engagements"):
-                    ctx_parts.append(f"  Website Engagement Events: {contact['website_engagements']:,}")
-                dc_context = "\n".join(ctx_parts)
-                result = self.llm.generate_with_context(
-                    GENERATE_CONTENT_SYSTEM,
+                enrichment_parts = []
+                for key in ["lifestyle", "interests", "top_brands", "clv", "next_best_action", "decision_style"]:
+                    if contact.get(key):
+                        enrichment_parts.append(f"{key.replace('_', ' ').title()}: {contact[key]}")
+                user_msg = (
                     f"Contact: {contact['name']}, Tier: {contact.get('tier', 'N/A')}, "
-                    f"Purchase Intent: {contact.get('purchase_intent', 'N/A')}, Sentiment: {contact.get('sentiment', 'N/A')}, "
+                    f"Purchase Propensity: {contact.get('purchase_intent', 'N/A')}, "
+                    f"Sentiment: {contact.get('sentiment', 'N/A')}, "
                     f"Preferred Channel: {contact.get('preferred_channel', 'Email')}.\n"
-                    f"Campaign brief: {campaign_brief or 'Win-back campaign for high-value customers'}",
-                    data_context=dc_context,
-                    max_tokens=200,
+                )
+                if enrichment_parts:
+                    user_msg += "Enrichment: " + " | ".join(enrichment_parts) + "\n"
+                user_msg += f"Campaign brief: {campaign_brief or 'Win-back campaign for high-value customers'}"
+                result = self.llm.generate_with_context(
+                    GENERATE_CONTENT_SYSTEM, user_msg,
+                    data_context=dc_context, max_tokens=200,
                 )
                 if result and len(result) > 10:
                     return result.strip()
@@ -289,10 +332,12 @@ class ContentApprovalAgent(BaseAgent):
                 logger.exception("LLM content generation failed: %s", e)
 
         first_name = contact["name"].split()[0]
+        lifestyle = contact.get("lifestyle", "valued customer")
+        interests = contact.get("interests", "your favourite things")
         return (
-            f"Hi {first_name}! As a valued {contact.get('tier', '')} member, "
-            f"we have an exclusive offer just for you. Based on your interests, "
-            f"enjoy 20% off your next purchase. Shop now!"
+            f"Hi {first_name}! As a {lifestyle}, "
+            f"we know you enjoy {interests}. "
+            f"Here's an exclusive offer just for you — enjoy 20% off your next purchase!"
         )
 
     def _get_campaign_brief(self, activation: dict | None) -> str:
