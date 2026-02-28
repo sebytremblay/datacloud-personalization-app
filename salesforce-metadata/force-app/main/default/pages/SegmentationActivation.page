@@ -1,0 +1,39 @@
+<apex:page showHeader="false" sidebar="false" standardStylesheets="false" applyBodyTag="false" docType="html-5.0">
+<html style="height:100%;margin:0;padding:0;">
+<head>
+    <style>
+        body { margin:0; padding:0; height:100%; overflow:hidden; font-family:'Salesforce Sans',Arial,sans-serif; }
+        .sa-nav { display:flex; align-items:center; background:#032d60; padding:0 20px; height:48px; gap:4px; }
+        .sa-nav a {
+            color:rgba(255,255,255,0.85); text-decoration:none; font-size:13px; font-weight:600;
+            padding:8px 16px; border-radius:4px; transition:all .15s;
+        }
+        .sa-nav a:hover { background:rgba(255,255,255,0.12); color:#fff; }
+        .sa-nav a.active { background:rgba(255,255,255,0.18); color:#fff; }
+        .sa-nav .title { color:#fff; font-size:15px; font-weight:700; margin-right:24px; letter-spacing:0.3px; }
+        iframe { width:100%; height:calc(100% - 48px); border:none; }
+    </style>
+</head>
+<body>
+    <div class="sa-nav">
+        <span class="title">S&amp;A — Segmentation &amp; Activation</span>
+        <a href="#" onclick="nav('/')" class="active" id="nav-home">Home</a>
+        <a href="#" onclick="nav('/campaign/create')" id="nav-campaigns">Campaigns</a>
+        <a href="#" onclick="nav('/segment/create?segment=latest')" id="nav-segments">Segments</a>
+        <a href="#" onclick="nav('/activation/latest')" id="nav-activations">Activations</a>
+        <a href="#" onclick="nav('/orchestration/latest')" id="nav-orchestration">Orchestration</a>
+    </div>
+    <iframe id="sa-frame" src="https://marketing-magic-dc-6450c3f83461.herokuapp.com/"></iframe>
+
+    <script>
+        var BASE = 'https://marketing-magic-dc-6450c3f83461.herokuapp.com';
+        function nav(path) {
+            document.getElementById('sa-frame').src = BASE + path;
+            document.querySelectorAll('.sa-nav a').forEach(function(a){ a.classList.remove('active'); });
+            event.target.classList.add('active');
+            return false;
+        }
+    </script>
+</body>
+</html>
+</apex:page>

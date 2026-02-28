@@ -12,31 +12,10 @@ from agents.base import BaseAgent
 
 logger = logging.getLogger(__name__)
 
-def _build_sample_contacts():
-    from modules.synthetic_data import get_enriched_profile
-    contacts = [
-        {"id": "C001", "name": "Priya Sharma", "email": "priya@example.com", "tier": "Gold"},
-        {"id": "C002", "name": "James Carter", "email": "james@example.com", "tier": "Platinum"},
-        {"id": "C003", "name": "Aisha Khan", "email": "aisha@example.com", "tier": "Silver"},
-    ]
-    for c in contacts:
-        p = get_enriched_profile(c["id"])
-        c["purchase_intent"] = p["ai_insights"]["purchase_propensity_label"]
-        c["sentiment"] = p["ai_insights"]["sentiment_label"]
-        c["preferred_channel"] = p["channel_affinity"]["preferred_channel"]
-        c["lifestyle"] = p["psychographics"]["lifestyle_segment"]
-        c["interests"] = ", ".join(p["psychographics"]["interests"][:3])
-        c["top_brands"] = ", ".join(list(p["brand_affinity"]["top_brands"].keys())[:3])
-        c["clv"] = f"${p['ai_insights']['customer_lifetime_value']:,.0f}"
-        c["clv_segment"] = p["ai_insights"]["clv_segment"]
-        c["next_best_action"] = p["ai_insights"]["next_best_action"]
-        c["personality"] = ", ".join(p["psychographics"]["personality_traits"][:2])
-        c["decision_style"] = p["psychographics"]["decision_style"]
-        c["sessions_30d"] = p["clickstream"]["sessions_last_30d"]
-        c["categories_browsed"] = ", ".join(p["clickstream"]["categories_browsed"][:3])
-    return contacts
-
-SAMPLE_CONTACTS = _build_sample_contacts()
+def _get_segment_contacts(count: int = 10) -> list[dict]:
+    """Build contacts from the shared synthetic enrichment data (same source for Slack & DC)."""
+    from modules.synthetic_data import build_enriched_member_list
+    return build_enriched_member_list(count)
 
 GENERATE_CONTENT_SYSTEM = """You are a marketing content specialist for a CRM platform.
 Given a contact's enriched profile and campaign brief, along with Data Cloud
@@ -99,7 +78,14 @@ class ContentApprovalAgent(BaseAgent):
 
         consent = self._llm_consent(activation)
         if not consent:
-            consent = {"email": 92, "whatsapp": 87, "sms": 78, "push": 65}
+            from modules.synthetic_data import POPULATION_CHANNEL_AFFINITY
+            ch_pref = POPULATION_CHANNEL_AFFINITY.get("Channel Preference", {})
+            consent = {
+                "email": min(98, 80 + ch_pref.get("Email", 30) // 3),
+                "whatsapp": min(95, 75 + ch_pref.get("WhatsApp", 20) // 3),
+                "sms": min(90, 65 + ch_pref.get("SMS", 15) // 3),
+                "push": min(80, 55 + ch_pref.get("Push Notification", 10) // 3),
+            }
 
         blocks = [
             self._header("🔒 Consent Management"),
@@ -180,8 +166,7 @@ class ContentApprovalAgent(BaseAgent):
 
         campaign_brief = self._get_campaign_brief(activation)
 
-        # Try to get real sample contacts from Data Cloud
-        contacts = self._dc_sample_contacts(activation) or SAMPLE_CONTACTS
+        contacts = self._dc_sample_contacts(activation) or _get_segment_contacts(10)
 
         blocks = [
             self._header("✏️ Content Enrichment & Personalisation"),
@@ -331,13 +316,22 @@ class ContentApprovalAgent(BaseAgent):
             except Exception as e:
                 logger.exception("LLM content generation failed: %s", e)
 
+        from modules.synthetic_data import get_enriched_profile
         first_name = contact["name"].split()[0]
-        lifestyle = contact.get("lifestyle", "valued customer")
-        interests = contact.get("interests", "your favourite things")
+        pid = contact.get("id", contact["name"].lower().replace(" ", "_"))
+        p = get_enriched_profile(pid)
+        ai = p["ai_insights"]
+        ps = p["psychographics"]
+        ca = p["channel_affinity"]
+        ba = p["brand_affinity"]
+        offer_pct = ai.get("optimal_discount_pct", 20)
+        brand = list(ba["top_brands"].keys())[0] if ba["top_brands"] else "your favorites"
         return (
-            f"Hi {first_name}! As a {lifestyle}, "
-            f"we know you enjoy {interests}. "
-            f"Here's an exclusive offer just for you — enjoy 20% off your next purchase!"
+            f"Hi {first_name}! As a {ps['lifestyle_segment']}, "
+            f"we know you enjoy {', '.join(ps['interests'][:2])}. "
+            f"Get {offer_pct}% off {brand} — "
+            f"{ai['next_best_action']}. "
+            f"Best via {ca['preferred_channel']} at {ca['best_contact_time']}."
         )
 
     def _get_campaign_brief(self, activation: dict | None) -> str:
@@ -378,7 +372,7 @@ class ContentApprovalAgent(BaseAgent):
             self._header("📋 Content Approval Request"),
             self._section(
                 f"*Activation:* {activation.get('segment_name', 'N/A')}\n"
-                f"*Contacts previewed:* {len(SAMPLE_CONTACTS)}\n"
+                f"*Contacts previewed:* 10\n"
                 f"*Enrichment:* Data Cloud Individual profiles + engagement data applied"
             ),
             self._divider(),

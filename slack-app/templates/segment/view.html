@@ -185,11 +185,7 @@
 
 {% block scripts %}
 <script>
-const profiles = [
-    {name:'Priya Sharma', tier:'Gold', churn:0.85, lastPurchase:42, sentiment:'Happy', engagement:0.92},
-    {name:'James Carter', tier:'Platinum', churn:0.91, lastPurchase:55, sentiment:'Satisfied', engagement:0.85},
-    {name:'Aisha Khan', tier:'Gold', churn:0.83, lastPurchase:38, sentiment:'Excited', engagement:0.88},
-];
+const profiles = {{ enriched_profiles | tojson | safe }};
 
 const pivotData = {{ pivot_data | tojson | safe }};
 
@@ -268,14 +264,24 @@ function sendMsg() {
     if (window._inspect) {
         window._inspect = false;
         input.placeholder = 'Ask about this segment…';
-        setTimeout(() => {
-            const p = profiles.find(pr => pr.name.toLowerCase().includes(text.toLowerCase()));
-            if (p) {
-                addBotMsg(`✅ <strong>${p.name}</strong> found!\n• Tier: ${p.tier}\n• Churn Risk: ${p.churn}\n• Last Purchase: ${p.lastPurchase}d ago\n• Sentiment: ${p.sentiment}\n• Engagement: ${p.engagement}`);
-            } else {
-                addBotMsg(`❌ <strong>${text}</strong> not found in this segment.`);
-            }
-        }, 500);
+        addBotMsg(`🔎 Inspecting <strong>${text}</strong>…`);
+        fetch('/api/segment/inspect', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name: text, segment_id: '{{ segment.id if segment else "latest" }}'})
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) { addBotMsg(`❌ ${data.error}`); return; }
+            let html = data.found
+                ? `✅ <strong>${text}</strong> found in segment!\n\n<strong>Why they qualify:</strong>\n`
+                : `❌ <strong>${text}</strong> does not match this segment.\n\n<strong>Profile details:</strong>\n`;
+            (data.reasons || []).forEach(r => {
+                html += `• <strong>${r.attribute}</strong>: <code>${r.value}</code> <em>(${r.rule_summary})</em>\n`;
+            });
+            addBotMsg(html);
+        })
+        .catch(() => addBotMsg(`Could not inspect ${text}. Try again.`));
         return;
     }
     setTimeout(() => addBotMsg(`I can help you inspect profiles or view analytics. Use the buttons above.`), 400);

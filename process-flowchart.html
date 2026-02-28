@@ -243,6 +243,8 @@ graph TB
         Profile360Graph[("🌐 Profile 360<br/>Temporal Graph")]
         MCPRouter{"🔀 MCP Router<br/>/ Gateway"}
         ActAgent["🤖 Activation & Content Agent<br/>(LLM)"]
+        ApprovalAgent["✅ Approval Agent<br/>(LLM)"]
+        OrchAgent["🧭 Orchestration Agent<br/>(LLM)"]
     end
 
     %% ============================================
@@ -315,6 +317,14 @@ graph TB
     %% Step 3: Profile 360 to Activation Agent
     Profile360Graph ==>|"Deep Profile Resolve"| ActAgent
 
+    %% Step 3a: Approval loop for strategy + content
+    ActAgent ==>|"A2A Protocol:<br/>Approval Request"| ApprovalAgent
+    ApprovalAgent ==>|"A2A Protocol:<br/>Approval Signal"| ActAgent
+
+    %% Step 3b: Orchestration inputs
+    StratAgent ==>|"A2A Protocol:<br/>Campaign Debrief"| OrchAgent
+    ActAgent ==>|"A2A Protocol:<br/>Segment + Activation Assets"| OrchAgent
+
     %% Step 4: Image Generation Flow
     ActAgent -->|"Generate Image"| MCPRouter
     MCPRouter -->|"Request"| GenAI_Image
@@ -336,16 +346,17 @@ graph TB
     %% Step 6: Content Assembly
     ActAgent -.->|"Assemble Email"| ActAgent
     
-    %% Step 7: Channel Activation
-    ActAgent ==>|"Activate Channel"| MarketingCloud
-    ActAgent ==>|"Activate Channel"| PaidMedia
-    ActAgent ==>|"Activate Channel"| SocialMedia
+    %% Step 7: Channel Activation via Orchestration
+    OrchAgent ==>|"Activate Channel"| MarketingCloud
+    OrchAgent ==>|"Activate Channel"| PaidMedia
+    OrchAgent ==>|"Activate Channel"| SocialMedia
+    
 
     %% ============================================
     %% APPLY STYLING CLASSES
     %% ============================================
     class DW dataStore
-    class StratAgent,ActAgent llmAgent
+    class StratAgent,ActAgent,ApprovalAgent,OrchAgent llmAgent
     class Profile360Graph dataGraph
     class IoT,CSLogs,SocialInteractions dataStore
     class MCPRouter router
@@ -393,25 +404,25 @@ graph TB
     %% 15: Profile360Graph ==> ActAgent (Deep Profile Resolve to LLM Agent - purple, thick)
     linkStyle 15 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
     
-    %% 16: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
-    linkStyle 16 stroke-width:2px,stroke:#F57C00,color:#F57C00
+    %% 16: ActAgent ==> ApprovalAgent (A2A Approval Request - purple, thick)
+    linkStyle 16 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
     
-    %% 17: MCPRouter --> GenAI_Image (Query to External API - pink, solid, thin)
-    linkStyle 17 stroke-width:2px,stroke:#C2185B,color:#C2185B
+    %% 17: ApprovalAgent ==> ActAgent (A2A Approval Signal - purple, thick)
+    linkStyle 17 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
     
-    %% 18: GenAI_Image -.-> MCPRouter (Response to Router - orange, dashed)
-    linkStyle 18 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    %% 18: StratAgent ==> OrchAgent (A2A Campaign Debrief - purple, thick)
+    linkStyle 18 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
     
-    %% 19: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
-    linkStyle 19 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    %% 19: ActAgent ==> OrchAgent (A2A Assets - purple, thick)
+    linkStyle 19 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
     
     %% 20: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
     linkStyle 20 stroke-width:2px,stroke:#F57C00,color:#F57C00
     
-    %% 21: MCPRouter --> LiveAPI_Inventory (Query to BI API - cyan, solid, thin)
-    linkStyle 21 stroke-width:2px,stroke:#00BCD4,color:#00BCD4
+    %% 21: MCPRouter --> GenAI_Image (Query to External API - pink, solid, thin)
+    linkStyle 21 stroke-width:2px,stroke:#C2185B,color:#C2185B
     
-    %% 22: LiveAPI_Inventory -.-> MCPRouter (Response to Router - orange, dashed)
+    %% 22: GenAI_Image -.-> MCPRouter (Response to Router - orange, dashed)
     linkStyle 22 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
     
     %% 23: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
@@ -420,22 +431,34 @@ graph TB
     %% 24: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
     linkStyle 24 stroke-width:2px,stroke:#F57C00,color:#F57C00
     
-    %% 25: MCPRouter --> WeatherAPI (Query to BI API - cyan, solid, thin)
+    %% 25: MCPRouter --> LiveAPI_Inventory (Query to BI API - cyan, solid, thin)
     linkStyle 25 stroke-width:2px,stroke:#00BCD4,color:#00BCD4
     
-    %% 26: WeatherAPI -.-> MCPRouter (Response to Router - orange, dashed)
+    %% 26: LiveAPI_Inventory -.-> MCPRouter (Response to Router - orange, dashed)
     linkStyle 26 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
     
     %% 27: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
     linkStyle 27 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
     
-    %% 28: ActAgent -.-> ActAgent (Internal processing - purple, dashed)
-    linkStyle 28 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    %% 28: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
+    linkStyle 28 stroke-width:2px,stroke:#F57C00,color:#F57C00
     
-    %% 29-31: ActAgent ==> Activation Channels (Activate to Channels - gray, thick)
-    linkStyle 29 stroke-width:4px,stroke:#757575,color:#757575
-    linkStyle 30 stroke-width:4px,stroke:#757575,color:#757575
-    linkStyle 31 stroke-width:4px,stroke:#757575,color:#757575
+    %% 29: MCPRouter --> WeatherAPI (Query to BI API - cyan, solid, thin)
+    linkStyle 29 stroke-width:2px,stroke:#00BCD4,color:#00BCD4
+    
+    %% 30: WeatherAPI -.-> MCPRouter (Response to Router - orange, dashed)
+    linkStyle 30 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    
+    %% 31: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
+    linkStyle 31 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 32: ActAgent -.-> ActAgent (Internal processing - purple, dashed)
+    linkStyle 32 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 33-35: OrchAgent ==> Activation Channels (Activate to Channels - gray, thick)
+    linkStyle 33 stroke-width:4px,stroke:#757575,color:#757575
+    linkStyle 34 stroke-width:4px,stroke:#757575,color:#757575
+    linkStyle 35 stroke-width:4px,stroke:#757575,color:#757575
 
     %% ============================================
     %% CONTAINER BORDER STYLING
@@ -471,7 +494,9 @@ graph TB
             <ul>
                 <li><strong>Profile 360 Temporal Graph</strong>: A unified, time-series customer profile that aggregates data from multiple sources (IoT, social media, customer service logs) to create a comprehensive customer view</li>
                 <li><strong>MCP Router / Gateway</strong>: A central orchestration hub that routes requests between agents and external MCP (Model Context Protocol) tools</li>
-                <li><strong>Activation & Content Agent (LLM)</strong>: An AI agent responsible for generating personalized content, checking real-time conditions (inventory, weather), and activating marketing channels</li>
+                <li><strong>Activation & Content Agent (LLM)</strong>: Builds audience segments from campaign debriefs, derives psychographic insights from Profile 360, pulls external context (weather, inventory, location) via MCP tools, and uses these inputs for segment filters, enrichment, and dynamic personalized content; it next routes to the Approval Agent for segment/content approval, and finally sends approved payloads to the Orchestration Agent</li>
+                <li><strong>Approval Agent (LLM)</strong>: Approves segment strategy from the Activation & Content Agent and validates enrichment/personalization content from MCP tools</li>
+                <li><strong>Orchestration Agent (LLM)</strong>: Learns from campaign debriefs and segment/activation assets to build multi-channel journey orchestration flows</li>
             </ul>
             
             <h4>Signals from Edge</h4>
@@ -533,6 +558,10 @@ graph TB
             <ul>
                 <li><strong>Marketing Strategy Agent</strong> sends campaign intent to the <strong>Activation & Content Agent</strong> via A2A Protocol (thick purple arrow)</li>
                 <li><strong>Profile 360 Temporal Graph</strong> provides deep profile resolution to the <strong>Activation & Content Agent</strong> (thick purple arrow)</li>
+                <li><strong>Activation & Content Agent</strong> creates audience segments from the campaign debrief and psychographic insights, enriched with MCP context for segment filters and personalization</li>
+                <li><strong>Activation & Content Agent</strong> sends segment strategy and enrichment artifacts to the <strong>Approval Agent</strong>, which returns approval signals and guardrails</li>
+                <li><strong>Marketing Strategy Agent</strong> sends campaign debriefs to the <strong>Orchestration Agent</strong></li>
+                <li><strong>Activation & Content Agent</strong> provides approved, enriched audience segments and content payloads to the <strong>Orchestration Agent</strong></li>
             </ul>
             
             <h4>4. Content Generation and Context Gathering</h4>
@@ -541,19 +570,26 @@ graph TB
                 <li><strong>Image Generation</strong>: Requests custom images from the Generative Image Model API</li>
                 <li><strong>Inventory Check</strong>: Queries Live Inventory API for stock availability</li>
                 <li><strong>Weather Context</strong>: Retrieves location-based weather data from Weather Data API</li>
+                <li><strong>Location Coordinates</strong>: Retrieves geo coordinates and regional context from MCP tools</li>
                 <li>All responses flow back through the <strong>MCP Router</strong> to the <strong>Activation & Content Agent</strong></li>
             </ul>
             
             <h4>5. Content Assembly and Delivery</h4>
             <ul>
                 <li><strong>Activation & Content Agent</strong> assembles the final marketing content (email, ads, etc.) using all gathered context</li>
-                <li>The agent activates the appropriate channels:
+                <li>The orchestration flow activates the appropriate channels:
                     <ul>
                         <li><strong>Marketing Cloud</strong> for email delivery</li>
                         <li><strong>Paid Media</strong> for advertising campaigns</li>
                         <li><strong>Social Media</strong> for social marketing</li>
                     </ul>
                 </li>
+            </ul>
+            
+            <h4>6. Journey Orchestration and Multi-Channel Flow</h4>
+            <ul>
+                <li><strong>Orchestration Agent</strong> generates a multi-channel journey flow and delivers activated content to the corresponding channels</li>
+                <li>Example prompt: "Split the audience by a decision split on Purchase Intent into two groups. Activate group 1 (higher purchase intent) to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event, activate to Marketing Cloud - Email. Activate group 2 to TTD."</li>
             </ul>
             
             <h3>Arrow Styles and Conventions</h3>
@@ -591,6 +627,8 @@ graph TB
             <p>A communication protocol between LLM agents that enables:</p>
             <ul>
                 <li>Strategic intent transmission from Marketing Strategy Agent to Activation & Content Agent</li>
+                <li>Approval and compliance feedback between Activation & Content Agent and Approval Agent</li>
+                <li>Orchestration inputs from Marketing Strategy Agent and Activation & Content Agent into Orchestration Agent</li>
                 <li>Structured data exchange between AI agents</li>
             </ul>
             

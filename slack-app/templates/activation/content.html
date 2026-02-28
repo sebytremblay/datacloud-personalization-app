@@ -25,55 +25,55 @@
     <details open style="margin-bottom:16px;">
         <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">📋 Attributes</summary>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Name" checked onchange="rebuildContent()"> Name</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Gender" onchange="rebuildContent()"> Gender</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Last 5 Purchases" onchange="rebuildContent()"> Last 5 Purchases</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Country of Residence" onchange="rebuildContent()"> Country of Residence</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Loyalty Tier" checked onchange="rebuildContent()"> Loyalty Tier</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Email" onchange="rebuildContent()"> Email</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Phone" onchange="rebuildContent()"> Phone</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Age Group" onchange="rebuildContent()"> Age Group</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Name" checked onchange="updateEnrichment()"> Name</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Gender" onchange="updateEnrichment()"> Gender</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Last 5 Purchases" onchange="updateEnrichment()"> Last 5 Purchases</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Country of Residence" onchange="updateEnrichment()"> Country of Residence</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Loyalty Tier" checked onchange="updateEnrichment()"> Loyalty Tier</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Email" onchange="updateEnrichment()"> Email</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Phone" onchange="updateEnrichment()"> Phone</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="attr" data-field="Age Group" onchange="updateEnrichment()"> Age Group</label>
         </div>
     </details>
 
     <details open style="margin-bottom:16px;">
         <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">📊 Structured Insights (AI-Powered)</summary>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="CLV" checked onchange="rebuildContent()"> CLV (Customer Lifetime Value)</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Purchase Propensity" onchange="rebuildContent()"> Purchase Propensity</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Churn Risk" onchange="rebuildContent()"> Churn Risk</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Preferred Channel" checked onchange="rebuildContent()"> Preferred Channel</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Next Best Action" onchange="rebuildContent()"> Next Best Action</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Discount Sensitivity" onchange="rebuildContent()"> Discount Sensitivity</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Engagement Trend" onchange="rebuildContent()"> Engagement Trend</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="CLV" checked onchange="updateEnrichment()"> CLV (Customer Lifetime Value)</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Purchase Propensity" onchange="updateEnrichment()"> Purchase Propensity</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Churn Risk" onchange="updateEnrichment()"> Churn Risk</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Preferred Channel" checked onchange="updateEnrichment()"> Preferred Channel</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Next Best Action" onchange="updateEnrichment()"> Next Best Action</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Discount Sensitivity" onchange="updateEnrichment()"> Discount Sensitivity</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="structured" data-field="Engagement Trend" onchange="updateEnrichment()"> Engagement Trend</label>
         </div>
     </details>
 
     <details open style="margin-bottom:16px;">
         <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">🧠 Psychographic Insights</summary>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Lifestyle Segment" checked onchange="rebuildContent()"> Lifestyle Segment</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Personality" onchange="rebuildContent()"> Personality Traits</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Interests" onchange="rebuildContent()"> Interests</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Decision Style" onchange="rebuildContent()"> Decision Style</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Price Sensitivity" onchange="rebuildContent()"> Price Sensitivity</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Lifestyle Segment" checked onchange="updateEnrichment()"> Lifestyle Segment</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Personality" onchange="updateEnrichment()"> Personality Traits</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Interests" onchange="updateEnrichment()"> Interests</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Decision Style" onchange="updateEnrichment()"> Decision Style</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Price Sensitivity" onchange="updateEnrichment()"> Price Sensitivity</label>
         </div>
     </details>
 
     <details open style="margin-bottom:16px;">
         <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">🏷️ Brand & Product Affinity</summary>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="brand" data-field="Top Brands" onchange="rebuildContent()"> Top Brands</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="brand" data-field="Categories Browsed" onchange="rebuildContent()"> Categories Browsed</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="brand" data-field="Sessions 30d" onchange="rebuildContent()"> Clickstream Sessions (30d)</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="brand" data-field="Top Brands" onchange="updateEnrichment()"> Top Brands</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="brand" data-field="Categories Browsed" onchange="updateEnrichment()"> Categories Browsed</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="brand" data-field="Sessions 30d" onchange="updateEnrichment()"> Clickstream Sessions (30d)</label>
         </div>
     </details>
 
     <details open style="margin-bottom:16px;">
         <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">💬 Sentiment & Engagement</summary>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Sentiment" checked onchange="rebuildContent()"> Sentiment</label>
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Purchase Intent" checked onchange="rebuildContent()"> Purchase Intent</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Sentiment" checked onchange="updateEnrichment()"> Sentiment</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Purchase Intent" checked onchange="updateEnrichment()"> Purchase Intent</label>
         </div>
     </details>
 </div>
@@ -81,8 +81,8 @@
 <div class="card">
     <h2>👤 Content Preview</h2>
     <div class="form-group">
-        <label>Select Contact</label>
-        <select class="form-control" id="contact-select" onchange="showContact(this.value)" style="width:300px;">
+        <label>Select Contact from Segment</label>
+        <select class="form-control" id="contact-select" onchange="updateEnrichment()" style="width:400px;">
             {% for c in sample_contacts %}
             <option value="{{ loop.index0 }}">{{ c.name }} — {{ c.tier }} • {{ c.preferred_channel or c.channel }}</option>
             {% endfor %}
@@ -99,10 +99,22 @@
             <div>
                 <h3>Generated Prompt</h3>
                 <div id="gen-prompt" style="background:var(--sf-light);padding:12px;border-radius:6px;font-size:13px;font-style:italic;">
+                    Select a contact and check enrichment fields, then generate content.
+                </div>
+                <div style="margin-top:12px;">
+                    <button class="btn btn-primary" id="generate-btn" onclick="generateContent()">
+                        🤖 Generate Content with LLM
+                    </button>
                 </div>
                 <h3 style="margin-top:16px;">Generated Content</h3>
-                <div id="gen-content" style="background:#e8f5e9;padding:12px;border-radius:6px;font-size:13px;">
+                <div id="gen-content" style="background:#e8f5e9;padding:12px;border-radius:6px;font-size:13px;min-height:40px;">
+                    <span style="color:var(--sf-gray-3);">Click "Generate Content with LLM" to create personalised content.</span>
                 </div>
+            </div>
+        </div>
+        <div id="offer-image-section" style="display:none;margin-top:16px;">
+            <h3>🖼️ Generated Offer Image</h3>
+            <div id="offer-image-container" style="display:flex;justify-content:center;padding:16px;background:var(--sf-gray-1);border-radius:8px;">
             </div>
         </div>
     </div>
@@ -167,100 +179,122 @@
 
 {% block scripts %}
 <script>
-const contacts = {{ sample_contacts | tojson | safe }};
+var contacts = {{ sample_contacts | tojson | safe }};
+var activationId = '{{ activation.id if activation else "unknown" }}';
 
-const fieldMap = {
-    'Name': c => c.name,
-    'Gender': c => c.gender || 'N/A',
-    'Country of Residence': c => c.country || 'N/A',
-    'Loyalty Tier': c => c.tier,
-    'Email': c => c.email,
-    'Phone': c => c.phone || 'N/A',
-    'Age Group': c => c.ageGroup || 'N/A',
-    'CLV': c => c.clv || 'N/A',
-    'Purchase Propensity': c => c.purchase_intent || c.intent || 'N/A',
-    'Churn Risk': c => c.churn_risk || 'N/A',
-    'Preferred Channel': c => c.preferred_channel || c.channel || 'N/A',
-    'Next Best Action': c => c.next_best_action || 'N/A',
-    'Discount Sensitivity': c => c.discount_sensitivity || 'N/A',
-    'Engagement Trend': c => c.engagement_trend || 'N/A',
-    'Lifestyle Segment': c => c.lifestyle || 'N/A',
-    'Personality': c => c.personality || 'N/A',
-    'Interests': c => c.interests || 'N/A',
-    'Decision Style': c => c.decision_style || 'N/A',
-    'Price Sensitivity': c => c.price_sensitivity || 'N/A',
-    'Top Brands': c => c.top_brands || 'N/A',
-    'Categories Browsed': c => c.categories_browsed || 'N/A',
-    'Sessions 30d': c => c.sessions_30d || 'N/A',
-    'Sentiment': c => c.sentiment || 'N/A',
-    'Purchase Intent': c => c.purchase_intent || c.intent || 'N/A',
+var fieldMap = {
+    'Name': function(c) { return c.name; },
+    'Gender': function(c) { return c.gender || 'N/A'; },
+    'Country of Residence': function(c) { return c.country || 'N/A'; },
+    'Loyalty Tier': function(c) { return c.tier; },
+    'Email': function(c) { return c.email; },
+    'Phone': function(c) { return c.phone || 'N/A'; },
+    'Age Group': function(c) { return c.ageGroup || 'N/A'; },
+    'CLV': function(c) { return c.clv || 'N/A'; },
+    'Purchase Propensity': function(c) { return c.purchase_intent || c.intent || 'N/A'; },
+    'Churn Risk': function(c) { return c.churn_risk || 'N/A'; },
+    'Preferred Channel': function(c) { return c.preferred_channel || c.channel || 'N/A'; },
+    'Next Best Action': function(c) { return c.next_best_action || 'N/A'; },
+    'Discount Sensitivity': function(c) { return c.discount_sensitivity || 'N/A'; },
+    'Engagement Trend': function(c) { return c.engagement_trend || 'N/A'; },
+    'Lifestyle Segment': function(c) { return c.lifestyle || 'N/A'; },
+    'Personality': function(c) { return c.personality || 'N/A'; },
+    'Interests': function(c) { return c.interests || 'N/A'; },
+    'Decision Style': function(c) { return c.decision_style || 'N/A'; },
+    'Price Sensitivity': function(c) { return c.price_sensitivity || 'N/A'; },
+    'Top Brands': function(c) { return c.top_brands || 'N/A'; },
+    'Categories Browsed': function(c) { return c.categories_browsed || 'N/A'; },
+    'Sessions 30d': function(c) { return c.sessions_30d || 'N/A'; },
+    'Sentiment': function(c) { return c.sentiment || 'N/A'; },
+    'Purchase Intent': function(c) { return c.purchase_intent || c.intent || 'N/A'; }
 };
 
 function getSelectedFields() {
-    return Array.from(document.querySelectorAll('.enrich-field:checked')).map(el => el.dataset.field);
+    return Array.from(document.querySelectorAll('.enrich-field:checked')).map(function(el) { return el.dataset.field; });
 }
 window.getSelectedFields = getSelectedFields;
 
-function showContact(idx) {
-    rebuildContent();
-}
+function updateEnrichment() {
+    var idx = document.getElementById('contact-select').value;
+    var c = contacts[idx];
+    var selected = getSelectedFields();
 
-function rebuildContent() {
-    const idx = document.getElementById('contact-select').value;
-    const c = contacts[idx];
-    const selected = getSelectedFields();
-
-    // Rebuild enrichment table
-    const table = document.getElementById('enrichment-table');
-    let html = '';
-    for (const field of selected) {
-        const val = fieldMap[field] ? fieldMap[field](c) : '—';
-        html += `<tr style="border-bottom:1px solid var(--sf-gray-2);">
-            <td style="padding:6px;font-weight:600;">${field}</td>
-            <td style="padding:6px;">${val}</td></tr>`;
+    var table = document.getElementById('enrichment-table');
+    var html = '';
+    for (var i = 0; i < selected.length; i++) {
+        var field = selected[i];
+        var val = fieldMap[field] ? fieldMap[field](c) : '\u2014';
+        html += '<tr style="border-bottom:1px solid var(--sf-gray-2);">' +
+            '<td style="padding:6px;font-weight:600;">' + field + '</td>' +
+            '<td style="padding:6px;">' + val + '</td></tr>';
     }
     table.innerHTML = html || '<tr><td style="padding:6px;color:var(--sf-gray-3);">No fields selected</td></tr>';
 
-    const parts = [];
-    const ch = c.preferred_channel || c.channel || 'Email';
-    if (selected.includes('Preferred Channel')) parts.push(`a personalised ${ch} message`);
+    var parts = [];
+    var ch = c.preferred_channel || c.channel || 'Email';
+    if (selected.indexOf('Preferred Channel') !== -1) parts.push('a personalised ' + ch + ' message');
     else parts.push('a personalised message');
-    parts.push(`for ${c.name}`);
-    if (selected.includes('Loyalty Tier')) parts.push(`a ${c.tier} tier customer`);
-    if (selected.includes('CLV')) parts.push(`CLV ${c.clv}`);
-    if (selected.includes('Purchase Intent') || selected.includes('Purchase Propensity')) parts.push(`with ${c.purchase_intent || c.intent} purchase propensity`);
-    if (selected.includes('Sentiment')) parts.push(`sentiment: ${c.sentiment}`);
-    if (selected.includes('Lifestyle Segment')) parts.push(`lifestyle: ${c.lifestyle}`);
-    if (selected.includes('Interests')) parts.push(`interests: ${c.interests}`);
-    if (selected.includes('Top Brands')) parts.push(`loves: ${c.top_brands}`);
-    if (selected.includes('Decision Style')) parts.push(`decision style: ${c.decision_style}`);
-    if (selected.includes('Next Best Action')) parts.push(`next best action: ${c.next_best_action}`);
+    parts.push('for ' + c.name);
+    for (var j = 0; j < selected.length; j++) {
+        var f = selected[j];
+        if (f !== 'Name' && f !== 'Preferred Channel') {
+            var v = fieldMap[f] ? fieldMap[f](c) : '';
+            if (v && v !== 'N/A') parts.push(f + ': ' + v);
+        }
+    }
+    document.getElementById('gen-prompt').textContent = 'Generate ' + parts.join(', ') + '.';
+}
 
-    document.getElementById('gen-prompt').textContent = `Generate ${parts.join(', ')}.`;
+function generateContent() {
+    var idx = document.getElementById('contact-select').value;
+    var c = contacts[idx];
+    var selected = getSelectedFields();
 
-    const firstName = c.name.split(' ')[0];
-    let content = `Hi ${firstName}!`;
-    if (selected.includes('Loyalty Tier')) content += ` As a valued ${c.tier} member,`;
-    if (selected.includes('Lifestyle Segment')) content += ` we see you're a ${c.lifestyle}.`;
-    if (selected.includes('Interests')) content += ` Since you enjoy ${c.interests},`;
-    if (selected.includes('Top Brands')) content += ` and love brands like ${c.top_brands},`;
-    content += ` we've curated something special for you.`;
-    if (selected.includes('Next Best Action')) content += ` ${c.next_best_action}.`;
-    else content += ` Enjoy 20% off your next purchase!`;
-    document.getElementById('gen-content').textContent = content;
+    var btn = document.getElementById('generate-btn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Generating with LLM…';
+    document.getElementById('gen-content').innerHTML = '<span style="color:var(--sf-gray-3);">Generating personalised content…</span>';
+
+    fetch('/api/activation/' + activationId + '/generate-content', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({contact: c, fields: selected})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        btn.disabled = false;
+        btn.textContent = '🤖 Generate Content with LLM';
+        if (data.error) {
+            document.getElementById('gen-content').textContent = 'Error: ' + data.error;
+            return;
+        }
+        document.getElementById('gen-content').textContent = data.content || '';
+        if (data.prompt) {
+            document.getElementById('gen-prompt').textContent = data.prompt;
+        }
+        if (data.offer_svg) {
+            document.getElementById('offer-image-section').style.display = 'block';
+            document.getElementById('offer-image-container').innerHTML = data.offer_svg;
+        }
+    })
+    .catch(function(err) {
+        btn.disabled = false;
+        btn.textContent = '🤖 Generate Content with LLM';
+        document.getElementById('gen-content').textContent = 'Failed to generate content. Please try again.';
+    });
 }
 
 function submitForApproval() {
-    fetch('/api/activation/{{ activation.id if activation else "unknown" }}/content', {
+    fetch('/api/activation/' + activationId + '/content', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({status:'Submitted for Approval', contacts: contacts.map(c=>c.name), fields: getSelectedFields()})
+        body: JSON.stringify({status:'Submitted for Approval', contacts: contacts.map(function(c){return c.name;}), fields: getSelectedFields()})
     }).then(function(r){ return r.json(); }).then(function(d){
         if (d.slack_redirect_url) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:12px;background:#d4edda;">Content submitted for approval! Redirecting to Slack…</p>'); setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200); }
         else alert('Content submitted for approval!');
     });
 }
 function approve() {
-    fetch('/api/activation/{{ activation.id if activation else "unknown" }}/content/approve', {
+    fetch('/api/activation/' + activationId + '/content/approve', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({by: 'Senior Content Specialist'})
     }).then(function(r){ return r.json(); }).then(function(d){
@@ -269,7 +303,7 @@ function approve() {
     });
 }
 function reject() {
-    fetch('/api/activation/{{ activation.id if activation else "unknown" }}/content/reject', {
+    fetch('/api/activation/' + activationId + '/content/reject', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({by: 'Senior Content Specialist'})
     }).then(function(r){ return r.json(); }).then(function(d){
@@ -278,21 +312,18 @@ function reject() {
     });
 }
 
-// Apply stored enrichment fields (so Content Specialist sees manually added insights)
 function applyEnrichmentFields(fieldList) {
     if (!Array.isArray(fieldList) || fieldList.length === 0) return;
     document.querySelectorAll('.enrich-field').forEach(function(cb) {
         cb.checked = fieldList.indexOf(cb.dataset.field) !== -1;
     });
-    if (typeof rebuildContent === 'function') rebuildContent();
+    updateEnrichment();
 }
-const initialEnrichmentFields = {{ enrichment_fields | tojson | safe }};
+var initialEnrichmentFields = {{ enrichment_fields | tojson | safe }};
 applyEnrichmentFields(initialEnrichmentFields);
 
-// Fetch latest from API so Specialist always sees saved insights (avoids stale or overwritten state)
-var contentActivationId = '{{ activation.id if activation else "" }}';
-if (contentActivationId) {
-    fetch('/api/activation/' + contentActivationId + '/content')
+if (activationId && activationId !== 'unknown') {
+    fetch('/api/activation/' + activationId + '/content')
         .then(function(r) { return r.json(); })
         .then(function(data) {
             var saved = data.fields || data.enrichment_fields;
@@ -307,6 +338,8 @@ if (contentActivationId) {
 document.querySelectorAll('.enrich-field').forEach(function(cb) { cb.disabled = true; });
 document.querySelectorAll('.enrich-check').forEach(function(el) { el.style.opacity = '0.6'; el.style.cursor = 'not-allowed'; });
 {% endif %}
+
+updateEnrichment();
 </script>
 {% endblock %}
 

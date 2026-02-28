@@ -495,3 +495,122 @@ ENRICHMENT_FIELDS = {
         "source": "clickstream",
     },
 }
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# SHARED MEMBER NAMES — single source of truth for all agents & templates
+# ══════════════════════════════════════════════════════════════════════════════
+
+SEGMENT_MEMBER_NAMES = [
+    "Priya Sharma", "James Carter", "Aisha Khan", "Raj Patel", "Emily Chen",
+    "Carlos Mendez", "Sophie Martin", "Kenji Tanaka", "Fatima Al-Rashid",
+    "Oliver Wright", "Lena Müller", "David Kim", "Maria Garcia", "Yuki Sato",
+    "Amara Okafor", "Lucas Silva", "Nina Petrova", "Hassan Ali", "Chloe Brown",
+    "Marco Rossi", "Ananya Gupta", "Thomas Anderson", "Mei Lin", "Daniel Osei",
+    "Isabella Santos", "Alex Johansson", "Sakura Yamamoto", "Ahmed Hassan",
+    "Victoria Palmer", "Ravi Krishnan",
+]
+
+
+def build_enriched_member_list(count: int = 10) -> list[dict]:
+    """Build a list of enriched member dicts from synthetic data (single source for Slack & DC)."""
+    members = []
+    for name in SEGMENT_MEMBER_NAMES[:count]:
+        pid = name.lower().replace(" ", "_")
+        p = get_enriched_profile(pid)
+        ai = p["ai_insights"]
+        ps = p["psychographics"]
+        ca = p["channel_affinity"]
+        ba = p["brand_affinity"]
+        cs = p["clickstream"]
+        members.append({
+            "id": pid,
+            "name": name,
+            "email": f"{name.split()[0].lower()}@example.com",
+            "tier": ai["clv_segment"],
+            "purchase_intent": ai["purchase_propensity_label"],
+            "sentiment": ai["sentiment_label"],
+            "preferred_channel": ca["preferred_channel"],
+            "channel": ca["preferred_channel"],
+            "lifestyle": ps["lifestyle_segment"],
+            "interests": ", ".join(ps["interests"][:3]),
+            "top_brands": ", ".join(list(ba["top_brands"].keys())[:3]),
+            "clv": f"${ai['customer_lifetime_value']:,.0f}",
+            "clv_segment": ai["clv_segment"],
+            "next_best_action": ai["next_best_action"],
+            "personality": ", ".join(ps["personality_traits"][:2]),
+            "decision_style": ps["decision_style"],
+            "price_sensitivity": ps["price_sensitivity"],
+            "sessions_30d": cs["sessions_last_30d"],
+            "categories_browsed": ", ".join(cs["categories_browsed"][:3]),
+            "churn_risk": ai["churn_risk_label"],
+            "discount_sensitivity": ai["discount_sensitivity"],
+            "engagement_trend": ai["engagement_trend"],
+            "gender": "N/A",
+            "country": "N/A",
+            "phone": "N/A",
+            "ageGroup": "N/A",
+        })
+    return members
+
+
+def generate_offer_image_svg(contact: dict) -> str:
+    """Generate a dynamic SVG offer card based on the contact's enrichment data."""
+    name = contact.get("name", "Customer")
+    first_name = name.split()[0]
+    lifestyle = contact.get("lifestyle", "valued customer")
+    discount = contact.get("discount_sensitivity", "Medium")
+    top_brands = contact.get("top_brands", "")
+    channel = contact.get("preferred_channel", contact.get("channel", "Email"))
+
+    offer_map = {"High": "30%", "Medium": "20%", "Low": "15%"}
+    offer_pct = offer_map.get(discount, "20%")
+
+    color_schemes = {
+        "Premium Urban Professional": ("#1a1a2e", "#e94560", "#ffffff"),
+        "Digital Native Explorer": ("#0f3460", "#16a085", "#ffffff"),
+        "Eco-Conscious Minimalist": ("#2d6a4f", "#95d5b2", "#1a1a1a"),
+        "Luxury Lifestyle Enthusiast": ("#2c003e", "#d4af37", "#ffffff"),
+        "Active Wellness Seeker": ("#ff6b35", "#004e89", "#ffffff"),
+        "Budget-Smart Shopper": ("#0176d3", "#fe9339", "#ffffff"),
+        "Tech-Forward Innovator": ("#121212", "#00d4ff", "#ffffff"),
+        "Family-First Planner": ("#5b2c6f", "#f39c12", "#ffffff"),
+        "Social Trendsetter": ("#c0392b", "#2c3e50", "#ffffff"),
+        "Culturally Curious Traveler": ("#1e8449", "#f4d03f", "#1a1a1a"),
+    }
+    bg1, accent, text_color = color_schemes.get(
+        lifestyle, ("#0176d3", "#fe9339", "#ffffff")
+    )
+    brand_text = top_brands.split(",")[0].strip() if top_brands else "your favorites"
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="280" viewBox="0 0 480 280">'
+        f'<defs>'
+        f'<linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">'
+        f'<stop offset="0%" style="stop-color:{bg1}"/>'
+        f'<stop offset="100%" style="stop-color:{accent};stop-opacity:0.85"/>'
+        f'</linearGradient>'
+        f'<filter id="glow"><feGaussianBlur stdDeviation="2" result="blur"/>'
+        f'<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+        f'</defs>'
+        f'<rect width="480" height="280" rx="16" fill="url(#bg)"/>'
+        f'<circle cx="400" cy="60" r="80" fill="{accent}" opacity="0.15"/>'
+        f'<circle cx="440" cy="220" r="50" fill="{text_color}" opacity="0.05"/>'
+        f'<text x="32" y="44" font-family="system-ui,-apple-system,sans-serif" font-size="12" '
+        f'font-weight="600" letter-spacing="2" fill="{text_color}" opacity="0.6">EXCLUSIVE OFFER</text>'
+        f'<text x="32" y="80" font-family="system-ui,-apple-system,sans-serif" font-size="16" '
+        f'fill="{text_color}" opacity="0.9">Hi {first_name},</text>'
+        f'<text x="32" y="130" font-family="system-ui,-apple-system,sans-serif" font-size="52" '
+        f'font-weight="800" fill="{text_color}" filter="url(#glow)">{offer_pct} OFF</text>'
+        f'<text x="32" y="158" font-family="system-ui,-apple-system,sans-serif" font-size="15" '
+        f'fill="{text_color}" opacity="0.85">on {brand_text} &amp; more</text>'
+        f'<text x="32" y="185" font-family="system-ui,-apple-system,sans-serif" font-size="12" '
+        f'fill="{text_color}" opacity="0.6">Curated for your '
+        f'{lifestyle.lower() if lifestyle else "unique"} lifestyle</text>'
+        f'<rect x="32" y="210" width="150" height="38" rx="19" fill="{text_color}"/>'
+        f'<text x="107" y="234" font-family="system-ui,-apple-system,sans-serif" font-size="13" '
+        f'font-weight="700" fill="{bg1}" text-anchor="middle">Shop Now \u2192</text>'
+        f'<text x="448" y="264" font-family="system-ui,-apple-system,sans-serif" font-size="10" '
+        f'fill="{text_color}" opacity="0.4" text-anchor="end">Delivered via {channel}</text>'
+        f'</svg>'
+    )

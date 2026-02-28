@@ -67,6 +67,8 @@ graph TB
         Profile360Graph[("🌐 Profile 360<br/>Temporal Graph")]
         MCPRouter{"🔀 MCP Router<br/>/ Gateway"}
         ActAgent["🤖 Activation & Content Agent<br/>(LLM)"]
+        ApprovalAgent["✅ Approval Agent<br/>(LLM)"]
+        OrchAgent["🧭 Orchestration Agent<br/>(LLM)"]
     end
 
     %% ============================================
@@ -139,6 +141,14 @@ graph TB
     %% Step 3: Profile 360 to Activation Agent
     Profile360Graph ==>|"Deep Profile Resolve"| ActAgent
 
+    %% Step 3a: Approval loop for strategy + content
+    ActAgent ==>|"A2A Protocol:<br/>Approval Request"| ApprovalAgent
+    ApprovalAgent ==>|"A2A Protocol:<br/>Approval Signal"| ActAgent
+
+    %% Step 3b: Orchestration inputs
+    StratAgent ==>|"A2A Protocol:<br/>Campaign Debrief"| OrchAgent
+    ActAgent ==>|"A2A Protocol:<br/>Segment + Activation Assets"| OrchAgent
+
     %% Step 4: Image Generation Flow
     ActAgent -->|"Generate Image"| MCPRouter
     MCPRouter -->|"Request"| GenAI_Image
@@ -160,16 +170,17 @@ graph TB
     %% Step 6: Content Assembly
     ActAgent -.->|"Assemble Email"| ActAgent
     
-    %% Step 7: Channel Activation
-    ActAgent ==>|"Activate Channel"| MarketingCloud
-    ActAgent ==>|"Activate Channel"| PaidMedia
-    ActAgent ==>|"Activate Channel"| SocialMedia
+    %% Step 7: Channel Activation via Orchestration
+    OrchAgent ==>|"Activate Channel"| MarketingCloud
+    OrchAgent ==>|"Activate Channel"| PaidMedia
+    OrchAgent ==>|"Activate Channel"| SocialMedia
+    
 
     %% ============================================
     %% APPLY STYLING CLASSES
     %% ============================================
     class DW dataStore
-    class StratAgent,ActAgent llmAgent
+    class StratAgent,ActAgent,ApprovalAgent,OrchAgent llmAgent
     class Profile360Graph dataGraph
     class IoT,CSLogs,SocialInteractions dataStore
     class MCPRouter router
@@ -217,25 +228,25 @@ graph TB
     %% 15: Profile360Graph ==> ActAgent (Deep Profile Resolve to LLM Agent - purple, thick)
     linkStyle 15 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
     
-    %% 16: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
-    linkStyle 16 stroke-width:2px,stroke:#F57C00,color:#F57C00
+    %% 16: ActAgent ==> ApprovalAgent (A2A Approval Request - purple, thick)
+    linkStyle 16 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
     
-    %% 17: MCPRouter --> GenAI_Image (Query to External API - pink, solid, thin)
-    linkStyle 17 stroke-width:2px,stroke:#C2185B,color:#C2185B
+    %% 17: ApprovalAgent ==> ActAgent (A2A Approval Signal - purple, thick)
+    linkStyle 17 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
     
-    %% 18: GenAI_Image -.-> MCPRouter (Response to Router - orange, dashed)
-    linkStyle 18 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    %% 18: StratAgent ==> OrchAgent (A2A Campaign Debrief - purple, thick)
+    linkStyle 18 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
     
-    %% 19: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
-    linkStyle 19 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    %% 19: ActAgent ==> OrchAgent (A2A Assets - purple, thick)
+    linkStyle 19 stroke-width:4px,stroke:#7B1FA2,color:#7B1FA2
     
     %% 20: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
     linkStyle 20 stroke-width:2px,stroke:#F57C00,color:#F57C00
     
-    %% 21: MCPRouter --> LiveAPI_Inventory (Query to BI API - cyan, solid, thin)
-    linkStyle 21 stroke-width:2px,stroke:#00BCD4,color:#00BCD4
+    %% 21: MCPRouter --> GenAI_Image (Query to External API - pink, solid, thin)
+    linkStyle 21 stroke-width:2px,stroke:#C2185B,color:#C2185B
     
-    %% 22: LiveAPI_Inventory -.-> MCPRouter (Response to Router - orange, dashed)
+    %% 22: GenAI_Image -.-> MCPRouter (Response to Router - orange, dashed)
     linkStyle 22 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
     
     %% 23: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
@@ -244,22 +255,34 @@ graph TB
     %% 24: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
     linkStyle 24 stroke-width:2px,stroke:#F57C00,color:#F57C00
     
-    %% 25: MCPRouter --> WeatherAPI (Query to BI API - cyan, solid, thin)
+    %% 25: MCPRouter --> LiveAPI_Inventory (Query to BI API - cyan, solid, thin)
     linkStyle 25 stroke-width:2px,stroke:#00BCD4,color:#00BCD4
     
-    %% 26: WeatherAPI -.-> MCPRouter (Response to Router - orange, dashed)
+    %% 26: LiveAPI_Inventory -.-> MCPRouter (Response to Router - orange, dashed)
     linkStyle 26 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
     
     %% 27: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
     linkStyle 27 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
     
-    %% 28: ActAgent -.-> ActAgent (Internal processing - purple, dashed)
-    linkStyle 28 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    %% 28: ActAgent --> MCPRouter (Request to Router - orange, solid, thin)
+    linkStyle 28 stroke-width:2px,stroke:#F57C00,color:#F57C00
     
-    %% 29-31: ActAgent ==> Activation Channels (Activate to Channels - gray, thick)
-    linkStyle 29 stroke-width:4px,stroke:#757575,color:#757575
-    linkStyle 30 stroke-width:4px,stroke:#757575,color:#757575
-    linkStyle 31 stroke-width:4px,stroke:#757575,color:#757575
+    %% 29: MCPRouter --> WeatherAPI (Query to BI API - cyan, solid, thin)
+    linkStyle 29 stroke-width:2px,stroke:#00BCD4,color:#00BCD4
+    
+    %% 30: WeatherAPI -.-> MCPRouter (Response to Router - orange, dashed)
+    linkStyle 30 stroke-width:3px,stroke:#F57C00,stroke-dasharray: 5 5,color:#F57C00
+    
+    %% 31: MCPRouter -.-> ActAgent (Response to LLM Agent - purple, dashed)
+    linkStyle 31 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 32: ActAgent -.-> ActAgent (Internal processing - purple, dashed)
+    linkStyle 32 stroke-width:3px,stroke:#7B1FA2,stroke-dasharray: 5 5,color:#7B1FA2
+    
+    %% 33-35: OrchAgent ==> Activation Channels (Activate to Channels - gray, thick)
+    linkStyle 33 stroke-width:4px,stroke:#757575,color:#757575
+    linkStyle 34 stroke-width:4px,stroke:#757575,color:#757575
+    linkStyle 35 stroke-width:4px,stroke:#757575,color:#757575
 
     %% ============================================
     %% CONTAINER BORDER STYLING

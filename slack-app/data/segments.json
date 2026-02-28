@@ -1858,5 +1858,321 @@
         "timestamp": "2026-02-25T16:55:41.925419"
       }
     ]
+  },
+  "29ae6f1a-e735-47fc-9a82-7ce7404da6b5": {
+    "name": "High-Value At-Risk Customers",
+    "description": "Customers with LTV > $500, declining engagement, churn risk > 0.6",
+    "member_count": 14592,
+    "confidence": 95,
+    "id": "29ae6f1a-e735-47fc-9a82-7ce7404da6b5",
+    "created_at": "2026-02-26T23:23:41.223788",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "033d870c-a445-4421-be96-00a336a3c370": {
+    "name": "Lapsed Premium Buyers",
+    "description": "Gold/Platinum tier customers with no purchase in 90+ days",
+    "member_count": 8230,
+    "confidence": 85,
+    "id": "033d870c-a445-4421-be96-00a336a3c370",
+    "created_at": "2026-02-26T23:23:41.225722",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "938a2dfe-fd59-449f-9394-ec0ca94d652a": {
+    "name": "Engagement Drop-off Segment",
+    "description": "Customers whose channel engagement score dropped > 50% in last 30 days",
+    "member_count": 21045,
+    "confidence": 78,
+    "id": "938a2dfe-fd59-449f-9394-ec0ca94d652a",
+    "created_at": "2026-02-26T23:23:41.227316",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "b6b95bee-08d2-48d0-8fd2-3988dcd0ba4c": {
+    "id": "b6b95bee-08d2-48d0-8fd2-3988dcd0ba4c",
+    "name": "Segment for: please help me win back high value customers at risk by buil",
+    "description": "Auto-generated segment from campaign brief",
+    "member_count": 10121,
+    "status": "Draft",
+    "rules": {
+      "inclusion": [
+        {
+          "field": "Loyalty Tier",
+          "operator": "IN",
+          "value": "Gold, Platinum",
+          "type": "select",
+          "min": 0,
+          "max": 200,
+          "step": 5,
+          "unit": ""
+        },
+        {
+          "field": "Churn Risk",
+          "operator": ">",
+          "value": "0.7",
+          "type": "slider",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "unit": ""
+        },
+        {
+          "field": "Last Purchase",
+          "operator": ">=",
+          "value": "55",
+          "type": "slider",
+          "min": 0,
+          "max": 120,
+          "step": 5,
+          "unit": " days"
+        },
+        {
+          "field": "Lifetime Value",
+          "operator": ">=",
+          "value": "800",
+          "type": "slider",
+          "min": 0,
+          "max": 2000,
+          "step": 50,
+          "unit": "$"
+        },
+        {
+          "field": "Sentiment",
+          "operator": "IN",
+          "value": "Happy, Pleased, Elated",
+          "type": "select"
+        }
+      ],
+      "exclusion": [
+        {
+          "field": "Case Status",
+          "operator": "!=",
+          "value": "Open",
+          "type": "select",
+          "min": 0,
+          "max": 200,
+          "step": 5,
+          "unit": ""
+        }
+      ]
+    },
+    "created_at": "2026-02-26T23:26:42.888450",
+    "audit_trail": []
+  },
+  "ee513816-580b-4732-96c1-68db48aadb45": {
+    "name": "High-Value At-Risk Customers",
+    "description": "Customers with LTV > $500, declining engagement, churn risk > 0.6",
+    "member_count": 14592,
+    "confidence": 95,
+    "id": "ee513816-580b-4732-96c1-68db48aadb45",
+    "created_at": "2026-02-26T23:30:11.488859",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "3cc5f960-8ac2-49b6-af0e-a4ecc3ec2d06": {
+    "name": "Lapsed Premium Buyers",
+    "description": "Gold/Platinum tier customers with no purchase in 90+ days",
+    "member_count": 8230,
+    "confidence": 85,
+    "id": "3cc5f960-8ac2-49b6-af0e-a4ecc3ec2d06",
+    "created_at": "2026-02-26T23:30:11.490613",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "3cc8abde-6ee0-4195-87b8-5fdee10e93e3": {
+    "name": "Engagement Drop-off Segment",
+    "description": "Customers whose channel engagement score dropped > 50% in last 30 days",
+    "member_count": 21045,
+    "confidence": 78,
+    "id": "3cc8abde-6ee0-4195-87b8-5fdee10e93e3",
+    "created_at": "2026-02-26T23:30:11.492002",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "30060270-a541-46b0-a66b-860ef4bd42dd": {
+    "id": "30060270-a541-46b0-a66b-860ef4bd42dd",
+    "name": "Segment for: please help me win back high value customers at risk by buil",
+    "description": "Auto-generated segment from campaign brief",
+    "campaign_id": "e242f658-2005-4ffb-bf92-58595d9e62e0",
+    "rules": {
+      "inclusion": [
+        {
+          "field": "Loyalty Tier",
+          "operator": "IN",
+          "value": "Gold, Platinum"
+        },
+        {
+          "field": "Churn Risk",
+          "operator": ">",
+          "value": "0.8",
+          "type": "slider",
+          "min": 0,
+          "max": 1,
+          "step": 0.05
+        },
+        {
+          "field": "Last Purchase",
+          "operator": ">=",
+          "value": "30",
+          "type": "slider",
+          "min": 0,
+          "max": 120,
+          "step": 5,
+          "unit": " days"
+        }
+      ],
+      "exclusion": [
+        {
+          "field": "Case Status",
+          "operator": "!=",
+          "value": "Open",
+          "type": "select"
+        }
+      ]
+    },
+    "member_count": 14592,
+    "status": "Active",
+    "created_at": "2026-02-26T23:30:15.670860",
+    "audit_trail": [
+      {
+        "action": "Sent for approval to Marketing Manager",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-26T23:31:36.132389"
+      },
+      {
+        "action": "Segment validated by Approval Agent \u2014 recommended Approval",
+        "by": "Segment Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-26T23:32:37.602696"
+      },
+      {
+        "action": "Approved",
+        "by": "Biswarup Banerjee",
+        "role": "Marketing Manager",
+        "timestamp": "2026-02-26T23:32:38.123329"
+      }
+    ]
+  },
+  "83ac6ebf-85aa-4cd8-ac78-74f31d860394": {
+    "name": "High-Value At-Risk Customers",
+    "description": "Customers with LTV > $500, declining engagement, churn risk > 0.6",
+    "member_count": 14592,
+    "confidence": 95,
+    "id": "83ac6ebf-85aa-4cd8-ac78-74f31d860394",
+    "created_at": "2026-02-26T23:39:00.615525",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "11594219-0f9e-48a8-bf2b-bd0da0fd0be1": {
+    "name": "Lapsed Premium Buyers",
+    "description": "Gold/Platinum tier customers with no purchase in 90+ days",
+    "member_count": 8230,
+    "confidence": 85,
+    "id": "11594219-0f9e-48a8-bf2b-bd0da0fd0be1",
+    "created_at": "2026-02-26T23:39:00.620211",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "22635d05-2497-49df-8cc9-b5f2ee352372": {
+    "name": "Engagement Drop-off Segment",
+    "description": "Customers whose channel engagement score dropped > 50% in last 30 days",
+    "member_count": 21045,
+    "confidence": 78,
+    "id": "22635d05-2497-49df-8cc9-b5f2ee352372",
+    "created_at": "2026-02-26T23:39:00.622940",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "33fee5ce-ec57-43e8-8d09-a50396f57587": {
+    "id": "33fee5ce-ec57-43e8-8d09-a50396f57587",
+    "name": "Segment for: please help me win back high value customers at risk by buil",
+    "description": "Auto-generated segment from campaign brief",
+    "member_count": 11523,
+    "status": "Active",
+    "rules": {
+      "inclusion": [
+        {
+          "field": "Loyalty Tier",
+          "operator": "IN",
+          "value": "Gold, Platinum",
+          "type": "select",
+          "min": 0,
+          "max": 200,
+          "step": 5,
+          "unit": ""
+        },
+        {
+          "field": "Churn Risk",
+          "operator": ">",
+          "value": "0.65",
+          "type": "slider",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "unit": ""
+        },
+        {
+          "field": "Last Purchase",
+          "operator": ">=",
+          "value": "105",
+          "type": "slider",
+          "min": 0,
+          "max": 120,
+          "step": 5,
+          "unit": " days"
+        },
+        {
+          "field": "Lifetime Value",
+          "operator": ">=",
+          "value": "1450",
+          "type": "slider",
+          "min": 0,
+          "max": 2000,
+          "step": 50,
+          "unit": "$"
+        },
+        {
+          "field": "Sentiment",
+          "operator": "IN",
+          "value": "Happy, Pleased, Elated",
+          "type": "select"
+        }
+      ],
+      "exclusion": [
+        {
+          "field": "Case Status",
+          "operator": "!=",
+          "value": "Open",
+          "type": "select",
+          "min": 0,
+          "max": 200,
+          "step": 5,
+          "unit": ""
+        }
+      ]
+    },
+    "created_at": "2026-02-26T23:40:48.923469",
+    "audit_trail": [
+      {
+        "action": "Sent for approval to Marketing Manager",
+        "by": "Biswarup Banerjee",
+        "role": "Campaign Manager",
+        "timestamp": "2026-02-26T23:41:00.843115"
+      },
+      {
+        "action": "Segment validated by Approval Agent \u2014 recommended Approval",
+        "by": "Segment Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-02-26T23:42:02.676443"
+      },
+      {
+        "action": "Approved",
+        "by": "Biswarup Banerjee",
+        "role": "Marketing Manager",
+        "timestamp": "2026-02-26T23:42:03.228649"
+      }
+    ]
   }
 }

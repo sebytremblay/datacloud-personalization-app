@@ -166,21 +166,6 @@ function normalizeRuleFromApi(r, i, prefix) {
     };
 }
 
-const ruleMap = {
-    'happy customers': {field:'Sentiment', op:'IN', value:'Happy, Pleased, Elated', type:'select', audienceDelta:-2100},
-    'happy': {field:'Sentiment', op:'IN', value:'Happy, Pleased, Elated', type:'select', audienceDelta:-2100},
-    'highly engaged customers': {field:'Engagement Score', op:'>=', value:0.8, type:'slider', min:0, max:1, step:0.05, audienceDelta:-3200},
-    'highly engaged': {field:'Engagement Score', op:'>=', value:0.8, type:'slider', min:0, max:1, step:0.05, audienceDelta:-3200},
-    'big spenders': {field:'Lifetime Value', op:'>=', value:500, type:'slider', min:0, max:2000, step:50, unit:'$', audienceDelta:-4500},
-    'high spenders': {field:'Lifetime Value', op:'>=', value:500, type:'slider', min:0, max:2000, step:50, unit:'$', audienceDelta:-4500},
-    'email lovers': {field:'Preferred Channel', op:'=', value:'Email', type:'select', audienceDelta:-5800},
-    'whatsapp users': {field:'Preferred Channel', op:'=', value:'WhatsApp', type:'select', audienceDelta:-6100},
-    'high purchase intent': {field:'Purchase Intent', op:'>=', value:0.8, type:'slider', min:0, max:1, step:0.05, audienceDelta:-3800},
-    'low churn risk': {field:'Churn Risk', op:'<=', value:0.3, type:'slider', min:0, max:1, step:0.05, audienceDelta:-2900},
-    'millennials': {field:'Age Group', op:'=', value:'Millennial (25-40)', type:'select', audienceDelta:-4200},
-    'recent visitors': {field:'Last Website Visit', op:'<=', value:7, type:'slider', min:0, max:90, step:1, unit:' days', audienceDelta:-5100},
-};
-
 const pivotData = {{ pivot_data | tojson | safe }};
 const pivotNames = Object.keys(pivotData);
 
@@ -575,37 +560,16 @@ function sendAgentMsg() {
         return;
     }
 
-    const parts = text.split(',').map(s=>s.trim()).filter(Boolean);
-    let added = [];
-    let unresolved = [];
-    parts.forEach(part => {
-        const rule = interpretRule(part);
-        if (rule) {
-            rules.push(rule);
-            added.push(`<strong>${rule.field}</strong> ${rule.op} <strong>${rule.value}</strong>`);
-        } else {
-            unresolved.push(part);
-        }
-    });
-    if (added.length > 0 && unresolved.length === 0) {
-        renderRules(); syncRules();
-        const count = recalcAudience();
-        addBotMsg(`✅ Added ${added.length} rule(s):\n• ${added.join('\n• ')}\n\nAudience: <strong>${count.toLocaleString()} members</strong>.`);
-        checkOverlapPrompt();
-        showActionButtons();
-        return;
-    }
-
-    const textToInterpret = unresolved.length > 0 ? unresolved.join(', ') : text;
-    addBotMsg(`🤖 Interpreting "<em>${textToInterpret}</em>" via Data Cloud…`);
+    addBotMsg(`🤖 Interpreting "<em>${text}</em>" via LLM grounded on Data Cloud & enrichment data…`);
     fetch('/api/interpret-rule', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({text: textToInterpret})
+        body: JSON.stringify({text: text})
     })
     .then(r => r.json())
     .then(data => {
         const llmRules = data.rules || [];
+        let added = [];
         llmRules.forEach(r => {
             const newRule = {
                 id: 'r' + Date.now() + Math.random().toString(36).slice(2,5),
@@ -628,23 +592,15 @@ function sendAgentMsg() {
             checkOverlapPrompt();
         } else {
             const p = findProfile(text);
-            if(p) addBotMsg(`✅ <strong>${p.name}</strong> found! Tier: ${p.tier}, Churn: ${p.churn}`);
+            if(p) addBotMsg(`✅ <strong>${p.name}</strong> found! Lifestyle: ${p.lifestyle}, Channel: ${p.channel}`);
             else addBotMsg(`I couldn't interpret that as a segment rule. Try phrases like <em>"no recent purchase"</em>, <em>"high churn risk"</em>, or <em>"young women in California"</em>.`);
         }
         showActionButtons();
     })
     .catch(() => {
-        addBotMsg(`Could not reach the AI agent. Try phrases like <em>"no recent purchase"</em> or use the format <em>Churn Risk > 0.7</em>.`);
+        addBotMsg(`Could not reach the AI agent. Please try again or use the format <em>Churn Risk > 0.7</em>.`);
         showActionButtons();
     });
-}
-
-function interpretRule(text) {
-    const lower=text.toLowerCase().trim();
-    for(const[key,rule] of Object.entries(ruleMap)){if(lower.includes(key))return{...rule,id:'r'+Date.now()+Math.random().toString(36).slice(2,5)};}
-    const m=lower.match(/^(\w[\w\s]*?)\s*(>=|<=|>|<|=|!=|in)\s*(.+)$/i);
-    if(m){const v=isNaN(m[3].trim())?m[3].trim():parseFloat(m[3].trim());return{id:'r'+Date.now(),field:m[1].trim(),op:m[2],value:v,type:typeof v==='number'?'slider':'select',min:0,max:typeof v==='number'?v*2:1,step:typeof v==='number'?v/20:0.1};}
-    return null;
 }
 
 function addBotMsg(t){const m=document.getElementById('agent-messages');m.innerHTML+=`<div class="agent-msg bot">${t}</div>`;m.scrollTop=m.scrollHeight;}

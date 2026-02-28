@@ -6,26 +6,30 @@
     <h2>🔒 Consent Management</h2>
     <p style="color:var(--sf-gray-4);margin-bottom:20px;">Review and manage channel consent for the segment audience.</p>
 
-    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;">
-        <div style="background:#d4edda;padding:16px;border-radius:8px;">
-            <div style="font-size:24px;font-weight:700;color:#155724;">92%</div>
-            <div style="font-size:14px;color:#155724;">📧 Email Consent</div>
-            <div style="font-size:12px;color:#2e844a;">13,425 / 14,592 opted in</div>
+    <div id="consent-loading" style="text-align:center;padding:24px;color:var(--sf-gray-4);">
+        ⏳ Loading consent data from Data Cloud…
+    </div>
+
+    <div id="consent-grid" style="display:none;grid-template-columns:repeat(2,1fr);gap:16px;">
+        <div id="consent-email" style="padding:16px;border-radius:8px;">
+            <div style="font-size:24px;font-weight:700;" id="email-pct"></div>
+            <div style="font-size:14px;">📧 Email Consent</div>
+            <div style="font-size:12px;" id="email-detail"></div>
         </div>
-        <div style="background:#d4edda;padding:16px;border-radius:8px;">
-            <div style="font-size:24px;font-weight:700;color:#155724;">87%</div>
-            <div style="font-size:14px;color:#155724;">💬 WhatsApp Consent</div>
-            <div style="font-size:12px;color:#2e844a;">12,695 / 14,592 opted in</div>
+        <div id="consent-whatsapp" style="padding:16px;border-radius:8px;">
+            <div style="font-size:24px;font-weight:700;" id="whatsapp-pct"></div>
+            <div style="font-size:14px;">💬 WhatsApp Consent</div>
+            <div style="font-size:12px;" id="whatsapp-detail"></div>
         </div>
-        <div style="background:#d4edda;padding:16px;border-radius:8px;">
-            <div style="font-size:24px;font-weight:700;color:#155724;">78%</div>
-            <div style="font-size:14px;color:#155724;">📱 SMS Consent</div>
-            <div style="font-size:12px;color:#2e844a;">11,382 / 14,592 opted in</div>
+        <div id="consent-sms" style="padding:16px;border-radius:8px;">
+            <div style="font-size:24px;font-weight:700;" id="sms-pct"></div>
+            <div style="font-size:14px;">📱 SMS Consent</div>
+            <div style="font-size:12px;" id="sms-detail"></div>
         </div>
-        <div style="background:#fff3cd;padding:16px;border-radius:8px;">
-            <div style="font-size:24px;font-weight:700;color:#856404;">65%</div>
-            <div style="font-size:14px;color:#856404;">🔔 Push Consent</div>
-            <div style="font-size:12px;color:#856404;">9,485 / 14,592 opted in</div>
+        <div id="consent-push" style="padding:16px;border-radius:8px;">
+            <div style="font-size:24px;font-weight:700;" id="push-pct"></div>
+            <div style="font-size:14px;">🔔 Push Consent</div>
+            <div style="font-size:12px;" id="push-detail"></div>
         </div>
     </div>
 
@@ -43,20 +47,63 @@
 
 {% block scripts %}
 <script>
+var consentData = {{ consent | tojson | safe }};
+var activationId = '{{ activation.id if activation else "unknown" }}';
+var totalMembers = {{ (activation.member_count if activation and activation.member_count else 14000) | int }};
+
+function renderConsent(data) {
+    var channels = ['email', 'whatsapp', 'sms', 'push'];
+    channels.forEach(function(ch) {
+        var pct = data[ch] || 0;
+        var count = Math.round(totalMembers * pct / 100);
+        var isHigh = pct >= 75;
+        var bg = isHigh ? '#d4edda' : '#fff3cd';
+        var color = isHigh ? '#155724' : '#856404';
+        var el = document.getElementById('consent-' + ch);
+        el.style.background = bg;
+        document.getElementById(ch + '-pct').style.color = color;
+        document.getElementById(ch + '-pct').textContent = pct + '%';
+        el.querySelectorAll('div')[1].style.color = color;
+        document.getElementById(ch + '-detail').style.color = isHigh ? '#2e844a' : '#856404';
+        document.getElementById(ch + '-detail').textContent = count.toLocaleString() + ' / ' + totalMembers.toLocaleString() + ' opted in';
+    });
+    document.getElementById('consent-loading').style.display = 'none';
+    document.getElementById('consent-grid').style.display = 'grid';
+}
+
+if (consentData && consentData.email) {
+    renderConsent(consentData);
+} else {
+    fetch('/api/activation/' + activationId + '/generate-consent', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({})
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        consentData = data;
+        renderConsent(data);
+    })
+    .catch(function() {
+        consentData = {email: 92, whatsapp: 87, sms: 78, push: 65};
+        renderConsent(consentData);
+    });
+}
+
 function saveConsent() {
-    fetch('/api/activation/{{ activation.id if activation else "unknown" }}/consent', {
+    fetch('/api/activation/' + activationId + '/consent', {
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({email:92, whatsapp:87, sms:78, push:65})
+        body: JSON.stringify(consentData)
     }).then(function() {
-        return fetch('/api/activation/{{ activation.id if activation else "unknown" }}/consent/confirm', {
+        return fetch('/api/activation/' + activationId + '/consent/confirm', {
             method:'POST',
             headers:{'Content-Type':'application/json'},
             body: JSON.stringify({by: 'Campaign Manager'})
         });
     }).then(function(r){ return r.json(); }).then(function(d){
         if (d.slack_redirect_url) window.location.href = d.slack_redirect_url;
-        else window.location.href = '/activation/content/{{ activation.id }}?from={{ request.args.get("from","") }}&role={{ request.args.get("role","") }}';
+        else window.location.href = '/activation/content/' + activationId + '?from={{ request.args.get("from","") }}&role={{ request.args.get("role","") }}';
     });
 }
 </script>

@@ -627,16 +627,8 @@ class SegmentationActivationAgent(BaseAgent):
 
     def _enriched_sample_for_slice(self, pivot: str, slice_label: str) -> list[str]:
         """Generate 10 enriched sample members for a given pivot/slice using synthetic data."""
-        from modules.synthetic_data import get_enriched_profile
-        names = [
-            "Priya Sharma", "James Carter", "Aisha Khan", "Raj Patel", "Emily Chen",
-            "Carlos Mendez", "Sophie Martin", "Kenji Tanaka", "Fatima Al-Rashid",
-            "Oliver Wright", "Lena Müller", "David Kim", "Maria Garcia", "Yuki Sato",
-            "Amara Okafor", "Lucas Silva", "Nina Petrova", "Hassan Ali", "Chloe Brown",
-            "Marco Rossi", "Ananya Gupta", "Thomas Anderson", "Mei Lin", "Daniel Osei",
-            "Isabella Santos", "Alex Johansson", "Sakura Yamamoto", "Ahmed Hassan",
-            "Victoria Palmer", "Ravi Krishnan",
-        ]
+        from modules.synthetic_data import get_enriched_profile, SEGMENT_MEMBER_NAMES
+        names = SEGMENT_MEMBER_NAMES
         field_map = {
             "Lifestyle Segment": lambda p: p["psychographics"]["lifestyle_segment"],
             "Purchase Propensity": lambda p: p["ai_insights"]["purchase_propensity_label"],
@@ -1181,34 +1173,9 @@ class SegmentationActivationAgent(BaseAgent):
         return self._fallback_interpret_rule(text)
 
     def _fallback_interpret_rule(self, text: str) -> list[dict]:
-        """Keyword-based fallback when LLM is unavailable."""
-        lower = text.lower().strip()
-        rules = []
-        if any(w in lower for w in ["no recent purchase", "no purchase", "haven't bought", "lapsed", "dormant"]):
-            rules.append({"field": "Last Purchase", "operator": ">=", "value": "90", "type": "slider", "min": 0, "max": 365, "step": 5, "unit": " days"})
-        if any(w in lower for w in ["high risk", "at risk", "churn"]):
-            rules.append({"field": "Churn Risk", "operator": ">", "value": "0.7", "type": "slider", "min": 0, "max": 1, "step": 0.05})
-        if any(w in lower for w in ["very engaged", "highly engaged", "high engagement"]):
-            rules.append({"field": "Engagement Score", "operator": ">=", "value": "75", "type": "slider", "min": 0, "max": 100, "step": 1})
-        if any(w in lower for w in ["not engaged", "low engagement", "disengaged"]):
-            rules.append({"field": "Engagement Score", "operator": "<", "value": "30", "type": "slider", "min": 0, "max": 100, "step": 1})
-        if any(w in lower for w in ["young", "youth", "millennial"]):
-            rules.append({"field": "Age Group", "operator": "IN", "value": "18-24, 25-34", "type": "select"})
-        if any(w in lower for w in ["male", "men"]):
-            rules.append({"field": "Gender", "operator": "=", "value": "Male", "type": "select"})
-        if any(w in lower for w in ["female", "women"]):
-            rules.append({"field": "Gender", "operator": "=", "value": "Female", "type": "select"})
-        if any(w in lower for w in ["gold", "platinum", "premium", "vip"]):
-            rules.append({"field": "Loyalty Tier", "operator": "IN", "value": "Gold, Platinum", "type": "select"})
-        if any(w in lower for w in ["inactive"]):
-            rules.append({"field": "Status", "operator": "=", "value": "Inactive", "type": "select"})
-        if any(w in lower for w in ["active customer"]):
-            rules.append({"field": "Status", "operator": "=", "value": "Active", "type": "select"})
-        if any(w in lower for w in ["high income", "affluent", "wealthy", "rich"]):
-            rules.append({"field": "Income Range", "operator": "IN", "value": "High, Very High", "type": "select"})
-        if any(w in lower for w in ["open case", "support issue", "exclude.*case"]):
-            rules.append({"field": "Case Status", "operator": "!=", "value": "Open", "type": "select"})
-        return rules
+        """When LLM is unavailable, return empty — natural language interpretation requires the LLM."""
+        logger.warning("LLM unavailable for rule interpretation: '%s'", text)
+        return []
 
     def _recommend_rules(self, brief: str) -> dict:
         llm_rules = self._llm_recommend_rules(brief)
@@ -1261,55 +1228,29 @@ class SegmentationActivationAgent(BaseAgent):
         return None
 
     def _fallback_recommend_rules(self, brief: str) -> dict:
-        brief_lower = (brief or "").lower().replace("-", " ")
+        """When LLM is unavailable, derive minimal rules from synthetic population distributions."""
+        from modules.synthetic_data import (
+            POPULATION_AI_INSIGHTS,
+            POPULATION_PSYCHOGRAPHIC_DISTRIBUTION,
+        )
+        logger.warning("LLM unavailable for rule recommendation, using population-derived defaults")
         rules: dict = {"inclusion": [], "exclusion": []}
-
-        # Build rules dynamically based on keywords in the brief
-        inclusion = []
-
-        # Demographic targeting
-        if any(w in brief_lower for w in ["male", "men", "boys"]):
-            inclusion.append({"field": "Gender", "operator": "=", "value": "Male", "type": "select"})
-        elif any(w in brief_lower for w in ["female", "women", "girls"]):
-            inclusion.append({"field": "Gender", "operator": "=", "value": "Female", "type": "select"})
-
-        if any(w in brief_lower for w in ["young", "youth", "gen z", "millennial"]):
-            inclusion.append({"field": "Age Group", "operator": "IN", "value": "18-24, 25-34", "type": "select"})
-        elif any(w in brief_lower for w in ["senior", "older", "retired", "boomer"]):
-            inclusion.append({"field": "Age Group", "operator": "IN", "value": "55-64, 65+", "type": "select"})
-
-        # Geographic targeting
-        for state in ["california", "texas", "new york", "florida", "illinois"]:
-            if state in brief_lower:
-                inclusion.append({"field": "State", "operator": "=", "value": state.title(), "type": "select"})
-                break
-
-        # Risk / value targeting
-        if any(w in brief_lower for w in ["at risk", "churn", "declining", "lapsed"]):
-            inclusion.append({"field": "Churn Risk", "operator": ">", "value": "0.7", "type": "slider", "min": 0, "max": 1, "step": 0.05})
-        if any(w in brief_lower for w in ["high value", "premium", "vip", "loyalty", "gold", "platinum"]):
-            inclusion.append({"field": "Loyalty Tier", "operator": "IN", "value": "Gold, Platinum", "type": "select"})
-        if any(w in brief_lower for w in ["engaged", "active", "frequent"]):
-            inclusion.append({"field": "Engagement Score", "operator": ">=", "value": "60", "type": "slider", "min": 0, "max": 100, "step": 1})
-        if any(w in brief_lower for w in ["inactive", "dormant", "win back", "re engage"]):
-            inclusion.append({"field": "Last Purchase", "operator": ">=", "value": "60", "type": "slider", "min": 0, "max": 365, "step": 5, "unit": " days"})
-        if any(w in brief_lower for w in ["high income", "affluent", "wealthy"]):
-            inclusion.append({"field": "Income Range", "operator": "IN", "value": "High, Very High", "type": "select"})
-
-        # Product targeting
-        for product in ["sports shoes", "electronics", "apparel", "fitness", "outdoor"]:
-            if product in brief_lower:
-                inclusion.append({"field": "Product Category", "operator": "=", "value": product.title(), "type": "select"})
-                break
-
-        # Default if nothing matched
-        if not inclusion:
-            inclusion = [
-                {"field": "Engagement Score", "operator": ">=", "value": "50", "type": "slider", "min": 0, "max": 100, "step": 1},
-                {"field": "Status", "operator": "=", "value": "Active", "type": "select"},
-            ]
-
-        rules["inclusion"] = inclusion[:5]
+        if "Purchase Propensity" in POPULATION_AI_INSIGHTS:
+            rules["inclusion"].append({
+                "field": "Purchase Propensity", "operator": "IN",
+                "value": "Very High, High", "type": "select",
+            })
+        if "Engagement Trend" in POPULATION_AI_INSIGHTS:
+            rules["inclusion"].append({
+                "field": "Engagement Trend", "operator": "=",
+                "value": "Rising", "type": "select",
+            })
+        if "Lifestyle Segment" in POPULATION_PSYCHOGRAPHIC_DISTRIBUTION:
+            rules["inclusion"].append({
+                "field": "Lifestyle Segment", "operator": "IN",
+                "value": "Premium Urban Professional, Digital Native Explorer",
+                "type": "select",
+            })
         self._ensure_open_case_exclusion(rules)
         return rules
 

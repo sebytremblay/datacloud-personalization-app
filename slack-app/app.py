@@ -456,6 +456,7 @@ def segment_view(segment_id):
         POPULATION_CHANNEL_AFFINITY,
         POPULATION_AI_INSIGHTS,
         get_enriched_profile as _get_ep,
+        SEGMENT_MEMBER_NAMES,
     )
     _pdata = {}
     for _lbl, _dist in POPULATION_PSYCHOGRAPHIC_DISTRIBUTION.items():
@@ -467,12 +468,8 @@ def segment_view(segment_id):
     for _lbl, _dist in POPULATION_BRAND_AFFINITY.items():
         if isinstance(list(_dist.values())[0], (int, float)):
             _pdata[_lbl] = {k: (round(v * 100) if isinstance(v, float) and v < 1 else v) for k, v in _dist.items()}
-    _names = [
-        "Priya Sharma", "James Carter", "Aisha Khan", "Raj Patel", "Emily Chen",
-        "Carlos Mendez", "Sophie Martin", "Kenji Tanaka", "Fatima Al-Rashid", "Oliver Wright",
-    ]
     _eprofiles = []
-    for _n in _names:
+    for _n in SEGMENT_MEMBER_NAMES[:10]:
         _p = _get_ep(_n.lower().replace(" ", "_"))
         _eprofiles.append({
             "name": _n,
@@ -521,8 +518,7 @@ def segment_create():
         POPULATION_CHANNEL_AFFINITY,
         POPULATION_AI_INSIGHTS,
         get_enriched_profile,
-        BRAND_CATALOG,
-        PRODUCT_CATEGORIES,
+        SEGMENT_MEMBER_NAMES,
     )
     pivot_data = {}
     for label, dist in POPULATION_PSYCHOGRAPHIC_DISTRIBUTION.items():
@@ -535,17 +531,8 @@ def segment_create():
         if isinstance(list(dist.values())[0], (int, float)):
             pivot_data[label] = {k: (round(v * 100) if isinstance(v, float) and v < 1 else v) for k, v in dist.items()}
 
-    names = [
-        "Priya Sharma", "James Carter", "Aisha Khan", "Raj Patel", "Emily Chen",
-        "Carlos Mendez", "Sophie Martin", "Kenji Tanaka", "Fatima Al-Rashid",
-        "Oliver Wright", "Lena Müller", "David Kim", "Maria Garcia", "Yuki Sato",
-        "Amara Okafor", "Lucas Silva", "Nina Petrova", "Hassan Ali", "Chloe Brown",
-        "Marco Rossi", "Ananya Gupta", "Thomas Anderson", "Mei Lin", "Daniel Osei",
-        "Isabella Santos", "Alex Johansson", "Sakura Yamamoto", "Ahmed Hassan",
-        "Victoria Palmer", "Ravi Krishnan",
-    ]
     enriched_profiles = []
-    for n in names:
+    for n in SEGMENT_MEMBER_NAMES:
         pid = n.lower().replace(" ", "_")
         p = get_enriched_profile(pid)
         enriched_profiles.append({
@@ -618,7 +605,8 @@ def activation_consent(activation_id):
     return_channel = CAMPAIGN_CHANNEL
     if from_ctx == "content":
         return_channel = CONTENT_CHANNEL
-    return render_template("activation/consent.html", activation=activation, app_url=APP_URL, return_channel=return_channel, role=role)
+    consent = (activation or {}).get("consent") or {}
+    return render_template("activation/consent.html", activation=activation, consent=consent, app_url=APP_URL, return_channel=return_channel, role=role)
 
 
 @flask_app.route("/activation/content/<activation_id>")
@@ -633,33 +621,8 @@ def activation_content(activation_id):
     enrichment_fields = content_data.get("fields") or content_data.get("enrichment_fields")
     if not enrichment_fields:
         enrichment_fields = ["Name", "Loyalty Tier", "CLV", "Preferred Channel", "Lifestyle Segment", "Sentiment", "Purchase Intent"]
-    from modules.synthetic_data import get_enriched_profile
-    sample_contacts = []
-    for name, email, tier in [("Priya Sharma", "priya@example.com", "Gold"), ("James Carter", "james@example.com", "Platinum"), ("Aisha Khan", "aisha@example.com", "Silver")]:
-        cid = name.lower().replace(" ", "_")
-        p = get_enriched_profile(cid)
-        sample_contacts.append({
-            "name": name, "email": email, "tier": tier,
-            "intent": p["ai_insights"]["purchase_propensity_label"],
-            "sentiment": p["ai_insights"]["sentiment_label"],
-            "channel": p["channel_affinity"]["preferred_channel"],
-            "preferred_channel": p["channel_affinity"]["preferred_channel"],
-            "lifestyle": p["psychographics"]["lifestyle_segment"],
-            "interests": ", ".join(p["psychographics"]["interests"][:3]),
-            "top_brands": ", ".join(list(p["brand_affinity"]["top_brands"].keys())[:3]),
-            "clv": f"${p['ai_insights']['customer_lifetime_value']:,.0f}",
-            "clv_segment": p["ai_insights"]["clv_segment"],
-            "next_best_action": p["ai_insights"]["next_best_action"],
-            "personality": ", ".join(p["psychographics"]["personality_traits"][:2]),
-            "decision_style": p["psychographics"]["decision_style"],
-            "price_sensitivity": p["psychographics"]["price_sensitivity"],
-            "sessions_30d": p["clickstream"]["sessions_last_30d"],
-            "categories_browsed": ", ".join(p["clickstream"]["categories_browsed"][:3]),
-            "purchase_intent": p["ai_insights"]["purchase_propensity_label"],
-            "churn_risk": p["ai_insights"]["churn_risk_label"],
-            "discount_sensitivity": p["ai_insights"]["discount_sensitivity"],
-            "engagement_trend": p["ai_insights"]["engagement_trend"],
-        })
+    from modules.synthetic_data import build_enriched_member_list
+    sample_contacts = build_enriched_member_list(10)
     return render_template(
         "activation/content.html",
         activation=activation,
@@ -1114,6 +1077,144 @@ def api_activation_content(activation_id):
             activation["content"] = data
         state.save_activation(activation)
     return jsonify(activation or {})
+
+
+@flask_app.route("/api/activation/<activation_id>/generate-content", methods=["POST"])
+def api_generate_content(activation_id):
+    """Use LLM to generate personalised content + offer image for a contact."""
+    data = request.json or {}
+    contact = data.get("contact", {})
+    selected_fields = data.get("fields", [])
+    if not contact or not contact.get("name"):
+        return jsonify({"error": "No contact provided"}), 400
+
+    activation = state.get_activation(activation_id) if activation_id != "unknown" else None
+    campaign_brief = ""
+    if activation:
+        seg_id = activation.get("segment_id", "")
+        seg = state.get_segment(seg_id) if seg_id else None
+        cmp_id = (seg or {}).get("campaign_id", "")
+        cmp = state.get_campaign(cmp_id) if cmp_id else None
+        campaign_brief = (cmp or {}).get("brief", "")
+
+    from modules.synthetic_data import (
+        format_enriched_context_for_llm,
+        generate_offer_image_svg,
+    )
+    pid = contact.get("id", contact["name"].lower().replace(" ", "_"))
+    dc_context = format_enriched_context_for_llm(pid)
+
+    enrichment_parts = []
+    for f in selected_fields:
+        key = f.lower().replace(" ", "_")
+        val = contact.get(key) or contact.get(f) or "N/A"
+        enrichment_parts.append(f"{f}: {val}")
+
+    prompt_text = (
+        f"Generate a personalised {contact.get('preferred_channel', contact.get('channel', 'Email'))} "
+        f"message for {contact['name']}, "
+        f"a {contact.get('tier', 'N/A')} tier customer.\n"
+    )
+    if enrichment_parts:
+        prompt_text += "Enrichment: " + " | ".join(enrichment_parts) + "\n"
+    if campaign_brief:
+        prompt_text += f"Campaign brief: {campaign_brief}\n"
+
+    generated_content = None
+    if llm.available:
+        try:
+            from agents.content_approval import GENERATE_CONTENT_SYSTEM
+            generated_content = llm.generate_with_context(
+                GENERATE_CONTENT_SYSTEM, prompt_text,
+                data_context=dc_context, max_tokens=300,
+            )
+        except Exception as e:
+            logger.warning("LLM content generation failed: %s", e)
+
+    if not generated_content:
+        from modules.synthetic_data import get_enriched_profile
+        p = get_enriched_profile(pid)
+        ai = p["ai_insights"]
+        ps = p["psychographics"]
+        ca = p["channel_affinity"]
+        ba = p["brand_affinity"]
+        first_name = contact["name"].split()[0]
+        brand = list(ba["top_brands"].keys())[0] if ba["top_brands"] else "your favorites"
+        generated_content = (
+            f"Hi {first_name}! As a {ps['lifestyle_segment']}, "
+            f"we know you enjoy {', '.join(ps['interests'][:2])}. "
+            f"Get {ai.get('optimal_discount_pct', 20)}% off {brand} — "
+            f"{ai['next_best_action']}. "
+            f"Best via {ca['preferred_channel']} at {ca['best_contact_time']}."
+        )
+
+    offer_svg = generate_offer_image_svg(contact)
+
+    return jsonify({
+        "content": generated_content.strip(),
+        "prompt": prompt_text.strip(),
+        "offer_svg": offer_svg,
+    })
+
+
+@flask_app.route("/api/activation/<activation_id>/generate-consent", methods=["POST"])
+def api_generate_consent(activation_id):
+    """Use LLM to generate consent percentages grounded on Data Cloud data."""
+    activation = state.get_activation(activation_id) if activation_id != "unknown" else None
+    existing = (activation or {}).get("consent")
+    if existing and isinstance(existing, dict) and "email" in existing:
+        return jsonify(existing)
+
+    member_count = (activation or {}).get("member_count", 14000)
+    consent = None
+    if llm.available:
+        try:
+            from agents.content_approval import CONSENT_ANALYSIS_SYSTEM
+            dc_context = ""
+            if dc_client.connected:
+                try:
+                    reach = dc_client.get_channel_reach()
+                    eng = dc_client.get_channel_engagement_summary()
+                    stats = dc_client.get_population_stats()
+                    dc_context = (
+                        f"Real Data Cloud channel reach & engagement:\n"
+                        f"  Total Individuals: {stats.get('total_individuals', 0):,}\n"
+                        f"  Email Contact Points: {reach.get('email', 0):,}\n"
+                        f"  Phone Contact Points: {reach.get('phone', 0):,}\n"
+                        f"  SMS-Capable Phones: {reach.get('sms', 0):,}\n"
+                        f"  Email Engagements: {eng.get('email_total', 0):,}\n"
+                        f"  Website Engagements: {eng.get('website_total', 0):,}\n"
+                        f"  Message Engagements: {eng.get('message_total', 0):,}\n"
+                        f"  Mobile App Engagements: {eng.get('mobile_app_total', 0):,}"
+                    )
+                except Exception:
+                    pass
+            result = llm.generate_json_with_context(
+                CONSENT_ANALYSIS_SYSTEM,
+                f"Segment has {member_count} members. Channels: Email, WhatsApp, SMS, Push.",
+                data_context=dc_context,
+            )
+            if isinstance(result, dict) and "email" in result:
+                consent = {k: int(v) for k, v in result.items() if k in ("email", "whatsapp", "sms", "push")}
+        except Exception as e:
+            logger.warning("LLM consent generation failed: %s", e)
+
+    if not consent:
+        from modules.synthetic_data import POPULATION_CHANNEL_AFFINITY
+        ch_pref = POPULATION_CHANNEL_AFFINITY.get("Channel Preference", {})
+        email_pct = ch_pref.get("Email", 30)
+        consent = {
+            "email": min(98, 80 + email_pct // 3),
+            "whatsapp": min(95, 75 + ch_pref.get("WhatsApp", 20) // 3),
+            "sms": min(90, 65 + ch_pref.get("SMS", 15) // 3),
+            "push": min(80, 55 + ch_pref.get("Push Notification", 10) // 3),
+        }
+
+    if activation:
+        activation["consent"] = consent
+        state.save_activation(activation)
+
+    return jsonify(consent)
 
 
 @flask_app.route("/api/orchestration", methods=["POST"])

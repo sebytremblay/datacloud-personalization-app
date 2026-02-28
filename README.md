@@ -280,7 +280,9 @@ The central engagement platform that orchestrates real-time customer interaction
 
 - **Profile 360 Temporal Graph**: A unified, time-series customer profile that aggregates data from multiple sources (IoT, social media, customer service logs) to create a comprehensive customer view
 - **MCP Router / Gateway**: A central orchestration hub that routes requests between agents and external MCP (Model Context Protocol) tools
-- **Activation & Content Agent (LLM)**: An AI agent responsible for generating personalized content, checking real-time conditions (inventory, weather), and activating marketing channels
+- **Activation & Content Agent (LLM)**: Builds audience segments from campaign debriefs, derives psychographic insights from Profile 360, pulls external context (weather, inventory, location) via MCP tools, and uses these inputs for segment filters, enrichment, and dynamic personalized content; it next routes to the Approval Agent for segment/content approval, and finally sends approved payloads to the Orchestration Agent
+- **Approval Agent (LLM)**: Approves segment strategy from the Activation & Content Agent and validates enrichment/personalization content from MCP tools
+- **Orchestration Agent (LLM)**: Learns from campaign debriefs and segment/activation assets to build multi-channel journey orchestration flows
 
 #### Signals from Edge
 Data sources positioned on the far right that feed real-time signals into the system:

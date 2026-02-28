@@ -17,7 +17,9 @@ The central engagement platform that orchestrates real-time customer interaction
 
 - **Profile 360 Temporal Graph**: A unified, time-series customer profile that aggregates data from multiple sources (IoT, social media, customer service logs) to create a comprehensive customer view
 - **MCP Router / Gateway**: A central orchestration hub that routes requests between agents and external MCP (Model Context Protocol) tools
-- **Activation & Content Agent (LLM)**: An AI agent responsible for generating personalized content, checking real-time conditions (inventory, weather), and activating marketing channels
+- **Activation & Content Agent (LLM)**: Builds audience segments from campaign debriefs, derives psychographic insights from Profile 360, pulls external context (weather, inventory, location) via MCP tools, and uses these inputs for segment filters, enrichment, and dynamic personalized content; it next routes to the Approval Agent for segment/content approval, and finally sends approved payloads to the Orchestration Agent
+- **Approval Agent (LLM)**: Approves segment strategy from the Activation & Content Agent and validates enrichment/personalization content from MCP tools
+- **Orchestration Agent (LLM)**: An AI agent that learns from campaign debriefs, uses segment + activation enrichment assets, and generates multi-channel journey orchestration flows
 
 ### Signals from Edge
 Data sources positioned on the far right that feed real-time signals into the system:
@@ -65,6 +67,11 @@ Located at the bottom, these are the delivery mechanisms for marketing content:
 ### 3. Campaign Intent and Activation
 - **Marketing Strategy Agent** sends campaign intent to the **Activation & Content Agent** via A2A Protocol (thick purple arrow)
 - **Profile 360 Temporal Graph** provides deep profile resolution to the **Activation & Content Agent** (thick purple arrow)
+- **Activation & Content Agent** creates audience segments from the campaign debrief and psychographic insights, enriched with MCP context for segment filters and personalization
+- **Activation & Content Agent** shares segment strategy, enrichment, and personalization artifacts with the **Approval Agent** via A2A Protocol
+- **Approval Agent** returns approval signals and guardrails to the **Activation & Content Agent** via A2A Protocol
+- **Marketing Strategy Agent** sends campaign debriefs to the **Orchestration Agent** via A2A Protocol
+- **Activation & Content Agent** provides approved, enriched audience segments and content payloads to the **Orchestration Agent** via A2A Protocol
 
 ### 4. Content Generation and Context Gathering
 The **Activation & Content Agent** orchestrates multiple operations through the **MCP Router**:
@@ -72,14 +79,19 @@ The **Activation & Content Agent** orchestrates multiple operations through the 
 - **Image Generation**: Requests custom images from the Generative Image Model API
 - **Inventory Check**: Queries Live Inventory API for stock availability
 - **Weather Context**: Retrieves location-based weather data from Weather Data API
+- **Location Coordinates**: Retrieves geo coordinates and regional context from MCP tools
 - All responses flow back through the **MCP Router** to the **Activation & Content Agent**
 
 ### 5. Content Assembly and Delivery
 - **Activation & Content Agent** assembles the final marketing content (email, ads, etc.) using all gathered context
-- The agent activates the appropriate channels:
+- The orchestration flow activates the appropriate channels:
   - **Marketing Cloud** for email delivery
   - **Paid Media** for advertising campaigns
   - **Social Media** for social marketing
+
+### 6. Journey Orchestration and Multi-Channel Flow
+- **Orchestration Agent** generates a multi-channel journey flow and hands off activated content to the corresponding channels
+- Example orchestration prompt: "Split the audience by a decision split on Purchase Intent into two groups. Activate group 1 (higher purchase intent) to Marketing Cloud - WhatsApp using the Dispatch element to the corresponding connector. Wait for WhatsApp click event for group 1. If no event for 2 days, activate to Adtech - Meta. If there is an event, activate to Marketing Cloud - Email. Activate group 2 to TTD."
 
 ## Arrow Styles and Conventions
 
@@ -109,6 +121,8 @@ The system implements zero-copy data sharing patterns:
 ### Agent-to-Agent (A2A) Protocol
 A communication protocol between LLM agents that enables:
 - Strategic intent transmission from Marketing Strategy Agent to Activation & Content Agent
+- Approval and compliance feedback between Activation & Content Agent and Approval Agent
+- Orchestration inputs from Marketing Strategy Agent and Activation & Content Agent into Orchestration Agent
 - Structured data exchange between AI agents
 
 ### Model Context Protocol (MCP)
@@ -124,4 +138,10 @@ The MCP Router acts as a gateway that:
 3. **Scalable Architecture**: Zero-copy patterns and federated queries minimize data duplication and improve efficiency
 4. **Comprehensive Context**: Integrates multiple data sources (IoT, social, service, inventory, weather) for rich contextual understanding
 5. **Multi-Channel Activation**: Supports email, paid media, and social media channels through a unified activation system
+
+
+
+
+
+
 
