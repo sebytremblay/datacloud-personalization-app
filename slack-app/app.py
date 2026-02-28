@@ -431,13 +431,7 @@ def campaign_create():
 
 @flask_app.route("/segment/<segment_id>")
 def segment_view(segment_id):
-    segment = state.get_segment(segment_id)
-    if not segment and segment_id == "latest":
-        current_id = state.get_current("segment_id")
-        segment = state.get_segment(current_id) if current_id else None
-    if not segment:
-        segments = state.list_segments()
-        segment = segments[-1] if segments else {}
+    segment = state.find_segment(segment_id)
     # Ensure "Segment created in Draft state" by "Segmentation Agent" appears in audit trail for display
     if segment and segment.get("audit_trail"):
         has_draft_created = any(
@@ -565,19 +559,27 @@ def orchestration_view(activation_id):
     activation = state.get_activation(activation_id)
     flow = state.get_orchestration(activation_id)
     if not flow:
-        # Fallback: find latest orchestration
         all_orch = state._orchestrations
         if all_orch:
             flow = list(all_orch.values())[-1]
     if not activation:
         current_id = state.get_current("activation_id")
         activation = state.get_activation(current_id) if current_id else None
+    segment_members = 0
+    if activation and activation.get("segment_id"):
+        seg = state.find_segment(activation["segment_id"])
+        segment_members = seg.get("member_count", 0) if seg else 0
+    if not segment_members:
+        seg_id = state.get_current("segment_id")
+        seg = state.find_segment(seg_id or "") if seg_id else None
+        segment_members = seg.get("member_count", 0) if seg else 0
     return render_template(
         "orchestration/view.html",
         activation=activation,
         flow=flow,
         data_cloud_url=DATA_CLOUD_URL,
         app_url=APP_URL,
+        segment_members=segment_members,
     )
 
 
@@ -895,15 +897,42 @@ def api_save_orchestration():
         activation = state.get_activation(activation_id)
         member_count = activation.get("member_count") if activation else 0
         if not member_count and activation and activation.get("segment_id"):
-            seg = state.get_segment(activation["segment_id"])
+            seg = state.find_segment(activation["segment_id"])
             member_count = seg.get("member_count", 0) if seg else 0
-        if member_count and member_count > 0:
-            scale = member_count / 24320.0
-            for step in data.get("steps") or []:
-                if step.get("members") is not None:
-                    step["members"] = max(0, round(step["members"] * scale))
+        if not member_count:
+            seg_id = state.get_current("segment_id")
+            seg = state.find_segment(seg_id or "") if seg_id else None
+            member_count = seg.get("member_count", 0) if seg else 0
     orch = state.save_orchestration(data)
     return jsonify(orch)
+
+
+@flask_app.route("/api/orchestration/generate", methods=["POST"])
+def api_generate_orchestration():
+    """Use LLM to generate journey flow steps from a strategy prompt."""
+    data = request.json or {}
+    strategy = data.get("strategy_prompt", "").strip()
+    activation_id = data.get("activation_id", "")
+    if not strategy:
+        return jsonify({"error": "No strategy prompt provided"}), 400
+    activation = state.get_activation(activation_id) if activation_id else None
+    total_members = (activation or {}).get("member_count") or 0
+    if not total_members and activation and activation.get("segment_id"):
+        seg = state.find_segment(activation["segment_id"])
+        total_members = seg.get("member_count", 0) if seg else 0
+    if not total_members:
+        seg_id = state.get_current("segment_id")
+        seg = state.find_segment(seg_id or "") if seg_id else None
+        total_members = seg.get("member_count", 0) if seg else 14592
+    try:
+        flow = orch_agent._parse_strategy(strategy, total_members)
+        flow["activation_id"] = activation_id
+        flow["strategy_prompt"] = strategy
+        state.save_orchestration(flow)
+        return jsonify(flow)
+    except Exception as e:
+        logger.exception("generate orchestration failed: %s", e)
+        return jsonify({"error": str(e)}), 500
 
 
 @flask_app.route("/api/activation/<activation_id>/content/approve", methods=["POST"])

@@ -301,7 +301,9 @@ class SegmentationActivationAgent(BaseAgent):
 
     def _inspect_person(self, channel, user, name, say):
         segment_id = self.state.get_current("inspect_segment_id")
-        segment = self.state.get_segment(segment_id) if segment_id else None
+        segment = self.state.find_segment(segment_id or "") if segment_id else None
+        if segment:
+            segment_id = segment["id"]
 
         inspect_text = self._llm_inspect(name.strip(), segment)
         if not inspect_text:
@@ -388,7 +390,9 @@ class SegmentationActivationAgent(BaseAgent):
     def handle_analyse(self, body, say):
         channel = body["channel"]["id"]
         segment_id = body["actions"][0]["value"]
-        segment = self.state.get_segment(segment_id)
+        segment = self.state.find_segment(segment_id)
+        if segment:
+            segment_id = segment["id"]
 
         # Try live Data Cloud pivots including Channel Affinity data
         live_pivots = self._dc_pivots(segment)

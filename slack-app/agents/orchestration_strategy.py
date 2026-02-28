@@ -15,16 +15,17 @@ from agents.base import BaseAgent
 logger = logging.getLogger(__name__)
 
 PARSE_STRATEGY_SYSTEM = """You are a Salesforce Marketing Cloud journey orchestration expert.
-Given a strategy, total segment members, and real Data Cloud channel reach &
-Channel Affinity engagement data (in <data_context>), generate a multi-channel flow.
+Given a strategy prompt, total segment members, and real Data Cloud channel
+reach data (in <data_context>), generate a multi-channel journey flow.
 
-Use the Channel Affinity data to set realistic channel allocations:
-- Email Engagements (14M+): highest volume channel — prioritize for broad reach
-- Website (108M+): use for web personalization and retargeting triggers
-- Message/SMS (1.2M+): secondary channel for SMS-capable contacts
-- Mobile App (20M+): push notifications for app-installed users
-- Attrition risk: route high-risk accounts to retention/nurture paths
-- Decision splits should reference real engagement categories, countries, or risk levels
+IMPORTANT: Read the strategy prompt CAREFULLY. Use EXACTLY the destinations
+and channels mentioned by the user. Do NOT substitute or ignore them.
+
+Available connectors/destinations (use the user's exact names when specified):
+- Marketing Cloud WhatsApp, Marketing Cloud Email, Marketing Cloud SMS
+- Advertising - TTD (The Trade Desk), Adtech - Meta (Facebook/Instagram)
+- Marketo, Survey Monkey, Salesforce CRM, Google Ads, LinkedIn Ads
+- Any other destination the user names — use it as-is
 
 Return ONLY valid JSON (no markdown):
 {
@@ -34,7 +35,7 @@ Return ONLY valid JSON (no markdown):
       "label": "Short step title",
       "detail": "One-line description",
       "members": <int or null>,
-      "channel": "Marketing Cloud WhatsApp|Marketing Cloud Email|Advertising - TTD|Adtech - Meta|Marketing Cloud SMS|null",
+      "channel": "<exact destination name>|null",
       "field": "field name for splits or null",
       "wait_days": <int or null>
     }
@@ -42,11 +43,16 @@ Return ONLY valid JSON (no markdown):
 }
 Step types:
 - decision_split: splits audience by an attribute (set field, members = total)
-- dispatch: sends to a channel connector (set channel, members = subset)
+- dispatch: activates to a channel connector (set channel, members = subset)
 - event_trigger: waits for an event (set wait_days)
 - time_delay: waits a fixed period (set wait_days)
-Generate 4-7 steps forming a logical journey. Use channel engagement volumes
-to proportionally allocate members. Be specific with channel names."""
+
+Rules:
+1. Generate 4-7 steps forming a logical journey
+2. Proportionally allocate members across branches
+3. Use the user's EXACT channel/destination names
+4. If the user says to CHANGE a destination, generate the NEW flow accordingly
+5. Be specific with member counts based on the total provided"""
 
 
 class OrchestrationStrategyAgent(BaseAgent):
@@ -88,9 +94,13 @@ class OrchestrationStrategyAgent(BaseAgent):
         activation = self.state.get_activation(activation_id) if activation_id else None
         total_members = (activation or {}).get("member_count") or 0
         if not total_members and activation and activation.get("segment_id"):
-            seg = self.state.get_segment(activation["segment_id"])
+            seg = self.state.find_segment(activation["segment_id"])
             total_members = seg.get("member_count", 0) if seg else 0
-        total_members = total_members or 24320
+        if not total_members:
+            seg_id = self.state.get_current("segment_id")
+            seg = self.state.find_segment(seg_id or "") if seg_id else None
+            total_members = seg.get("member_count", 0) if seg else 0
+        total_members = total_members or 14592
 
         flow = self._parse_strategy(strategy, total_members)
         flow["activation_id"] = activation_id
@@ -218,7 +228,7 @@ class OrchestrationStrategyAgent(BaseAgent):
     # ------------------------------------------------------------------
     # Parse strategy — grounded in Data Cloud channel reach
     # ------------------------------------------------------------------
-    def _parse_strategy(self, strategy: str, total_members: int = 24320) -> dict:
+    def _parse_strategy(self, strategy: str, total_members: int = 14592) -> dict:
         llm_flow = self._llm_parse_strategy(strategy, total_members)
         if llm_flow:
             return llm_flow
@@ -292,15 +302,13 @@ class OrchestrationStrategyAgent(BaseAgent):
             logger.exception("LLM _parse_strategy failed: %s", e)
         return None
 
-    def _fallback_parse_strategy(self, strategy: str, total_members: int = 24320) -> dict:
+    def _fallback_parse_strategy(self, strategy: str, total_members: int = 14592) -> dict:
         strategy_lower = strategy.lower()
         steps = []
-        scale = total_members / 24320.0 if total_members and total_members > 0 else 1.0
+        g1 = max(1, round(total_members * 0.6))
+        g2 = total_members - g1
 
-        def _m(v: int) -> int:
-            return max(0, round(v * scale))
-
-        if "decision split" in strategy_lower or "split" in strategy_lower:
+        if "split" in strategy_lower or "decision" in strategy_lower:
             split_field = "Purchase Intent"
             if "engagement" in strategy_lower:
                 split_field = "Engagement Score"
@@ -310,55 +318,45 @@ class OrchestrationStrategyAgent(BaseAgent):
                 "type": "decision_split",
                 "label": f"Decision Split on {split_field}",
                 "detail": f"Split audience into groups based on {split_field}",
-                "members": _m(24320),
+                "members": total_members,
                 "field": split_field,
             })
 
-        if "whatsapp" in strategy_lower:
-            steps.append({
-                "type": "dispatch",
-                "label": "Dispatch → Marketing Cloud WhatsApp",
-                "detail": "Group 1 (Higher Purchase Intent) dispatched to WhatsApp connector",
-                "members": _m(14592),
-                "channel": "Marketing Cloud WhatsApp",
-            })
+        CHANNEL_MAP = {
+            "whatsapp": ("Marketing Cloud WhatsApp", g1),
+            "email": ("Marketing Cloud Email", g1),
+            "sms": ("Marketing Cloud SMS", g1),
+            "meta": ("Adtech - Meta", g2),
+            "ttd": ("Advertising - TTD", g2),
+            "trade desk": ("Advertising - TTD", g2),
+            "marketo": ("Marketo", g2),
+            "survey monkey": ("Survey Monkey", g2),
+            "surveymonkey": ("Survey Monkey", g2),
+            "google ads": ("Google Ads", g2),
+            "linkedin": ("LinkedIn Ads", g2),
+            "salesforce crm": ("Salesforce CRM", g2),
+        }
+        dispatched = []
+        for keyword, (channel, members) in CHANNEL_MAP.items():
+            if keyword in strategy_lower and channel not in dispatched:
+                steps.append({
+                    "type": "dispatch",
+                    "label": f"Dispatch → {channel}",
+                    "detail": f"Activate audience to {channel}",
+                    "members": members,
+                    "channel": channel,
+                })
+                dispatched.append(channel)
 
         if "wait" in strategy_lower:
-            wait_days = "2"
-            if "3 days" in strategy_lower:
-                wait_days = "3"
+            import re
+            d = re.search(r"(\d+)\s*days?", strategy_lower)
+            wait_days = int(d.group(1)) if d else 2
             steps.append({
                 "type": "event_trigger",
-                "label": "Wait for WhatsApp Click Event",
-                "detail": f"Wait up to {wait_days} days for click event",
-                "wait_days": int(wait_days),
-            })
-
-        if "meta" in strategy_lower or "adtech" in strategy_lower:
-            steps.append({
-                "type": "dispatch",
-                "label": "No Event → Dispatch to Adtech - Meta",
-                "detail": "If no click event within wait period, activate via Meta Ads",
-                "members": _m(4866),
-                "channel": "Adtech - Meta",
-            })
-
-        if "email" in strategy_lower:
-            steps.append({
-                "type": "dispatch",
-                "label": "Event Received → Dispatch to Marketing Cloud Email",
-                "detail": "If click event received, follow up via Email",
-                "members": _m(9726),
-                "channel": "Marketing Cloud Email",
-            })
-
-        if "ttd" in strategy_lower or "trade desk" in strategy_lower:
-            steps.append({
-                "type": "dispatch",
-                "label": "Dispatch → Advertising - TTD",
-                "detail": "Group 2 (Lower Purchase Intent) dispatched to The Trade Desk",
-                "members": _m(9728),
-                "channel": "Advertising - TTD",
+                "label": "Wait for Event",
+                "detail": f"Wait up to {wait_days} days for engagement event",
+                "wait_days": wait_days,
             })
 
         if not steps:
@@ -366,7 +364,7 @@ class OrchestrationStrategyAgent(BaseAgent):
                 "type": "dispatch",
                 "label": "Dispatch to Default Channel",
                 "detail": strategy[:120],
-                "members": _m(24320),
+                "members": total_members,
                 "channel": "Marketing Cloud",
             })
 

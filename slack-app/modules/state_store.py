@@ -41,12 +41,13 @@ class StateStore:
         self._segments = _load("segments")
         self._activations = _load("activations")
         self._orchestrations = _load("orchestrations")
-        self._channel_roles: dict[str, str] = {}
-        self._current: dict[str, str] = {}
+        self._channel_roles: dict[str, str] = _load("channel_roles")
+        self._current: dict[str, str] = _load("current")
 
     # -- channel roles ---------------------------------------------------
     def set_channel_role(self, channel_id: str, role: str):
         self._channel_roles[channel_id] = role
+        _save("channel_roles", self._channel_roles)
 
     def get_channel_role(self, channel_id: str) -> str:
         return self._channel_roles.get(channel_id, "campaign")
@@ -54,6 +55,7 @@ class StateStore:
     # -- current pointers ------------------------------------------------
     def set_current(self, key: str, value: str):
         self._current[key] = value
+        _save("current", self._current)
 
     def get_current(self, key: str) -> str | None:
         return self._current.get(key)

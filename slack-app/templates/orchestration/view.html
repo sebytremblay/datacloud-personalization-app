@@ -136,14 +136,31 @@
 const activationId = '{{ activation.id if activation else "" }}' || 'latest';
 const flowData = {{ flow | tojson if flow else '{}' | safe }};
 const slackExitUrl = '{{ slack_exit_url }}';
+const segmentMembers = {{ segment_members|default(0) }};
 let editingNode = null;
 let splitProportion = 60;
+
+if (segmentMembers > 0 && flowData.steps) {
+    const currentTotal = flowData.steps[0]?.members || 0;
+    if (currentTotal > 0 && currentTotal !== segmentMembers) {
+        const scale = segmentMembers / currentTotal;
+        flowData.steps.forEach(s => {
+            if (s.members) s.members = Math.max(1, Math.round(s.members * scale));
+        });
+    }
+}
 
 const channelLogos = {
     'Marketing Cloud WhatsApp': {icon:'💬', bg:'#25D366', color:'#fff', logo:'<svg viewBox="0 0 24 24" width="36" height="36" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.284 7.034L.789 23.492l4.625-1.212A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818c-2.168 0-4.19-.588-5.932-1.614l-.424-.254-2.744.72.733-2.678-.278-.442A9.77 9.77 0 012.182 12c0-5.418 4.4-9.818 9.818-9.818S21.818 6.582 21.818 12s-4.4 9.818-9.818 9.818z"/></svg>'},
     'Advertising - TTD': {icon:'📺', bg:'#000', color:'#fff', logo:'<div style="font-weight:900;font-size:16px;color:#fff;">TTD</div>'},
     'Adtech - Meta': {icon:'📘', bg:'#1877F2', color:'#fff', logo:'<svg viewBox="0 0 24 24" width="36" height="36" fill="#fff"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>'},
     'Marketing Cloud Email': {icon:'✉️', bg:'#0176d3', color:'#fff', logo:'<svg viewBox="0 0 24 24" width="36" height="36" fill="#fff"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>'},
+    'Marketing Cloud SMS': {icon:'📱', bg:'#FF6B35', color:'#fff', logo:'<div style="font-weight:700;font-size:18px;">SMS</div>'},
+    'Marketo': {icon:'📧', bg:'#5C4C9F', color:'#fff', logo:'<div style="font-weight:900;font-size:14px;">Mkto</div>'},
+    'Survey Monkey': {icon:'📋', bg:'#00BF6F', color:'#fff', logo:'<div style="font-weight:900;font-size:14px;">SM</div>'},
+    'Google Ads': {icon:'📢', bg:'#4285F4', color:'#fff', logo:'<div style="font-weight:900;font-size:14px;">G</div>'},
+    'LinkedIn Ads': {icon:'💼', bg:'#0A66C2', color:'#fff', logo:'<div style="font-weight:900;font-size:14px;">in</div>'},
+    'Salesforce CRM': {icon:'☁️', bg:'#00A1E0', color:'#fff', logo:'<div style="font-weight:900;font-size:14px;">SF</div>'},
 };
 
 const destMappings = {
@@ -182,12 +199,39 @@ const destMappings = {
         {source:'Purchase Intent', target:'MC.custom_intent', confidence:88},
         {source:'Country', target:'MC.country', confidence:93},
     ],
+    'Marketo': [
+        {source:'Name', target:'Mkto.lead_name', confidence:96},
+        {source:'Email', target:'Mkto.email', confidence:98},
+        {source:'Loyalty tier', target:'Mkto.custom_segment', confidence:90},
+        {source:'Engagement Score', target:'Mkto.lead_score', confidence:92},
+        {source:'Country', target:'Mkto.country', confidence:94},
+    ],
+    'Survey Monkey': [
+        {source:'Name', target:'SM.respondent_name', confidence:95},
+        {source:'Email', target:'SM.email', confidence:97},
+        {source:'Segment', target:'SM.custom_segment', confidence:88},
+        {source:'Loyalty tier', target:'SM.custom_tag', confidence:86},
+    ],
+    'Google Ads': [
+        {source:'Email', target:'GAds.customer_match_email', confidence:96},
+        {source:'Phone', target:'GAds.customer_match_phone', confidence:93},
+        {source:'Country', target:'GAds.geo_target', confidence:91},
+        {source:'Purchase Intent', target:'GAds.audience_signal', confidence:88},
+    ],
+    'LinkedIn Ads': [
+        {source:'Email', target:'LI.matched_email', confidence:95},
+        {source:'Company', target:'LI.company_name', confidence:90},
+        {source:'Industry', target:'LI.industry', confidence:92},
+        {source:'Country', target:'LI.geo', confidence:91},
+    ],
 };
 
 const eventsByChannel = {
     'Marketing Cloud WhatsApp': ['WhatsApp Delivered','WhatsApp Read','WhatsApp Clicked','WhatsApp Replied'],
     'Marketing Cloud Email': ['Email Delivered','Email Opened','Email Clicked'],
     'Marketing Cloud SMS': ['SMS Delivered','SMS Clicked'],
+    'Marketo': ['Email Sent','Email Opened','Email Clicked','Form Submitted'],
+    'Survey Monkey': ['Survey Sent','Survey Opened','Survey Completed'],
 };
 
 function renderFlow() {
@@ -196,110 +240,92 @@ function renderFlow() {
     canvas.innerHTML = '';
 
     const steps = flowData.steps;
-    const totalMembers = steps[0]?.members || 24320;
-
     const split = steps.find(s => s.type === 'decision_split');
-    const whatsapp = steps.find(s => s.channel === 'Marketing Cloud WhatsApp');
-    const waitEvent = steps.find(s => s.type === 'event_trigger');
-    const meta = steps.find(s => s.channel === 'Adtech - Meta' || (s.channel || '').includes('Meta'));
-    const email = steps.find(s => s.channel === 'Marketing Cloud Email' || (s.channel || '').includes('Email'));
-    const ttd = steps.find(s => s.channel === 'Advertising - TTD' || (s.channel || '').includes('TTD'));
-
-    const g1Members = whatsapp?.members || Math.round(totalMembers * splitProportion / 100);
-    const g2Members = ttd?.members || totalMembers - g1Members;
-    const yesMembers = Math.round(g1Members * 0.2);
-    const noMembers = Math.round(g1Members * 0.8);
+    const dispatches = steps.filter(s => s.type === 'dispatch');
+    const waits = steps.filter(s => s.type === 'event_trigger' || s.type === 'time_delay');
+    const totalMembers = split?.members || steps[0]?.members || 14592;
 
     let html = '<div class="flow-canvas">';
 
-    // Decision Split
-    html += `<div class="fc-decision" onclick="editNode('split','${split?.field||'Purchase Intent'}')">
-        <div class="fc-decision-inner">
-            <div class="fc-label">Decision<br>Split</div>
-            <div class="fc-members">${totalMembers.toLocaleString()} members</div>
-            <div class="fc-plus">+</div>
-        </div></div>`;
+    if (split) {
+        html += `<div class="fc-decision" onclick="editNode('split','${split.field||'Purchase Intent'}')">
+            <div class="fc-decision-inner">
+                <div class="fc-label">Decision<br>Split</div>
+                <div class="fc-members">${totalMembers.toLocaleString()} members</div>
+                <div class="fc-plus">+</div>
+            </div></div>`;
+        html += makeLine();
 
-    // Main branch connector — thick angular lines
-    html += `<div style="display:flex;justify-content:center;"><div style="width:3px;height:30px;background:#706e6b;"></div></div>`;
-    html += `<div style="display:flex;justify-content:center;position:relative;">
-        <div style="position:absolute;top:0;width:60%;height:3px;background:#706e6b;"></div>
-        <div style="width:60%;display:flex;justify-content:space-between;">
-            <div style="display:flex;flex-direction:column;align-items:center;">
-                <div style="width:3px;height:30px;background:#706e6b;"></div>
-                <div style="font-size:11px;font-weight:600;color:#706e6b;padding:2px 8px;background:#f3f3f3;border-radius:10px;">Group 1 · ${splitProportion}%</div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:center;">
-                <div style="width:3px;height:30px;background:#706e6b;"></div>
-                <div style="font-size:11px;font-weight:600;color:#706e6b;padding:2px 8px;background:#f3f3f3;border-radius:10px;">Group 2 · ${100-splitProportion}%</div>
-            </div>
-        </div></div>`;
+        const g1Dispatches = dispatches.filter((_, i) => i % 2 === 0 || dispatches.length === 1);
+        const g2Dispatches = dispatches.filter((_, i) => i % 2 === 1 && dispatches.length > 1);
 
-    html += '<div class="fc-branch">';
+        if (g2Dispatches.length > 0) {
+            const g1Total = g1Dispatches.reduce((s, d) => s + (d.members || 0), 0) || Math.round(totalMembers * splitProportion / 100);
+            const g2Total = g2Dispatches.reduce((s, d) => s + (d.members || 0), 0) || totalMembers - g1Total;
+            html += `<div style="display:flex;justify-content:center;position:relative;">
+                <div style="position:absolute;top:0;width:60%;height:3px;background:#706e6b;"></div>
+                <div style="width:60%;display:flex;justify-content:space-between;">
+                    <div style="display:flex;flex-direction:column;align-items:center;">
+                        <div style="width:3px;height:30px;background:#706e6b;"></div>
+                        <div style="font-size:11px;font-weight:600;color:#706e6b;padding:2px 8px;background:#f3f3f3;border-radius:10px;">Group 1 · ${splitProportion}%</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;align-items:center;">
+                        <div style="width:3px;height:30px;background:#706e6b;"></div>
+                        <div style="font-size:11px;font-weight:600;color:#706e6b;padding:2px 8px;background:#f3f3f3;border-radius:10px;">Group 2 · ${100-splitProportion}%</div>
+                    </div>
+                </div></div>`;
+            html += '<div class="fc-branch">';
+            html += '<div class="fc-branch-arm">';
+            g1Dispatches.forEach(d => {
+                html += makeDispatchNode('Dispatch', d.members || g1Total, 'dyn-' + Math.random().toString(36).slice(2,6));
+                html += makeLine();
+                html += makeDestination(d.channel || d.label || 'Channel', d.members || g1Total);
+                html += makeLine();
+            });
+            waits.forEach(w => {
+                html += `<div class="fc-node fc-event">
+                    <div class="fc-icon">🔔</div>
+                    <div class="fc-label">${w.label || 'Wait for Event'}</div>
+                    <div style="font-size:11px;color:#706e6b;">${w.detail || (w.wait_days + ' days')}</div>
+                    <div class="fc-close">✕</div></div>`;
+                html += makeLine();
+            });
+            html += '</div>';
+            html += '<div class="fc-branch-arm">';
+            g2Dispatches.forEach(d => {
+                html += makeDispatchNode('Dispatch', d.members || g2Total, 'dyn-' + Math.random().toString(36).slice(2,6));
+                html += makeLine();
+                html += makeDestination(d.channel || d.label || 'Channel', d.members || g2Total);
+            });
+            html += '</div>';
+            html += '</div>';
+        } else {
+            dispatches.forEach(d => {
+                html += makeDispatchNode('Dispatch', d.members || totalMembers, 'dyn-' + Math.random().toString(36).slice(2,6));
+                html += makeLine();
+                html += makeDestination(d.channel || d.label || 'Channel', d.members || totalMembers);
+                html += makeLine();
+            });
+        }
+    } else {
+        steps.forEach(step => {
+            if (step.type === 'dispatch') {
+                html += makeDispatchNode('Dispatch', step.members || totalMembers, 'dyn-' + Math.random().toString(36).slice(2,6));
+                html += makeLine();
+                html += makeDestination(step.channel || step.label || 'Channel', step.members || 0);
+                html += makeLine();
+            } else if (step.type === 'event_trigger' || step.type === 'time_delay') {
+                html += `<div class="fc-node fc-event">
+                    <div class="fc-icon">🔔</div>
+                    <div class="fc-label">${step.label || 'Wait'}</div>
+                    <div style="font-size:11px;color:#706e6b;">${step.detail || ''}</div>
+                    <div class="fc-close">✕</div></div>`;
+                html += makeLine();
+            }
+        });
+    }
 
-    // LEFT BRANCH — Group 1
-    html += '<div class="fc-branch-arm">';
-    html += makeDispatchNode('Dispatch', g1Members, 'dispatch-wa');
-    html += makeLine();
-    html += makeDestination('Marketing Cloud WhatsApp', g1Members);
-    html += makeLine();
-    html += `<div class="fc-node fc-event" onclick="editNode('wait','${waitEvent?.wait_days||2}')">
-        <div class="fc-icon">🔔</div>
-        <div class="fc-label">Wait for Event</div>
-        <div style="font-size:11px;color:#706e6b;">WhatsApp Click · ${waitEvent?.wait_days||2} days</div>
-        <div class="fc-members">${g1Members.toLocaleString()} members</div>
-        <div class="fc-close">✕</div></div>`;
-    html += makeLine();
-
-    // Event Decision (sub-split)
-    html += `<div class="fc-decision" onclick="editNode('event-decision','click')">
-        <div class="fc-decision-inner">
-            <div class="fc-label">Event<br>Decision</div>
-            <div class="fc-members">${g1Members.toLocaleString()}</div>
-            <div class="fc-plus">+</div>
-        </div></div>`;
-
-    // Sub-branch connector with labels
-    html += `<div style="display:flex;justify-content:center;"><div style="width:3px;height:20px;background:#706e6b;"></div></div>`;
-    html += `<div style="display:flex;justify-content:center;position:relative;">
-        <div style="position:absolute;top:0;width:80%;height:3px;background:#706e6b;"></div>
-        <div style="width:80%;display:flex;justify-content:space-between;">
-            <div style="display:flex;flex-direction:column;align-items:center;">
-                <div style="width:3px;height:20px;background:#706e6b;"></div>
-                <div style="font-size:10px;font-weight:600;color:#2e844a;padding:1px 6px;background:#e8f5e9;border-radius:8px;">Clicked · 20%</div>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:center;">
-                <div style="width:3px;height:20px;background:#706e6b;"></div>
-                <div style="font-size:10px;font-weight:600;color:#ea001e;padding:1px 6px;background:#fde8e8;border-radius:8px;">Not Clicked · 80%</div>
-            </div>
-        </div></div>`;
-
-    // Sub-branches: Email (Yes/Clicked) and Meta (No/Not Clicked)
-    html += '<div class="fc-branch">';
-    html += '<div class="fc-branch-arm">';
-    html += makeDispatchNode('Dispatch', yesMembers, 'dispatch-email');
-    html += makeLine();
-    html += makeDestination('Marketing Cloud Email', yesMembers);
     html += '</div>';
-    html += '<div class="fc-branch-arm">';
-    html += makeDispatchNode('Dispatch', noMembers, 'dispatch-meta');
-    html += makeLine();
-    html += makeDestination('Adtech - Meta', noMembers);
-    html += '</div>';
-    html += '</div>';
-
-    html += '</div>'; // end left arm
-
-    // RIGHT BRANCH — Group 2
-    html += '<div class="fc-branch-arm">';
-    html += makeDispatchNode('Dispatch', g2Members, 'dispatch-ttd');
-    html += makeLine();
-    html += makeDestination('Advertising - TTD', g2Members);
-    html += '</div>';
-
-    html += '</div>'; // end main branch
-    html += '</div>'; // end flow-canvas
-
     canvas.innerHTML = html;
 }
 
@@ -338,8 +364,14 @@ function buildMappingTable(channel) {
             <select class="form-control" id="edit-dest-name">
                 <option ${channel==='Marketing Cloud WhatsApp'?'selected':''}>Marketing Cloud WhatsApp</option>
                 <option ${channel==='Marketing Cloud Email'?'selected':''}>Marketing Cloud Email</option>
+                <option ${channel==='Marketing Cloud SMS'?'selected':''}>Marketing Cloud SMS</option>
                 <option ${channel==='Adtech - Meta'?'selected':''}>Adtech - Meta</option>
                 <option ${channel==='Advertising - TTD'?'selected':''}>Advertising - TTD</option>
+                <option ${channel==='Marketo'?'selected':''}>Marketo</option>
+                <option ${channel==='Survey Monkey'?'selected':''}>Survey Monkey</option>
+                <option ${channel==='Google Ads'?'selected':''}>Google Ads</option>
+                <option ${channel==='LinkedIn Ads'?'selected':''}>LinkedIn Ads</option>
+                <option ${channel==='Salesforce CRM'?'selected':''}>Salesforce CRM</option>
             </select></div>
             <div class="form-group"><label>Connection Name</label>
             <input class="form-control" id="edit-conn-name" value="${channel} Connection"></div>
@@ -408,7 +440,7 @@ function editNode(type, value) {
     } else if (type === 'event-decision') {
         title.textContent = '◇ Configure Event Decision';
         const steps = flowData.steps || [];
-        const totalMembers = steps[0]?.members || 24320;
+        const totalMembers = steps[0]?.members || segmentMembers || 14592;
         const g1Members = Math.round(totalMembers * splitProportion / 100);
         const yesCount = Math.round(g1Members * 0.2);
         const noCount = Math.round(g1Members * 0.8);
@@ -509,39 +541,70 @@ function parseJourney() {
     const strategy = document.getElementById('strategy-input').value.trim();
     if (!strategy) { addBotMsg('⚠️ Please enter a strategy prompt first.'); return; }
 
-    addBotMsg('⚡ Parsing strategy and creating journey flow…');
+    addBotMsg('🤖 Generating journey flow via AI…');
 
-    const steps = parseStrategy(strategy);
-    fetch('/api/orchestration', {
+    fetch('/api/orchestration/generate', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({activation_id: activationId, strategy_prompt: strategy, steps})
-    }).then(r => r.json()).then(() => location.reload());
+        body: JSON.stringify({activation_id: activationId, strategy_prompt: strategy})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) {
+            addBotMsg('⚠️ AI generation failed, using keyword parsing…');
+            const steps = parseStrategy(strategy);
+            return fetch('/api/orchestration', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({activation_id: activationId, strategy_prompt: strategy, steps})
+            }).then(r => r.json());
+        }
+        return data;
+    })
+    .then(() => location.reload())
+    .catch(() => {
+        addBotMsg('⚠️ Could not reach AI. Using keyword parsing…');
+        const steps = parseStrategy(strategy);
+        fetch('/api/orchestration', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({activation_id: activationId, strategy_prompt: strategy, steps})
+        }).then(r => r.json()).then(() => location.reload());
+    });
 }
 
 function parseStrategy(s) {
     const lower = s.toLowerCase();
     const steps = [];
+    const total = (flowData?.steps?.[0]?.members) || 14592;
+    const g1 = Math.round(total * 0.6), g2 = total - g1;
     if (lower.includes('split') || lower.includes('decision')) {
         let field = 'Purchase Intent';
         if (lower.includes('engagement')) field = 'Engagement Score';
         else if (lower.includes('loyalty')) field = 'Loyalty Tier';
-        steps.push({type:'decision_split', label:`Decision Split on ${field}`, members:24320, detail:`Split by ${field}`, field});
+        steps.push({type:'decision_split', label:`Decision Split on ${field}`, members:total, detail:`Split by ${field}`, field});
     }
-    if (lower.includes('whatsapp'))
-        steps.push({type:'dispatch', label:'Dispatch → MC WhatsApp', members:14592, channel:'Marketing Cloud WhatsApp', detail:'Group 1 → WhatsApp'});
+    const chMap = {
+        'whatsapp':['Marketing Cloud WhatsApp',g1], 'email':['Marketing Cloud Email',g1],
+        'sms':['Marketing Cloud SMS',g1], 'meta':['Adtech - Meta',g2],
+        'ttd':['Advertising - TTD',g2], 'trade desk':['Advertising - TTD',g2],
+        'marketo':['Marketo',g2], 'survey monkey':['Survey Monkey',g2],
+        'surveymonkey':['Survey Monkey',g2], 'google ads':['Google Ads',g2],
+        'linkedin':['LinkedIn Ads',g2], 'salesforce crm':['Salesforce CRM',g2]
+    };
+    const added = new Set();
+    for (const [kw, [ch, mem]] of Object.entries(chMap)) {
+        if (lower.includes(kw) && !added.has(ch)) {
+            steps.push({type:'dispatch', label:`Dispatch → ${ch}`, members:mem, channel:ch, detail:`Activate to ${ch}`});
+            added.add(ch);
+        }
+    }
     if (lower.includes('wait') || lower.includes('event')) {
         const d = lower.match(/(\d+)\s*days?/);
-        steps.push({type:'event_trigger', label:'Wait for WhatsApp Click', detail:`Wait up to ${d?d[1]:'2'} days`, wait_days:d?parseInt(d[1]):2});
+        steps.push({type:'event_trigger', label:'Wait for Event', detail:`Wait up to ${d?d[1]:'2'} days`, wait_days:d?parseInt(d[1]):2});
     }
-    if (lower.includes('meta') || lower.includes('adtech'))
-        steps.push({type:'dispatch', label:'No Event → Adtech Meta', members:4866, channel:'Adtech - Meta', detail:'Fallback to Meta'});
-    if (lower.includes('email'))
-        steps.push({type:'dispatch', label:'Event → MC Email', members:9726, channel:'Marketing Cloud Email', detail:'Follow up via Email'});
-    if (lower.includes('ttd') || lower.includes('trade desk'))
-        steps.push({type:'dispatch', label:'Dispatch → TTD', members:9728, channel:'Advertising - TTD', detail:'Group 2 → TTD'});
     if (!steps.length)
-        steps.push({type:'dispatch', label:'Default Dispatch', members:24320, channel:'Marketing Cloud', detail:s.substring(0,100)});
+        steps.push({type:'dispatch', label:'Default Dispatch', members:total, channel:'Marketing Cloud', detail:s.substring(0,100)});
     return steps;
 }
 
