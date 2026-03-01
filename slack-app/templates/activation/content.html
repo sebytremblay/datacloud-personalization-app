@@ -206,7 +206,9 @@ var fieldMap = {
     'Categories Browsed': function(c) { return c.categories_browsed || 'N/A'; },
     'Sessions 30d': function(c) { return c.sessions_30d || 'N/A'; },
     'Sentiment': function(c) { return c.sentiment || 'N/A'; },
-    'Purchase Intent': function(c) { return c.purchase_intent || c.intent || 'N/A'; }
+    'Purchase Intent': function(c) { return c.purchase_intent || c.intent || 'N/A'; },
+    'Last 5 Purchases': function(c) { return c.last_purchases || 'N/A'; },
+    'Hobbies': function(c) { return c.interests || 'N/A'; }
 };
 
 function getSelectedFields() {
@@ -215,15 +217,20 @@ function getSelectedFields() {
 window.getSelectedFields = getSelectedFields;
 
 function updateEnrichment() {
-    var idx = document.getElementById('contact-select').value;
+    var selectEl = document.getElementById('contact-select');
+    if (!selectEl) return;
+    var idx = parseInt(selectEl.value) || 0;
     var c = contacts[idx];
+    if (!c) return;
     var selected = getSelectedFields();
 
     var table = document.getElementById('enrichment-table');
+    if (!table) return;
     var html = '';
     for (var i = 0; i < selected.length; i++) {
         var field = selected[i];
-        var val = fieldMap[field] ? fieldMap[field](c) : '\u2014';
+        var val = 'N/A';
+        try { val = fieldMap[field] ? fieldMap[field](c) : '\u2014'; } catch(e) { val = 'N/A'; }
         html += '<tr style="border-bottom:1px solid var(--sf-gray-2);">' +
             '<td style="padding:6px;font-weight:600;">' + field + '</td>' +
             '<td style="padding:6px;">' + val + '</td></tr>';
@@ -234,15 +241,17 @@ function updateEnrichment() {
     var ch = c.preferred_channel || c.channel || 'Email';
     if (selected.indexOf('Preferred Channel') !== -1) parts.push('a personalised ' + ch + ' message');
     else parts.push('a personalised message');
-    parts.push('for ' + c.name);
+    parts.push('for ' + (c.name || 'Customer'));
     for (var j = 0; j < selected.length; j++) {
         var f = selected[j];
         if (f !== 'Name' && f !== 'Preferred Channel') {
-            var v = fieldMap[f] ? fieldMap[f](c) : '';
+            var v = '';
+            try { v = fieldMap[f] ? fieldMap[f](c) : ''; } catch(e) {}
             if (v && v !== 'N/A') parts.push(f + ': ' + v);
         }
     }
-    document.getElementById('gen-prompt').textContent = 'Generate ' + parts.join(', ') + '.';
+    var promptEl = document.getElementById('gen-prompt');
+    if (promptEl) promptEl.textContent = 'Generate ' + parts.join(', ') + '.';
 }
 
 function generateContent() {
@@ -320,30 +329,56 @@ function applyEnrichmentFields(fieldList) {
     updateEnrichment();
 }
 var initialEnrichmentFields = {{ enrichment_fields | tojson | safe }};
-applyEnrichmentFields(initialEnrichmentFields);
+var isReadOnly = false;
+{% if role == 'specialist' or (activation and activation.status == 'Content Approved') %}
+isReadOnly = true;
+{% endif %}
 
-if (activationId && activationId !== 'unknown') {
-    fetch('/api/activation/' + activationId + '/content')
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-            var saved = data.fields || data.enrichment_fields;
-            if (Array.isArray(saved) && saved.length > 0) {
-                applyEnrichmentFields(saved);
-            }
-        })
-        .catch(function() {})
-        .finally(function() { updateEnrichment(); });
-} else {
-    updateEnrichment();
+function applyReadOnly() {
+    if (!isReadOnly) return;
+    document.querySelectorAll('.enrich-field').forEach(function(cb) {
+        cb.disabled = true;
+        cb.style.pointerEvents = 'none';
+    });
+    document.querySelectorAll('.enrich-check').forEach(function(el) {
+        el.style.opacity = '0.5';
+        el.style.cursor = 'not-allowed';
+        el.style.background = '#e5e5e5';
+    });
+    var genBtn = document.getElementById('generate-btn');
+    if (genBtn) genBtn.style.display = 'none';
 }
 
-{% if role == 'specialist' or (activation and activation.status == 'Content Approved') %}
-document.querySelectorAll('.enrich-field').forEach(function(cb) { cb.disabled = true; });
-document.querySelectorAll('.enrich-check').forEach(function(el) { el.style.opacity = '0.6'; el.style.cursor = 'not-allowed'; });
-setTimeout(function() {
-    if (contacts && contacts.length > 0) generateContent();
-}, 800);
-{% endif %}
+function initContentPage() {
+    applyEnrichmentFields(initialEnrichmentFields);
+    updateEnrichment();
+    applyReadOnly();
+
+    if (activationId && activationId !== 'unknown') {
+        fetch('/api/activation/' + activationId + '/content')
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                var saved = data.fields || data.enrichment_fields;
+                if (Array.isArray(saved) && saved.length > 0) {
+                    applyEnrichmentFields(saved);
+                }
+            })
+            .catch(function() {})
+            .finally(function() {
+                updateEnrichment();
+                applyReadOnly();
+                if (isReadOnly && contacts && contacts.length > 0) {
+                    generateContent();
+                }
+            });
+    } else {
+        if (isReadOnly && contacts && contacts.length > 0) {
+            generateContent();
+        }
+    }
+}
+
+initContentPage();
 </script>
 {% endblock %}
 

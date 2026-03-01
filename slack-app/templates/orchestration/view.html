@@ -281,9 +281,12 @@ function renderFlow() {
         });
         eventSteps.forEach(w => {
             html += makeLine();
-            html += makeDecisionNode(w.label || 'Wait for Event', null, w.detail || '', 'event-decision', w.wait_days);
+            html += makeWaitNode(w.label || 'Wait for Event', w.detail || '', w.wait_days || 2);
         });
         if (yesSteps.length > 0 || noSteps.length > 0) {
+            html += makeLine();
+            const g1Mem2 = g1Dispatches[0]?.members || Math.round(totalMembers * splitProportion / 100);
+            html += makeDecisionNode('WhatsApp<br>Click?', g1Mem2, 'Yes / No', 'event-decision');
             html += makeLine();
             html += renderConditionBranch(yesSteps, noSteps);
         }
@@ -314,12 +317,21 @@ function renderFlow() {
 
 function makeDecisionNode(label, members, detail, editType, waitDays) {
     const membersHtml = members ? `<div class="fc-members">${members.toLocaleString()} members</div>` : '';
-    const detailHtml = detail ? `<div style="font-size:10px;color:#706e6b;max-width:100px;word-wrap:break-word;">${detail}</div>` : '';
+    const detailHtml = detail ? `<div style="font-size:9px;color:#706e6b;max-width:100px;word-wrap:break-word;">${detail}</div>` : '';
     return `<div class="fc-decision" onclick="editNode('${editType||'split'}','${detail||''}')">
         <div class="fc-decision-inner">
-            <div class="fc-label">${label.replace(/ /g,'<br>')}</div>
+            <div class="fc-label">${label}</div>
             ${membersHtml}${detailHtml}
         </div></div>`;
+}
+
+function makeWaitNode(label, detail, waitDays) {
+    return `<div class="fc-node fc-event" onclick="editNode('wait','${waitDays||2}')" style="max-width:240px;">
+        <div class="fc-icon">⏳</div>
+        <div class="fc-label">${label}</div>
+        <div style="font-size:11px;color:#706e6b;margin-top:4px;">${detail}</div>
+        <div style="font-size:12px;font-weight:600;color:#F57C00;margin-top:4px;">Wait: ${waitDays} day${waitDays!=1?'s':''}</div>
+    </div>`;
 }
 
 function makeBranchHeader(leftLabel, leftPct, rightLabel, rightPct) {
@@ -346,7 +358,7 @@ function renderConditionBranch(yesSteps, noSteps) {
 
     h += '<div class="fc-branch-arm">';
     if (affinityInYes) {
-        h += makeDecisionNode('Channel<br>Affinity', affinityInYes.members, 'Route by channel', 'event-decision');
+        h += makeDecisionNode('Channel<br>Affinity', affinityInYes.members, 'Route by channel', 'channel-affinity');
         h += makeLine();
         if (yesDispatches.length > 0) {
             h += `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">`;
@@ -496,12 +508,12 @@ function editNode(type, value) {
         const steps = flowData.steps || [];
         const totalMembers = steps[0]?.members || segmentMembers || 14592;
         const g1Members = Math.round(totalMembers * splitProportion / 100);
-        const yesCount = Math.round(g1Members * 0.2);
-        const noCount = Math.round(g1Members * 0.8);
+        const yesCount = Math.round(g1Members * 0.3);
+        const noCount = g1Members - yesCount;
         body.innerHTML = `
             <div class="form-group">
-                <label>Previous Event</label>
-                <input class="form-control" value="WhatsApp Click" disabled style="background:#f3f3f3;color:#aeaeae;">
+                <label>Decision Based On</label>
+                <input class="form-control" value="WhatsApp Click Event" disabled style="background:#f3f3f3;color:#aeaeae;">
             </div>
             <div style="margin:16px 0;">
                 <label style="font-size:13px;font-weight:600;color:var(--sf-gray-4);display:block;margin-bottom:8px;">Outcomes</label>
@@ -509,19 +521,66 @@ function editNode(type, value) {
                     <div style="flex:1;background:#e8f5e9;border:2px solid #2e844a;border-radius:8px;padding:14px;text-align:center;">
                         <div style="font-size:24px;">✅</div>
                         <div style="font-weight:700;color:#2e844a;margin:4px 0;">Clicked (Yes)</div>
-                        <div style="font-size:20px;font-weight:700;color:#2e844a;">20%</div>
+                        <div style="font-size:20px;font-weight:700;color:#2e844a;">30%</div>
                         <div style="font-size:12px;color:#706e6b;">${yesCount.toLocaleString()} members</div>
                     </div>
                     <div style="flex:1;background:#fde8e8;border:2px solid #ea001e;border-radius:8px;padding:14px;text-align:center;">
                         <div style="font-size:24px;">❌</div>
                         <div style="font-weight:700;color:#ea001e;margin:4px 0;">Not Clicked (No)</div>
-                        <div style="font-size:20px;font-weight:700;color:#ea001e;">80%</div>
+                        <div style="font-size:20px;font-weight:700;color:#ea001e;">70%</div>
                         <div style="font-size:12px;color:#706e6b;">${noCount.toLocaleString()} members</div>
                     </div>
                 </div>
             </div>
             <div style="background:var(--sf-gray-1);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--sf-gray-4);">
-                <strong>Split logic:</strong> Members who clicked the WhatsApp message within the wait period go to Email. Those who did not click go to Meta.
+                <strong>Split logic:</strong> Members who clicked the WhatsApp message within the wait period are routed to Channel Affinity split. Those who did not click go to Meta.
+            </div>`;
+
+    } else if (type === 'channel-affinity') {
+        title.textContent = '🔀 Channel Affinity Split';
+        const steps = flowData.steps || [];
+        const yesDispatches = steps.filter(s => s.condition === 'yes' && s.type === 'dispatch');
+        const affinityStep = steps.find(s => s.type === 'channel_affinity_split');
+        const totalAffinity = affinityStep?.members || yesDispatches.reduce((s,d) => s + (d.members||0), 0) || 4311;
+        const channels = [
+            {name:'Email', color:'#0176d3', members:0},
+            {name:'WhatsApp', color:'#25D366', members:0},
+            {name:'Push', color:'#9C27B0', members:0},
+            {name:'SMS', color:'#FF6B35', members:0},
+        ];
+        yesDispatches.forEach(d => {
+            const ch = (d.channel||'').replace('Marketing Cloud ','');
+            const match = channels.find(c => ch.toLowerCase().includes(c.name.toLowerCase()));
+            if (match) match.members = d.members || 0;
+        });
+        if (channels.every(c => c.members === 0)) {
+            channels[0].members = Math.round(totalAffinity * 0.32);
+            channels[1].members = Math.round(totalAffinity * 0.24);
+            channels[2].members = Math.round(totalAffinity * 0.12);
+            channels[3].members = Math.round(totalAffinity * 0.10);
+        }
+        const totalAlloc = channels.reduce((s,c) => s + c.members, 0) || 1;
+        let barsHtml = '';
+        channels.forEach(c => {
+            const pct = Math.round(c.members / totalAlloc * 100);
+            barsHtml += `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+                <div style="width:80px;font-weight:600;color:#032d60;font-size:13px;">${c.name}</div>
+                <div style="flex:1;background:#e5e5e5;border-radius:6px;height:28px;position:relative;overflow:hidden;">
+                    <div style="background:${c.color};height:100%;width:${pct}%;border-radius:6px;transition:width .5s;"></div>
+                </div>
+                <div style="min-width:55px;text-align:right;font-weight:700;color:${c.color};font-size:14px;">${pct}%</div>
+                <div style="min-width:80px;text-align:right;font-size:12px;color:#706e6b;">${c.members.toLocaleString()}</div>
+            </div>`;
+        });
+        body.innerHTML = `
+            <div style="background:var(--sf-gray-1);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--sf-gray-4);margin-bottom:16px;">
+                <strong>Total members:</strong> ${totalAffinity.toLocaleString()} — routed to their preferred Marketing Cloud channel based on enrichment data.
+            </div>
+            <div style="margin:8px 0 16px;">
+                ${barsHtml}
+            </div>
+            <div style="background:#fff8e1;border:1px solid #F57C00;border-radius:6px;padding:10px 14px;font-size:12px;color:#856404;">
+                <strong>Source:</strong> Channel Affinity enrichment data from Data Cloud. Each member is routed to their highest-affinity channel.
             </div>`;
 
     } else if (type === 'wait') {
@@ -533,12 +592,22 @@ function editNode(type, value) {
             <div style="background:var(--sf-gray-1);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--sf-gray-4);margin-bottom:14px;">
                 <strong>Previous destination:</strong> ${prevChannel}
             </div>
-            <div class="form-group"><label>Event Type</label>
+            <div class="form-group"><label>Wait for Event</label>
             <select class="form-control" id="edit-event-type">
                 ${optionsHtml}
             </select></div>
-            <div class="form-group"><label>Wait Duration (days)</label>
-            <input type="number" class="form-control" id="edit-wait-days" value="${value}" min="1" max="30"></div>`;
+            <div class="form-group"><label>Wait Duration</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <input type="number" class="form-control" id="edit-wait-amount" value="${value}" min="1" max="30" style="width:80px;">
+                <select class="form-control" id="edit-wait-unit" style="width:120px;">
+                    <option value="hours">Hours</option>
+                    <option value="days" selected>Days</option>
+                    <option value="weeks">Weeks</option>
+                </select>
+            </div></div>
+            <div style="background:#fff8e1;border:1px solid #F57C00;border-radius:6px;padding:10px 14px;font-size:12px;color:#856404;margin-top:12px;">
+                <strong>Behaviour:</strong> After the wait period expires, members who triggered the event proceed to the YES branch. Members who did not trigger the event proceed to the NO branch.
+            </div>`;
 
     } else if (type.startsWith('dispatch')) {
         title.textContent = '📤 Configure Dispatch';

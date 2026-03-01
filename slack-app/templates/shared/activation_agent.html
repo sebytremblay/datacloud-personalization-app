@@ -182,7 +182,19 @@ function sendActivationMsg() {
                         grid.appendChild(label);
                         cb = label.querySelector('input');
                         if (typeof fieldMap !== 'undefined') {
-                            fieldMap[info.field] = function(c) { return c.interests || c.hobbies || info.values; };
+                            const dataKeys = {
+                                'Hobbies': function(c) { return c.interests || info.values; },
+                                'Favourite Brands': function(c) { return c.top_brands || info.values; },
+                                'Favourite Destinations': function(c) { return info.values; },
+                                'Lifestyle Quotient': function(c) { return c.lifestyle || info.values; },
+                                'LTV': function(c) { return c.clv || info.values; },
+                                'RFM Score': function(c) { return '3.8'; },
+                                'Total Order Value': function(c) { return c.clv || info.values; },
+                                'Loyalty Balance': function(c) { return '12,500 pts'; },
+                                'Purchase Frequency': function(c) { return '2.3/month'; },
+                                'Average Order Value': function(c) { return '$185'; },
+                            };
+                            fieldMap[info.field] = dataKeys[info.field] || function(c) { return c.interests || info.values; };
                         }
                     }
                 }
@@ -204,6 +216,9 @@ function sendActivationMsg() {
     setTimeout(() => {
         if (added.length > 0) {
             addBotMsg(`✅ Added ${added.length} insight(s) to enrichment:<br>• ${added.join('<br>• ')}<br><br>The generated prompt and content will be updated accordingly.`);
+            if (typeof generateContent === 'function') {
+                setTimeout(function() { generateContent(); }, 300);
+            }
         } else {
             addBotMsg("I didn't recognise those insights. Try: <em>Sentiment, LTV, Hobbies, Favourite Brands</em>");
         }
