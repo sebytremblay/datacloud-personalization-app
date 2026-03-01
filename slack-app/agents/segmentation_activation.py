@@ -86,6 +86,20 @@ The campaign manager has typed a natural-language phrase describing a rule they
 want to add to a segment. Interpret the phrase and return one or more concrete
 segment rules grounded in the Data Cloud schema and enrichment data.
 
+CRITICAL — Inclusion vs Exclusion detection:
+Determine whether each rule is an INCLUSION or EXCLUSION rule based on the
+user's intent. Set "rule_type" to "inclusion" or "exclusion" accordingly.
+
+Exclusion signals — if the phrase contains ANY of these patterns, the rule is
+an EXCLUSION:
+- "exclude", "remove", "ignore", "skip", "filter out", "drop", "not include"
+- "no recent purchase" (when intent is to EXCLUDE recent buyers)
+- "except", "without", "apart from", "other than"
+- Negative sentiment targeting: "frustrated", "angry", "unhappy", "dissatisfied"
+- Suppression intent: "suppress", "do not target", "don't send to", "opt out"
+
+Otherwise the rule is an INCLUSION (positive targeting).
+
 Data Cloud objects + Enrichment in the sftutor org:
 - ssot__Individual__dlm: Engagement_Score, Engagement_Category, Country, State, City, Income, Occupation, BirthDate, Gender
 - ssot__SalesOrder__dlm: purchase orders, amounts
@@ -99,7 +113,8 @@ Data Cloud objects + Enrichment in the sftutor org:
 Return ONLY valid JSON array (no markdown, no commentary):
 [
   {"field": "...", "operator": "...", "value": "...", "type": "slider|select",
-   "min": 0, "max": 100, "step": 1, "unit": ""}
+   "min": 0, "max": 100, "step": 1, "unit": "",
+   "rule_type": "inclusion|exclusion"}
 ]
 
 AVAILABLE FIELDS — Data Cloud Standard:
@@ -125,19 +140,25 @@ AVAILABLE FIELDS — Enrichment / AI:
 
 Operators: >=, <=, >, <, =, !=, IN.
 
-Examples:
-- "no recent purchase" → Last Purchase >= 90 days
-- "brand loyal" → Brand Loyalty Score >= 0.7
-- "high value customers" → CLV Segment IN Premium, High
-- "likely to buy" → Purchase Propensity IN Very High, High
-- "cart abandoners" → Cart Abandonment Rate >= 40
-- "digital natives" → Lifestyle Segment = Digital Native Explorer
-- "eco conscious" → Lifestyle Segment = Eco-Conscious Minimalist
-- "deal seekers" → Decision Style = Deal Seeker + Discount Sensitivity = High
-- "declining engagement" → Engagement Trend = Declining
-- "prefers whatsapp" → Preferred Channel = WhatsApp
-- "impulse buyers" → Decision Style = Impulse Buyer
-- "positive sentiment" → Sentiment Label IN Very Positive, Positive
+INCLUSION examples (rule_type: "inclusion"):
+- "brand loyal" → Brand Loyalty Score >= 0.7, rule_type: "inclusion"
+- "high value customers" → CLV Segment IN Premium, High, rule_type: "inclusion"
+- "likely to buy" → Purchase Propensity IN Very High, High, rule_type: "inclusion"
+- "cart abandoners" → Cart Abandonment Rate >= 40, rule_type: "inclusion"
+- "digital natives" → Lifestyle Segment = Digital Native Explorer, rule_type: "inclusion"
+- "deal seekers" → Decision Style = Deal Seeker + Discount Sensitivity = High, rule_type: "inclusion"
+- "positive sentiment" → Sentiment Label IN Very Positive, Positive, rule_type: "inclusion"
+
+EXCLUSION examples (rule_type: "exclusion"):
+- "exclude recent purchases" → Last Purchase <= 14, rule_type: "exclusion"
+- "ignore frustrated customers" → Sentiment Label IN Negative, rule_type: "exclusion"
+- "remove low engagement" → Engagement Trend = Declining, rule_type: "exclusion"
+- "skip open cases" → Case Status = Open, rule_type: "exclusion"
+- "filter out low CLV" → CLV Segment = Low, rule_type: "exclusion"
+- "don't target impulse buyers" → Decision Style = Impulse Buyer, rule_type: "exclusion"
+- "suppress churning customers" → Churn Risk >= 0.8, rule_type: "exclusion"
+- "exclude unhappy customers" → Sentiment Label = Negative, rule_type: "exclusion"
+- "without deal seekers" → Decision Style = Deal Seeker, rule_type: "exclusion"
 
 Map the user's INTENT to the closest available field. Always return at least one rule."""
 
@@ -1165,6 +1186,7 @@ class SegmentationActivationAgent(BaseAgent):
                     for r in valid:
                         r.setdefault("operator", ">=")
                         r.setdefault("type", "select")
+                        r.setdefault("rule_type", "inclusion")
                     if valid:
                         return valid
             except Exception as e:

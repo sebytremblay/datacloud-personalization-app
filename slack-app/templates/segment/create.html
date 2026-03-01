@@ -569,10 +569,13 @@ function sendAgentMsg() {
     .then(r => r.json())
     .then(data => {
         const llmRules = data.rules || [];
-        let added = [];
+        let addedInc = [];
+        let addedExc = [];
         llmRules.forEach(r => {
+            const ruleType = (r.rule_type || 'inclusion').toLowerCase();
+            const prefix = ruleType === 'exclusion' ? 'ex' : 'r';
             const newRule = {
-                id: 'r' + Date.now() + Math.random().toString(36).slice(2,5),
+                id: prefix + Date.now() + Math.random().toString(36).slice(2,5),
                 field: r.field,
                 op: r.operator || '>=',
                 value: r.type === 'slider' ? parseFloat(r.value) || 0 : r.value,
@@ -582,18 +585,27 @@ function sendAgentMsg() {
                 step: r.step || (r.type === 'slider' ? 1 : 0.1),
                 unit: r.unit || ''
             };
-            rules.push(newRule);
-            added.push(`<strong>${newRule.field}</strong> ${newRule.op} <strong>${newRule.value}${newRule.unit||''}</strong>`);
+            if (ruleType === 'exclusion') {
+                exclusionRules.push(newRule);
+                addedExc.push(`🚫 <strong>${newRule.field}</strong> ${newRule.op} <strong>${newRule.value}${newRule.unit||''}</strong>`);
+            } else {
+                rules.push(newRule);
+                addedInc.push(`✅ <strong>${newRule.field}</strong> ${newRule.op} <strong>${newRule.value}${newRule.unit||''}</strong>`);
+            }
         });
-        if (added.length > 0) {
-            renderRules(); syncRules();
+        if (addedInc.length > 0 || addedExc.length > 0) {
+            renderRules(); renderExclusionRules(); syncRules();
             const count = recalcAudience();
-            addBotMsg(`✅ Added ${added.length} rule(s):\n• ${added.join('\n• ')}\n\nAudience: <strong>${count.toLocaleString()} members</strong>.`);
+            let msg = '';
+            if (addedInc.length > 0) msg += `Added ${addedInc.length} inclusion rule(s):\n• ${addedInc.join('\n• ')}\n`;
+            if (addedExc.length > 0) msg += `Added ${addedExc.length} exclusion rule(s):\n• ${addedExc.join('\n• ')}\n`;
+            msg += `\nAudience: <strong>${count.toLocaleString()} members</strong>.`;
+            addBotMsg(msg);
             checkOverlapPrompt();
         } else {
             const p = findProfile(text);
             if(p) addBotMsg(`✅ <strong>${p.name}</strong> found! Lifestyle: ${p.lifestyle}, Channel: ${p.channel}`);
-            else addBotMsg(`I couldn't interpret that as a segment rule. Try phrases like <em>"no recent purchase"</em>, <em>"high churn risk"</em>, or <em>"young women in California"</em>.`);
+            else addBotMsg(`I couldn't interpret that as a segment rule. Try phrases like <em>"exclude recent purchases"</em>, <em>"high churn risk"</em>, or <em>"ignore frustrated customers"</em>.`);
         }
         showActionButtons();
     })
