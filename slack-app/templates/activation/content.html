@@ -331,15 +331,19 @@ if (activationId && activationId !== 'unknown') {
                 applyEnrichmentFields(saved);
             }
         })
-        .catch(function() {});
+        .catch(function() {})
+        .finally(function() { updateEnrichment(); });
+} else {
+    updateEnrichment();
 }
 
 {% if role == 'specialist' or (activation and activation.status == 'Content Approved') %}
 document.querySelectorAll('.enrich-field').forEach(function(cb) { cb.disabled = true; });
 document.querySelectorAll('.enrich-check').forEach(function(el) { el.style.opacity = '0.6'; el.style.cursor = 'not-allowed'; });
+setTimeout(function() {
+    if (contacts && contacts.length > 0) generateContent();
+}, 800);
 {% endif %}
-
-updateEnrichment();
 </script>
 {% endblock %}
 

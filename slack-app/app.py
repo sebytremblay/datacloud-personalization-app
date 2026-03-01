@@ -655,6 +655,7 @@ def orchestration_view(activation_id):
         seg_id = state.get_current("segment_id")
         seg = state.find_segment(seg_id or "") if seg_id else None
         segment_members = seg.get("member_count", 0) if seg else 0
+    return_channel = CAMPAIGN_CHANNEL
     return render_template(
         "orchestration/view.html",
         activation=activation,
@@ -662,6 +663,7 @@ def orchestration_view(activation_id):
         data_cloud_url=DATA_CLOUD_URL,
         app_url=APP_URL,
         segment_members=segment_members,
+        return_channel=return_channel,
     )
 
 
@@ -839,6 +841,8 @@ def _evaluate_rule(field: str, operator: str, rule_value: str, profile: dict, en
         return True
     if field in categorical_fields:
         pv = categorical_fields[field].lower().strip()
+        if not pv or pv in ("n/a", "unknown", ""):
+            return True
         if operator in ("IN",):
             allowed = [v.strip().lower() for v in str(rule_value).split(",")]
             return any(a in pv or pv in a for a in allowed if a)

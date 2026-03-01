@@ -169,12 +169,29 @@ function sendActivationMsg() {
         if (match) {
             const [key, info] = match;
             added.push(`<strong>${info.field}</strong> (${info.category}) — ${info.values}`);
-            const cb = document.querySelector('.enrich-field[data-field="' + info.field + '"]');
+            let cb = document.querySelector('.enrich-field[data-field="' + info.field + '"]');
+            if (!cb) {
+                const containers = document.querySelectorAll('details');
+                const target = containers[containers.length - 1];
+                if (target) {
+                    const grid = target.querySelector('div[style*="grid"]');
+                    if (grid) {
+                        const label = document.createElement('label');
+                        label.className = 'enrich-check';
+                        label.innerHTML = '<input type="checkbox" class="enrich-field" data-category="' + info.category.toLowerCase() + '" data-field="' + info.field + '" checked onchange="if(typeof updateEnrichment===\'function\')updateEnrichment()"> ' + info.field;
+                        grid.appendChild(label);
+                        cb = label.querySelector('input');
+                        if (typeof fieldMap !== 'undefined') {
+                            fieldMap[info.field] = function(c) { return c.interests || c.hobbies || info.values; };
+                        }
+                    }
+                }
+            }
             if (cb && !cb.disabled) cb.checked = true;
         }
     });
 
-    if (added.length > 0 && typeof rebuildContent === 'function') rebuildContent();
+    if (added.length > 0 && typeof updateEnrichment === 'function') updateEnrichment();
 
     if (added.length > 0 && activationId && typeof window.getSelectedFields === 'function') {
         fetch('/api/activation/' + activationId + '/content', {

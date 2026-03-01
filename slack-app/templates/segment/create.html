@@ -211,7 +211,12 @@ function recalcAudience() {
         count -= reduction;
     });
     exclusionRules.forEach((r, i) => {
-        count -= (400 + i * 200);
+        let reduction = 400 + i * 200;
+        if (r.type === 'slider' && typeof r.value === 'number' && r.max > 0) {
+            const ratio = Math.abs(r.value - (r.min || 0)) / (r.max - (r.min || 0));
+            reduction = Math.round(reduction * (0.3 + ratio * 1.4));
+        }
+        count -= reduction;
     });
     count = Math.max(count, 820);
     document.getElementById('audience-count').textContent = count.toLocaleString();
@@ -280,8 +285,30 @@ function updateExclusionSlider(id, val) {
 function editExclusionRule(id) {
     const rule = exclusionRules.find(r => r.id === id);
     if (!rule) return;
-    const nv = prompt('Edit exclusion "' + rule.field + '" value:', rule.value);
-    if (nv !== null) { rule.value = isNaN(nv) ? nv : parseFloat(nv); renderExclusionRules(); recalcAudience(); syncRules(); showActionButtons(); }
+    const options = fieldOptions[rule.field];
+    if (options) {
+        let html = `<div style="margin-bottom:8px;"><strong>Edit exclusion "${rule.field}"</strong></div><select id="edit-ex-pick-val" class="form-control" style="width:100%;">`;
+        options.forEach(o => { html += `<option value="${o}" ${String(rule.value)===o?'selected':''}>${o}</option>`; });
+        html += `</select>`;
+        const d = document.createElement('div');
+        d.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.3);z-index:300;display:flex;align-items:center;justify-content:center;';
+        d.innerHTML = `<div style="background:#fff;border-radius:12px;padding:24px;width:380px;box-shadow:0 8px 32px rgba(0,0,0,.2);">
+            ${html}<div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="this.closest('div[style*=fixed]').remove()">Cancel</button>
+            <button class="btn btn-primary" onclick="applyEditExRule('${id}')">Apply</button></div></div>`;
+        document.body.appendChild(d);
+    } else {
+        const nv = prompt('Edit exclusion "' + rule.field + '" value:', rule.value);
+        if (nv !== null) { rule.value = isNaN(nv) ? nv : parseFloat(nv); renderExclusionRules(); recalcAudience(); syncRules(); showActionButtons(); }
+    }
+}
+function applyEditExRule(id) {
+    const rule = exclusionRules.find(r => r.id === id);
+    if (!rule) return;
+    const sel = document.getElementById('edit-ex-pick-val');
+    if (sel) rule.value = sel.value;
+    document.querySelector('div[style*="fixed"][style*="z-index:300"]')?.remove();
+    renderExclusionRules(); recalcAudience(); syncRules(); showActionButtons(); scheduleOverlapRefresh();
 }
 function deleteExclusionRule(id) {
     const rule = exclusionRules.find(r => r.id === id);
@@ -301,11 +328,55 @@ function updateSlider(id, val) {
     scheduleOverlapRefresh();
 }
 
+const fieldOptions = {
+    'Loyalty Tier': ['Gold','Platinum','Silver','Bronze','Gold, Platinum','Silver, Bronze'],
+    'CLV Segment': ['Premium','High','Medium','Low','Premium, High','Medium, Low'],
+    'Purchase Propensity': ['Very High','High','Medium','Low','Very High, High','Medium, Low'],
+    'Lifestyle Segment': ['Premium Urban Professional','Digital Native Explorer','Luxury Lifestyle Enthusiast','Active Wellness Seeker','Eco-Conscious Minimalist','Family-First Planner','Social Trendsetter','Budget-Smart Optimizer'],
+    'Sentiment Label': ['Very Positive','Positive','Neutral','Negative','Very Positive, Positive','Neutral, Negative'],
+    'Engagement Trend': ['Rising','Stable','Declining'],
+    'Preferred Channel': ['Email','WhatsApp','SMS','Push Notification','In-App','Web'],
+    'Price Sensitivity': ['Low','Medium','High'],
+    'Innovation Adoption': ['Innovator','Early Adopter','Early Majority','Late Majority'],
+    'Discount Sensitivity': ['High','Medium','Low'],
+    'Decision Style': ['Research-Heavy','Impulse Buyer','Deal Seeker','Brand Loyal','Peer Influenced'],
+    'Gender': ['Female','Male','Non-Binary'],
+    'Product Category': ['Fashion & Apparel','Beauty & Skincare','Electronics','Sports & Fitness','Home & Garden','Travel','Health & Wellness','Food & Gourmet'],
+    'Age Group': ['18-24','25-34','35-44','45-54','55-64','65+','18-24, 25-34','35-44, 45-54'],
+    'Income Range': ['$50K-$100K','$100K-$150K','$150K-$250K','$250K+'],
+    'Status': ['Active','Inactive'],
+    'Case Status': ['Open','Closed','Pending'],
+};
 function editRule(id) {
     const rule = rules.find(r => r.id === id);
     if (!rule) return;
-    const nv = prompt(`Edit "${rule.field}" value:`, rule.value);
-    if (nv !== null) { rule.value = isNaN(nv) ? nv : parseFloat(nv); renderRules(); recalcAudience(); syncRules(); addBotMsg(`✏️ Updated <strong>${rule.field}</strong> → <strong>${rule.value}</strong>.`); showActionButtons(); scheduleOverlapRefresh(); }
+    const options = fieldOptions[rule.field];
+    if (options) {
+        const sel = options.map((o,i) => `${i+1}. ${o}`).join('\n');
+        let html = `<div style="margin-bottom:8px;"><strong>Edit "${rule.field}"</strong></div><select id="edit-pick-val" class="form-control" style="width:100%;">`;
+        options.forEach(o => { html += `<option value="${o}" ${String(rule.value)===o?'selected':''}>${o}</option>`; });
+        html += `</select>`;
+        const d = document.createElement('div');
+        d.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.3);z-index:300;display:flex;align-items:center;justify-content:center;';
+        d.innerHTML = `<div style="background:#fff;border-radius:12px;padding:24px;width:380px;box-shadow:0 8px 32px rgba(0,0,0,.2);">
+            ${html}<div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="this.closest('div[style*=fixed]').remove()">Cancel</button>
+            <button class="btn btn-primary" onclick="applyEditRule('${id}')">Apply</button></div></div>`;
+        document.body.appendChild(d);
+    } else {
+        const nv = prompt(`Edit "${rule.field}" value:`, rule.value);
+        if (nv !== null) { rule.value = isNaN(nv) ? nv : parseFloat(nv); renderRules(); recalcAudience(); syncRules(); addBotMsg(`✏️ Updated <strong>${rule.field}</strong> → <strong>${rule.value}</strong>.`); showActionButtons(); scheduleOverlapRefresh(); }
+    }
+}
+function applyEditRule(id) {
+    const rule = rules.find(r => r.id === id);
+    if (!rule) return;
+    const sel = document.getElementById('edit-pick-val');
+    if (sel) rule.value = sel.value;
+    document.querySelector('div[style*="fixed"][style*="z-index:300"]')?.remove();
+    renderRules(); recalcAudience(); syncRules();
+    addBotMsg(`✏️ Updated <strong>${rule.field}</strong> → <strong>${rule.value}</strong>.`);
+    showActionButtons(); scheduleOverlapRefresh();
 }
 
 function deleteRule(id) {

@@ -178,6 +178,16 @@ The enriched profile includes:
 Use ALL of these data points to assess segment fit. Be specific — reference their
 actual clickstream behaviour, psychographic profile, brand preferences, and AI scores.
 
+CRITICAL evaluation rules:
+1. If a rule references a field like Gender, Age Group, Country, Occupation, or Income Range
+   and the enriched profile does NOT contain that specific data point, SKIP that rule
+   (treat it as matching). Only fail a person on rules where you have actual data to evaluate.
+2. Focus evaluation on fields that ARE present in the enriched profile: Lifestyle Segment,
+   Purchase Propensity, CLV, Churn Risk, Sentiment, Preferred Channel, Brand Affinity,
+   Clickstream behaviour, etc.
+3. A person should be marked as "found": true if they match the MAJORITY of evaluable rules
+   (rules where data exists). Don't fail them on missing/unknown fields.
+
 Return ONLY valid JSON (no markdown):
 {
   "found": true,
