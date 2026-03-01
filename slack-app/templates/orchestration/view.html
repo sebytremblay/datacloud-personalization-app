@@ -156,6 +156,7 @@ const channelLogos = {
     'Adtech - Meta': {icon:'📘', bg:'#1877F2', color:'#fff', logo:'<svg viewBox="0 0 24 24" width="36" height="36" fill="#fff"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>'},
     'Marketing Cloud Email': {icon:'✉️', bg:'#0176d3', color:'#fff', logo:'<svg viewBox="0 0 24 24" width="36" height="36" fill="#fff"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>'},
     'Marketing Cloud SMS': {icon:'📱', bg:'#FF6B35', color:'#fff', logo:'<div style="font-weight:700;font-size:18px;">SMS</div>'},
+    'Marketing Cloud Push': {icon:'🔔', bg:'#9C27B0', color:'#fff', logo:'<div style="font-weight:700;font-size:18px;">Push</div>'},
     'Marketo': {icon:'📧', bg:'#5C4C9F', color:'#fff', logo:'<div style="font-weight:900;font-size:14px;">Mkto</div>'},
     'Survey Monkey': {icon:'📋', bg:'#00BF6F', color:'#fff', logo:'<div style="font-weight:900;font-size:14px;">SM</div>'},
     'Google Ads': {icon:'📢', bg:'#4285F4', color:'#fff', logo:'<div style="font-weight:900;font-size:14px;">G</div>'},
@@ -191,6 +192,13 @@ const destMappings = {
         {source:'Loyalty tier', target:'MC.segment', confidence:92},
         {source:'Preferred Channel', target:'MC.channel_pref', confidence:90},
         {source:'Sentiment', target:'MC.custom_sentiment', confidence:88},
+    ],
+    'Marketing Cloud Push': [
+        {source:'Name', target:'MC.contact_name', confidence:97},
+        {source:'Device Token', target:'MC.push_token', confidence:96},
+        {source:'Loyalty tier', target:'MC.segment', confidence:91},
+        {source:'App Engagement', target:'MC.app_engagement_score', confidence:89},
+        {source:'Preferred Channel', target:'MC.channel_pref', confidence:90},
     ],
     'Marketing Cloud Email': [
         {source:'Name', target:'MC.subscriber_name', confidence:96},
@@ -241,9 +249,15 @@ function renderFlow() {
 
     const steps = flowData.steps;
     const split = steps.find(s => s.type === 'decision_split');
-    const dispatches = steps.filter(s => s.type === 'dispatch');
-    const waits = steps.filter(s => s.type === 'event_trigger' || s.type === 'time_delay');
     const totalMembers = split?.members || steps[0]?.members || 14592;
+
+    const g1Steps = steps.filter(s => s.group === 'group 1' && !s.condition);
+    const g2Steps = steps.filter(s => s.group === 'group 2' && !s.condition);
+    const eventSteps = steps.filter(s => s.type === 'event_trigger');
+    const yesSteps = steps.filter(s => s.condition === 'yes');
+    const noSteps = steps.filter(s => s.condition === 'no');
+    const affinitySplit = steps.find(s => s.type === 'channel_affinity_split');
+    const ungrouped = steps.filter(s => !s.group && s.type !== 'decision_split');
 
     let html = '<div class="flow-canvas">';
 
@@ -255,78 +269,127 @@ function renderFlow() {
                 <div class="fc-plus">+</div>
             </div></div>`;
         html += makeLine();
+    }
 
-        const g1Dispatches = dispatches.filter((_, i) => i % 2 === 0 || dispatches.length === 1);
-        const g2Dispatches = dispatches.filter((_, i) => i % 2 === 1 && dispatches.length > 1);
+    const hasGroups = g1Steps.length > 0 || g2Steps.length > 0;
 
-        if (g2Dispatches.length > 0) {
-            const g1Total = g1Dispatches.reduce((s, d) => s + (d.members || 0), 0) || Math.round(totalMembers * splitProportion / 100);
-            const g2Total = g2Dispatches.reduce((s, d) => s + (d.members || 0), 0) || totalMembers - g1Total;
-            html += `<div style="display:flex;justify-content:center;position:relative;">
-                <div style="position:absolute;top:0;width:60%;height:3px;background:#706e6b;"></div>
-                <div style="width:60%;display:flex;justify-content:space-between;">
-                    <div style="display:flex;flex-direction:column;align-items:center;">
-                        <div style="width:3px;height:30px;background:#706e6b;"></div>
-                        <div style="font-size:11px;font-weight:600;color:#706e6b;padding:2px 8px;background:#f3f3f3;border-radius:10px;">Group 1 · ${splitProportion}%</div>
-                    </div>
-                    <div style="display:flex;flex-direction:column;align-items:center;">
-                        <div style="width:3px;height:30px;background:#706e6b;"></div>
-                        <div style="font-size:11px;font-weight:600;color:#706e6b;padding:2px 8px;background:#f3f3f3;border-radius:10px;">Group 2 · ${100-splitProportion}%</div>
-                    </div>
-                </div></div>`;
-            html += '<div class="fc-branch">';
-            html += '<div class="fc-branch-arm">';
-            g1Dispatches.forEach(d => {
-                html += makeDispatchNode('Dispatch', d.members || g1Total, 'dyn-' + Math.random().toString(36).slice(2,6));
-                html += makeLine();
-                html += makeDestination(d.channel || d.label || 'Channel', d.members || g1Total);
-                html += makeLine();
-            });
-            waits.forEach(w => {
-                html += `<div class="fc-node fc-event">
-                    <div class="fc-icon">🔔</div>
-                    <div class="fc-label">${w.label || 'Wait for Event'}</div>
-                    <div style="font-size:11px;color:#706e6b;">${w.detail || (w.wait_days + ' days')}</div>
-                    <div class="fc-close">✕</div></div>`;
-                html += makeLine();
-            });
-            html += '</div>';
-            html += '<div class="fc-branch-arm">';
-            g2Dispatches.forEach(d => {
-                html += makeDispatchNode('Dispatch', d.members || g2Total, 'dyn-' + Math.random().toString(36).slice(2,6));
-                html += makeLine();
-                html += makeDestination(d.channel || d.label || 'Channel', d.members || g2Total);
-            });
-            html += '</div>';
-            html += '</div>';
-        } else {
-            dispatches.forEach(d => {
-                html += makeDispatchNode('Dispatch', d.members || totalMembers, 'dyn-' + Math.random().toString(36).slice(2,6));
-                html += makeLine();
-                html += makeDestination(d.channel || d.label || 'Channel', d.members || totalMembers);
-                html += makeLine();
-            });
-        }
-    } else {
-        steps.forEach(step => {
-            if (step.type === 'dispatch') {
-                html += makeDispatchNode('Dispatch', step.members || totalMembers, 'dyn-' + Math.random().toString(36).slice(2,6));
-                html += makeLine();
-                html += makeDestination(step.channel || step.label || 'Channel', step.members || 0);
-                html += makeLine();
-            } else if (step.type === 'event_trigger' || step.type === 'time_delay') {
-                html += `<div class="fc-node fc-event">
-                    <div class="fc-icon">🔔</div>
-                    <div class="fc-label">${step.label || 'Wait'}</div>
-                    <div style="font-size:11px;color:#706e6b;">${step.detail || ''}</div>
-                    <div class="fc-close">✕</div></div>`;
-                html += makeLine();
-            }
+    if (hasGroups) {
+        const g1Mem = g1Steps.find(s=>s.members)?.members || Math.round(totalMembers * splitProportion / 100);
+        const g2Mem = g2Steps.find(s=>s.members)?.members || totalMembers - g1Mem;
+        html += `<div style="display:flex;justify-content:center;position:relative;">
+            <div style="position:absolute;top:0;width:60%;height:3px;background:#706e6b;"></div>
+            <div style="width:60%;display:flex;justify-content:space-between;">
+                <div style="display:flex;flex-direction:column;align-items:center;">
+                    <div style="width:3px;height:30px;background:#706e6b;"></div>
+                    <div style="font-size:11px;font-weight:600;color:#706e6b;padding:2px 8px;background:#f3f3f3;border-radius:10px;">Group 1 · ${splitProportion}%</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;">
+                    <div style="width:3px;height:30px;background:#706e6b;"></div>
+                    <div style="font-size:11px;font-weight:600;color:#706e6b;padding:2px 8px;background:#f3f3f3;border-radius:10px;">Group 2 · ${100-splitProportion}%</div>
+                </div>
+            </div></div>`;
+        html += '<div class="fc-branch">';
+
+        html += '<div class="fc-branch-arm">';
+        g1Steps.forEach(s => { html += renderSingleStep(s); });
+        eventSteps.forEach(w => {
+            html += `<div class="fc-node fc-event" onclick="editNode('wait','${w.wait_days||2}')">
+                <div class="fc-icon">⏳</div>
+                <div class="fc-label">${w.label || 'Wait for Event'}</div>
+                <div style="font-size:11px;color:#706e6b;">${w.detail || ''}</div>
+                <div class="fc-close">✕</div></div>`;
+            html += makeLine();
         });
+        if (yesSteps.length > 0 || noSteps.length > 0) {
+            html += renderConditionBranch(yesSteps, noSteps);
+        }
+        html += '</div>';
+
+        html += '<div class="fc-branch-arm">';
+        g2Steps.forEach(s => { html += renderSingleStep(s); });
+        html += '</div>';
+
+        html += '</div>';
+    } else {
+        ungrouped.forEach(s => { html += renderSingleStep(s); });
     }
 
     html += '</div>';
     canvas.innerHTML = html;
+}
+
+function renderSingleStep(step) {
+    let h = '';
+    if (step.type === 'dispatch') {
+        h += makeDispatchNode('Dispatch', step.members || 0, 'dyn-' + Math.random().toString(36).slice(2,6));
+        h += makeLine();
+        h += makeDestination(step.channel || step.label, step.members || 0);
+        h += makeLine();
+    } else if (step.type === 'event_trigger' || step.type === 'time_delay') {
+        h += `<div class="fc-node fc-event" onclick="editNode('wait','${step.wait_days||2}')">
+            <div class="fc-icon">${step.type==='event_trigger'?'⏳':'⏰'}</div>
+            <div class="fc-label">${step.label || 'Wait'}</div>
+            <div style="font-size:11px;color:#706e6b;">${step.detail || ''}</div>
+            <div class="fc-close">✕</div></div>`;
+        h += makeLine();
+    } else if (step.type === 'channel_affinity_split') {
+        h += `<div class="fc-node" style="border-color:#F57C00;background:#fff8e1;">
+            <div class="fc-icon">🔀</div>
+            <div class="fc-label" style="font-size:13px;">${step.label || 'Channel Affinity'}</div>
+            <div style="font-size:11px;color:#706e6b;">${step.detail || 'Route by preferred channel'}</div>
+            <div class="fc-members">${(step.members||0).toLocaleString()} members</div></div>`;
+        h += makeLine();
+    }
+    return h;
+}
+
+function renderConditionBranch(yesSteps, noSteps) {
+    let h = '';
+    h += `<div style="display:flex;justify-content:center;position:relative;margin-top:8px;">
+        <div style="position:absolute;top:0;width:80%;height:3px;background:#706e6b;"></div>
+        <div style="width:80%;display:flex;justify-content:space-between;">
+            <div style="display:flex;flex-direction:column;align-items:center;">
+                <div style="width:3px;height:20px;background:#706e6b;"></div>
+                <div style="font-size:10px;font-weight:700;color:#2e844a;padding:2px 8px;background:#e8f5e9;border-radius:10px;">✅ YES — CLICKED</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;">
+                <div style="width:3px;height:20px;background:#706e6b;"></div>
+                <div style="font-size:10px;font-weight:700;color:#ea001e;padding:2px 8px;background:#fde8e8;border-radius:10px;">❌ NO — TIMEOUT</div>
+            </div>
+        </div></div>`;
+    h += '<div class="fc-branch">';
+
+    const affinityInYes = yesSteps.find(s => s.type === 'channel_affinity_split');
+    const yesDispatches = yesSteps.filter(s => s.type === 'dispatch');
+
+    h += '<div class="fc-branch-arm">';
+    if (affinityInYes) {
+        h += renderSingleStep(affinityInYes);
+        if (yesDispatches.length > 0) {
+            h += `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">`;
+            yesDispatches.forEach(d => {
+                const info = channelLogos[d.channel] || {icon:'📡', bg:'#706e6b', color:'#fff', logo:''};
+                h += `<div style="display:flex;flex-direction:column;align-items:center;min-width:100px;">
+                    <div class="fc-destination" onclick="editNode('dest','${d.channel}')" style="min-width:100px;padding:8px 10px;">
+                        <div class="fc-logo" style="background:${info.bg};border-radius:6px;color:${info.color};width:32px;height:32px;font-size:14px;">${info.logo || info.icon}</div>
+                        <div class="fc-dest-name" style="font-size:11px;">MC — ${(d.channel||'').replace('Marketing Cloud ','')}</div>
+                        <div class="fc-dest-members" style="font-size:10px;">${(d.members||0).toLocaleString()}</div>
+                        <div class="fc-mapping-btn" onclick="event.stopPropagation();editNode('dest','${d.channel}')">Review Mappings</div>
+                    </div></div>`;
+            });
+            h += '</div>';
+        }
+    } else {
+        yesSteps.forEach(s => { h += renderSingleStep(s); });
+    }
+    h += '</div>';
+
+    h += '<div class="fc-branch-arm">';
+    noSteps.forEach(s => { h += renderSingleStep(s); });
+    h += '</div>';
+
+    h += '</div>';
+    return h;
 }
 
 function makeDispatchNode(label, members, id) {

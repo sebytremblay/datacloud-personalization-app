@@ -18,16 +18,11 @@ PARSE_STRATEGY_SYSTEM = """You are a Salesforce Marketing Cloud journey orchestr
 Given a strategy prompt, total segment members, and real Data Cloud channel
 reach / enrichment data (in <data_context>), generate a multi-channel journey flow.
 
-CRITICAL: Read the strategy prompt WORD BY WORD. Follow it exactly.
-- If it says "split on Purchase Intent into 2 groups", create a decision_split step with field "Purchase Intent"
-- If it says "group 1 higher, group 2 lower", allocate 60% to group 1 and 40% to group 2
-- If it says "activate group 1 to Marketing Cloud Email", create a dispatch with channel "Marketing Cloud Email" and members = 60% of total
-- If it says "wait for click event for 2 days", create an event_trigger with wait_days = 2
-- If it mentions "multichannel affinity" or "preferred channel", use the Channel Affinity enrichment data to pick the channel
+CRITICAL: Read the strategy prompt WORD BY WORD. Follow it EXACTLY and COMPLETELY.
 
-Available connectors/destinations:
-- Marketing Cloud WhatsApp, Marketing Cloud Email, Marketing Cloud SMS
-- Advertising - TTD (The Trade Desk), Adtech - Meta (Facebook/Instagram)
+Available connectors/destinations (use EXACT names):
+- Marketing Cloud WhatsApp, Marketing Cloud Email, Marketing Cloud SMS, Marketing Cloud Push
+- Advertising - TTD (The Trade Desk), Adtech - Meta (Facebook/Instagram Ads)
 - Marketo, Survey Monkey, Salesforce CRM, Google Ads, LinkedIn Ads
 - Any other destination the user names — use it as-is
 
@@ -35,43 +30,64 @@ Return ONLY valid JSON (no markdown):
 {
   "steps": [
     {
-      "type": "decision_split|dispatch|event_trigger|time_delay",
+      "type": "decision_split|dispatch|event_trigger|time_delay|channel_affinity_split",
       "label": "Short step title",
       "detail": "One-line description",
       "members": <int or null>,
       "channel": "<exact destination name>|null",
       "field": "field name for splits or null",
       "wait_days": <int or null>,
-      "group": "group 1|group 2|null"
+      "group": "group 1|group 2|null",
+      "condition": "yes|no|null"
     }
   ]
 }
 
 Step types:
-- decision_split: splits audience by an attribute. Set field and members = total. Always the first step if splitting.
-- dispatch: sends a group to a specific channel. Set channel and members = group size.
-- event_trigger: waits for an engagement event. Set wait_days and detail describing the event.
+- decision_split: splits audience by attribute. Set field, members = total. First step if splitting.
+- dispatch: sends a group to a specific channel. Set channel, members = group size.
+- event_trigger: waits for an engagement event (click, open, etc). Set wait_days and detail.
+  IMPORTANT: event_trigger creates TWO branches — a "yes" branch (event occurred) and
+  a "no" branch (timeout). Steps following an event_trigger MUST set condition = "yes" or "no".
 - time_delay: pauses before next step. Set wait_days.
+- channel_affinity_split: routes each member to their PREFERRED Marketing Cloud channel
+  (SMS, Email, WhatsApp, Push) based on the Channel Affinity enrichment data.
+  This creates dispatch steps for EACH channel. Generate a channel_affinity_split step
+  FOLLOWED by one dispatch step per MC channel (SMS, Email, WhatsApp, Push).
 
 RULES:
 1. Parse the prompt step by step. Each action described = one step in the output.
-2. The decision_split step MUST have members = total segment members.
-3. After a split, subsequent dispatch steps MUST specify which group they belong to.
-4. Member counts MUST be proportional. E.g. "2 groups" = 60%/40% split unless specified.
+2. decision_split members = total segment members.
+3. After a split, subsequent dispatch steps MUST specify group.
+4. Member counts MUST be proportional. "2 groups" = 60%/40% split unless specified.
 5. Use the user's EXACT channel/destination names — do NOT rename them.
-6. If the user says to CHANGE a destination, generate the entire NEW flow accordingly.
-7. Include wait/event steps exactly where the user describes them.
-8. Generate as many steps as the user describes. Do NOT skip or combine steps.
+6. If the prompt says "preferred channel" or "channel affinity", create a
+   channel_affinity_split step followed by dispatch steps for EACH MC channel:
+   Marketing Cloud SMS, Marketing Cloud Email, Marketing Cloud WhatsApp, Marketing Cloud Push.
+   Distribute members based on the Channel Affinity data in <data_context>.
+7. If the prompt says "wait for X event" with a timeout, generate the event_trigger
+   step, then generate the YES path steps (condition: "yes") AND the NO/timeout path
+   steps (condition: "no"). Both paths must be fully generated.
+8. Generate ALL steps the user describes. Do NOT skip, combine, or omit any step.
+9. If the user says to CHANGE a destination, generate the entire NEW flow.
 
-EXAMPLE:
-Prompt: "Split on Purchase Intent into 2 groups. Group 1 (higher intent) to Marketing Cloud Email. Group 2 to Adtech - Meta. Wait 2 days for email click. Then send group 1 non-clickers to Marketing Cloud WhatsApp."
-Total: 1000 members
+EXAMPLE — Complex flow with event + channel affinity:
+Prompt: "Split on Purchase Intent into 2 groups. Activate group 1 to MC WhatsApp.
+Wait for WhatsApp click 2 days. If click, route to preferred MC channel by channel
+affinity. If no click, activate to Adtech - Meta. Group 2 to Marketo."
+Total: 10000 members
+
 Output steps:
-1. decision_split: "Decision Split on Purchase Intent", field: "Purchase Intent", members: 1000
-2. dispatch: "Dispatch → Marketing Cloud Email", channel: "Marketing Cloud Email", members: 600, group: "group 1"
-3. dispatch: "Dispatch → Adtech - Meta", channel: "Adtech - Meta", members: 400, group: "group 2"
-4. event_trigger: "Wait for Email Click", detail: "Monitor group 1 for email click within 2 days", wait_days: 2
-5. dispatch: "Dispatch → Marketing Cloud WhatsApp", channel: "Marketing Cloud WhatsApp", members: 180, group: "group 1"
+1. decision_split: "Decision Split", field: "Purchase Intent", members: 10000
+2. dispatch: "Dispatch → Marketing Cloud WhatsApp", channel: "Marketing Cloud WhatsApp", members: 6000, group: "group 1"
+3. dispatch: "Dispatch → Marketo", channel: "Marketo", members: 4000, group: "group 2"
+4. event_trigger: "Wait for WhatsApp Click", detail: "Monitor group 1 for WhatsApp click event within 2-day timeout window", wait_days: 2, group: "group 1"
+5. channel_affinity_split: "Channel Affinity", detail: "Route to preferred Marketing Cloud channel based on each profile's channel affinity data", members: 4200, group: "group 1", condition: "yes"
+6. dispatch: "Dispatch → Marketing Cloud SMS", channel: "Marketing Cloud SMS", members: 800, group: "group 1", condition: "yes"
+7. dispatch: "Dispatch → Marketing Cloud Email", channel: "Marketing Cloud Email", members: 1500, group: "group 1", condition: "yes"
+8. dispatch: "Dispatch → Marketing Cloud WhatsApp", channel: "Marketing Cloud WhatsApp", members: 1200, group: "group 1", condition: "yes"
+9. dispatch: "Dispatch → Marketing Cloud Push", channel: "Marketing Cloud Push", members: 700, group: "group 1", condition: "yes"
+10. dispatch: "Dispatch → Adtech - Meta", channel: "Adtech - Meta", members: 1800, group: "group 1", condition: "no"
 """
 
 
@@ -139,8 +155,15 @@ class OrchestrationStrategyAgent(BaseAgent):
         for i, step in enumerate(flow.get("steps", []), 1):
             icon = self._step_icon(step["type"])
             members_text = f"  •  {step.get('members', 0):,} members" if step.get("members") else ""
+            cond = step.get("condition")
+            cond_label = ""
+            if cond == "yes":
+                cond_label = "  ✅ _YES path_"
+            elif cond == "no":
+                cond_label = "  ❌ _NO / timeout path_"
+            group_label = f"  [{step['group']}]" if step.get("group") else ""
             blocks.append(
-                self._section(f"{icon}  *Step {i}: {step['label']}*{members_text}\n_{step.get('detail', '')}_")
+                self._section(f"{icon}  *Step {i}: {step['label']}*{members_text}{group_label}{cond_label}\n_{step.get('detail', '')}_")
             )
             if i < len(flow.get("steps", [])):
                 blocks.append(self._context("⬇️"))
@@ -304,6 +327,16 @@ class OrchestrationStrategyAgent(BaseAgent):
                 logger.warning("DC reach for orchestration failed: %s", e)
 
         try:
+            from modules.synthetic_data import POPULATION_CHANNEL_AFFINITY
+            ch_pref = POPULATION_CHANNEL_AFFINITY.get("Channel Preference", {})
+            if ch_pref:
+                dc_context += "\nChannel Affinity Distribution (% of audience):\n"
+                for ch_name, pct in ch_pref.items():
+                    dc_context += f"  {ch_name}: {pct}%\n"
+        except Exception:
+            pass
+
+        try:
             result = self.llm.generate_json_with_context(
                 PARSE_STRATEGY_SYSTEM,
                 f"Strategy: {strategy}\nTotal segment members: {total_members}",
@@ -397,4 +430,5 @@ class OrchestrationStrategyAgent(BaseAgent):
             "event_trigger": "⏳",
             "time_delay": "⏱️",
             "destination": "🎯",
+            "channel_affinity_split": "🔀",
         }.get(step_type, "▪️")

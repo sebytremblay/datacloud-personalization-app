@@ -767,10 +767,16 @@ def api_segment_inspect():
     if segment and segment.get("rules", {}).get("inclusion"):
         for rule in segment["rules"]["inclusion"]:
             field = rule.get("field", "").lower().strip()
+            profile_val = _inspect_field_value(field, profile_data, p)
+            rule_op = rule.get("operator", ">=")
+            rule_val = rule.get("value", "")
+            matches = _evaluate_rule(field, rule_op, rule_val, profile_data, p)
+            if not matches:
+                qualifies = False
             reasons.append({
                 "attribute": rule.get("field", ""),
-                "value": _inspect_field_value(field, profile_data, p),
-                "rule_summary": f"{rule.get('field','')} {rule.get('operator', '>=')} {rule.get('value', '')}",
+                "value": profile_val,
+                "rule_summary": f"{rule.get('field','')} {rule_op} {rule_val}" + (" — matches" if matches else " — does NOT match"),
             })
     else:
         reasons = [
@@ -784,6 +790,63 @@ def api_segment_inspect():
             {"attribute": "Clickstream", "value": f"{cs['sessions_last_30d']} sessions, {cs['total_page_views_30d']} pages (30d)", "rule_summary": "Recent browsing activity"},
         ]
     return jsonify({"found": qualifies, "reasons": reasons, "profile": profile_data})
+
+
+def _evaluate_rule(field: str, operator: str, rule_value: str, profile: dict, enrichment: dict) -> bool:
+    """Evaluate a single segment rule against an enriched profile. Returns True if the profile matches."""
+    numeric_fields = {
+        "churn risk": enrichment["ai_insights"]["churn_prediction_score"],
+        "brand loyalty score": enrichment["brand_affinity"]["brand_loyalty_score"],
+        "cross-sell propensity": enrichment["brand_affinity"]["cross_sell_propensity"],
+        "engagement score": enrichment["ai_insights"]["purchase_propensity_score"],
+        "sessions last 30 days": enrichment["clickstream"]["sessions_last_30d"],
+        "cart abandonment rate": enrichment["clickstream"]["cart_abandonment_rate_pct"],
+        "last purchase": enrichment["clickstream"].get("last_visit_days_ago", 30),
+    }
+    categorical_fields = {
+        "loyalty tier": profile.get("clv_segment", ""),
+        "clv segment": profile.get("clv_segment", ""),
+        "lifestyle segment": profile.get("lifestyle", ""),
+        "purchase propensity": profile.get("purchase_propensity", ""),
+        "preferred channel": profile.get("preferred_channel", ""),
+        "price sensitivity": profile.get("price_sensitivity", ""),
+        "innovation adoption": profile.get("innovation_adoption", ""),
+        "sentiment label": profile.get("sentiment", ""),
+        "engagement trend": profile.get("engagement_trend", ""),
+        "discount sensitivity": profile.get("discount_sensitivity", ""),
+        "decision style": profile.get("decision_style", ""),
+        "status": "Active",
+        "country": profile.get("country", "N/A"),
+        "gender": profile.get("gender", "N/A"),
+        "age group": profile.get("age_group", "N/A"),
+        "income range": profile.get("price_sensitivity", ""),
+        "occupation": profile.get("occupation", "N/A"),
+        "product category": ", ".join(profile.get("top_categories", [])),
+        "case status": "Closed",
+    }
+    if field in numeric_fields:
+        try:
+            pv = float(numeric_fields[field])
+            rv = float(rule_value)
+            if operator in (">=",): return pv >= rv
+            if operator in (">",): return pv > rv
+            if operator in ("<=",): return pv <= rv
+            if operator in ("<",): return pv < rv
+            if operator in ("=", "=="): return abs(pv - rv) < 0.01
+            if operator in ("!=",): return abs(pv - rv) >= 0.01
+        except (ValueError, TypeError):
+            pass
+        return True
+    if field in categorical_fields:
+        pv = categorical_fields[field].lower().strip()
+        if operator in ("IN",):
+            allowed = [v.strip().lower() for v in str(rule_value).split(",")]
+            return any(a in pv or pv in a for a in allowed if a)
+        if operator in ("=", "=="):
+            return rule_value.lower().strip() in pv or pv in rule_value.lower().strip()
+        if operator in ("!=",):
+            return rule_value.lower().strip() not in pv
+    return True
 
 
 def _inspect_field_value(field: str, profile: dict, enrichment: dict) -> str:

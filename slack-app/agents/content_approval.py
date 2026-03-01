@@ -171,31 +171,38 @@ class ContentApprovalAgent(BaseAgent):
         blocks = [
             self._header("✏️ Content Enrichment & Personalisation"),
             self._section(
-                "I'm collecting *structured and unstructured insights* from Data Cloud for enrichment:\n\n"
-                "*Structured (from Individual profiles):*\n"
-                "• Engagement Score & Category\n"
-                "• Occupation & Country\n"
-                "• Income & Net Worth\n"
-                "• Contact Points (Email, Phone, SMS)\n\n"
-                "*Derived Insights:*\n"
-                "• Purchase History & Recency\n"
-                "• Channel Affinity\n"
-                "• Account Industry context"
+                "I'm collecting *structured and unstructured insights* from Data Cloud + enrichment data:\n\n"
+                "*AI-Powered Insights:*\n"
+                "• Purchase Propensity & CLV Segment\n"
+                "• Churn Risk & Engagement Trend\n"
+                "• Next Best Action & Discount Sensitivity\n\n"
+                "*Psychographic Insights:*\n"
+                "• Lifestyle Segment & Personality Traits\n"
+                "• Interests, Decision Style & Price Sensitivity\n\n"
+                "*Brand & Channel Affinity:*\n"
+                "• Top Brands & Product Categories\n"
+                "• Preferred Channel & Best Contact Time\n"
+                "• Clickstream: Sessions, Page Views, Search Queries"
             ),
             self._divider(),
-            self._section("*Preview — Generated Content for Sample Contacts:*"),
+            self._section("*Preview — Generated Content for Segment Members:*"),
         ]
 
         for contact in contacts[:3]:
             content = self._generate_content_for_contact(contact, campaign_brief)
+            ch = contact.get("preferred_channel", contact.get("channel", "Email"))
             prompt = (
-                f"Generate a personalised {contact.get('preferred_channel', 'Email')} message for {contact['name']}, "
-                f"a {contact.get('tier', 'N/A')} tier customer with {contact.get('purchase_intent', 'N/A')} purchase intent "
-                f"who is feeling {contact.get('sentiment', 'N/A')}."
+                f"Generate a personalised {ch} message for {contact['name']}, "
+                f"a {contact.get('clv_segment', contact.get('tier', 'N/A'))} CLV customer "
+                f"with {contact.get('purchase_intent', 'N/A')} purchase propensity, "
+                f"lifestyle: {contact.get('lifestyle', 'N/A')}, "
+                f"sentiment: {contact.get('sentiment', 'N/A')}."
             )
             blocks.append(
                 self._section(
-                    f"👤 *{contact['name']}* ({contact.get('tier', 'N/A')} • {contact.get('preferred_channel', 'Email')})\n"
+                    f"👤 *{contact['name']}* ({contact.get('lifestyle', 'N/A')} • {ch})\n"
+                    f"_CLV:_ {contact.get('clv', 'N/A')} | _Propensity:_ {contact.get('purchase_intent', 'N/A')} | "
+                    f"_Brands:_ {contact.get('top_brands', 'N/A')}\n"
                     f"_Prompt:_ {prompt}\n"
                     f"_Generated:_ {content}"
                 )

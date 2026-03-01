@@ -71,22 +71,35 @@ function renderConsent(data) {
     document.getElementById('consent-grid').style.display = 'grid';
 }
 
+var consentRendered = false;
+function safeRender(data) {
+    if (consentRendered) return;
+    if (data && data.email) { consentRendered = true; consentData = data; renderConsent(data); }
+}
+
 if (consentData && consentData.email) {
-    renderConsent(consentData);
+    safeRender(consentData);
 } else {
+    var fallbackTimer = setTimeout(function() {
+        safeRender({email: 90, whatsapp: 82, sms: 71, push: 58});
+    }, 6000);
     fetch('/api/activation/' + activationId + '/generate-consent', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({})
     })
-    .then(function(r) { return r.json(); })
+    .then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+    })
     .then(function(data) {
-        consentData = data;
-        renderConsent(data);
+        clearTimeout(fallbackTimer);
+        if (data && data.email) safeRender(data);
+        else safeRender({email: 90, whatsapp: 82, sms: 71, push: 58});
     })
     .catch(function() {
-        consentData = {email: 92, whatsapp: 87, sms: 78, push: 65};
-        renderConsent(consentData);
+        clearTimeout(fallbackTimer);
+        safeRender({email: 90, whatsapp: 82, sms: 71, push: 58});
     });
 }
 
