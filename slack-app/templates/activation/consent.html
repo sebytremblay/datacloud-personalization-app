@@ -48,7 +48,7 @@
 {% block scripts %}
 <script>
 var consentData = {{ consent | tojson | safe }};
-var activationId = '{{ activation.id if activation else "unknown" }}';
+/* activationId provided by activation_agent.html */
 var totalMembers = {{ (activation.member_count if activation and activation.member_count else 14000) | int }};
 
 function renderConsent(data) {

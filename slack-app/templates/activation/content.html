@@ -180,7 +180,7 @@
 {% block scripts %}
 <script>
 var contacts = {{ sample_contacts | tojson | safe }};
-var activationId = '{{ activation.id if activation else "unknown" }}';
+/* activationId provided by activation_agent.html */
 
 var fieldMap = {
     'Name': function(c) { return c.name; },

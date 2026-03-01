@@ -61,14 +61,14 @@ const insightMap = {
     'last 5 purchases': {category:'Attribute', field:'Last 5 Purchases', values:'Text'},
 };
 
-const agentUserRole = '{{ user_role }}';
-const activationId = '{{ activation.id if activation else "" }}';
-const activationStatus = '{{ activation.status if activation else "" }}';
-const slackExitUrl = '{{ slack_exit_url }}';
-const currentPath = window.location.pathname;
-const queryFrom = '{{ request.args.get("from","") }}';
-const queryRole = '{{ request.args.get("role","") }}';
-const queryParams = (queryFrom || queryRole) ? '?from=' + queryFrom + '&role=' + queryRole : '';
+var agentUserRole = '{{ user_role }}';
+var activationId = '{{ activation.id if activation else "unknown" }}';
+var activationStatus = '{{ activation.status if activation else "" }}';
+var slackExitUrl = '{{ slack_exit_url }}';
+var currentPath = window.location.pathname;
+var queryFrom = '{{ request.args.get("from","") }}';
+var queryRole = '{{ request.args.get("role","") }}';
+var queryParams = (queryFrom || queryRole) ? '?from=' + queryFrom + '&role=' + queryRole : '';
 
 function renderAgentButtons(target) {
     const container = target || document.getElementById('agent-buttons');
