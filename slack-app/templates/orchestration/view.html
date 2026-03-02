@@ -139,6 +139,9 @@ const slackExitUrl = '{{ slack_exit_url }}';
 const segmentMembers = {{ segment_members|default(0) }};
 let editingNode = null;
 let splitProportion = 60;
+let selectedEvent = 'WhatsApp Clicked';
+let waitAmount = 2;
+let waitUnit = 'days';
 
 if (segmentMembers > 0 && flowData.steps) {
     const currentTotal = flowData.steps[0]?.members || 0;
@@ -280,15 +283,17 @@ function renderFlow() {
             html += makeDestination(d.channel || d.label, d.members || g1Mem, true);
         });
         eventSteps.forEach(w => {
+            const durLabel = waitAmount + ' ' + waitUnit;
             html += makeLine();
-            html += makeWaitNode(w.label || 'Wait for Event', w.detail || '', w.wait_days || 2);
+            html += makeWaitNode('Wait for WhatsApp Event', `Monitor for ${selectedEvent.replace('WhatsApp ','')} event within ${durLabel} window`, waitAmount, waitUnit);
         });
         if (yesSteps.length > 0 || noSteps.length > 0) {
             html += makeLine();
             const g1Mem2 = g1Dispatches[0]?.members || Math.round(totalMembers * splitProportion / 100);
-            html += makeDecisionNode('WhatsApp<br>Click?', g1Mem2, 'Yes / No', 'event-decision');
+            const eventShort = selectedEvent.replace('WhatsApp ','');
+            html += makeDecisionNode(eventShort + '?', g1Mem2, 'Yes / No', 'event-decision');
             html += makeLine();
-            html += renderConditionBranch(yesSteps, noSteps);
+            html += renderConditionBranch(yesSteps, noSteps, eventShort);
         }
         html += '</div>';
 
@@ -325,12 +330,14 @@ function makeDecisionNode(label, members, detail, editType, waitDays) {
         </div></div>`;
 }
 
-function makeWaitNode(label, detail, waitDays) {
-    return `<div class="fc-node fc-event" onclick="editNode('wait','${waitDays||2}')" style="max-width:240px;">
+function makeWaitNode(label, detail, amount, unit) {
+    const u = unit || 'days';
+    const a = amount || 2;
+    return `<div class="fc-node fc-event" onclick="editNode('wait','${a}')" style="max-width:260px;">
         <div class="fc-icon">⏳</div>
         <div class="fc-label">${label}</div>
         <div style="font-size:11px;color:#706e6b;margin-top:4px;">${detail}</div>
-        <div style="font-size:12px;font-weight:600;color:#F57C00;margin-top:4px;">Wait: ${waitDays} day${waitDays!=1?'s':''}</div>
+        <div style="font-size:12px;font-weight:600;color:#F57C00;margin-top:4px;">Wait: ${a} ${u}</div>
     </div>`;
 }
 
@@ -349,8 +356,10 @@ function makeBranchHeader(leftLabel, leftPct, rightLabel, rightPct) {
         </div></div>`;
 }
 
-function renderConditionBranch(yesSteps, noSteps) {
-    let h = makeBranchHeader('✅ YES — CLICKED', '~30%', '❌ NO — 2 DAY TIMEOUT', '~70%');
+function renderConditionBranch(yesSteps, noSteps, eventName) {
+    const eName = (eventName || 'CLICKED').toUpperCase();
+    const durLabel = waitAmount + ' ' + waitUnit.toUpperCase();
+    let h = makeBranchHeader(`✅ YES — ${eName}`, '~30%', `❌ NO — ${durLabel} TIMEOUT`, '~70%');
     h += '<div class="fc-branch">';
 
     const affinityInYes = yesSteps.find(s => s.type === 'channel_affinity_split');
@@ -504,7 +513,8 @@ function editNode(type, value) {
         updateSliderBg(currentProp);
 
     } else if (type === 'event-decision') {
-        title.textContent = '◇ Configure Event Decision';
+        const eventShort = selectedEvent.replace('WhatsApp ','');
+        title.textContent = '◇ ' + eventShort + ' — Decision Split';
         const steps = flowData.steps || [];
         const totalMembers = steps[0]?.members || segmentMembers || 14592;
         const g1Members = Math.round(totalMembers * splitProportion / 100);
@@ -513,27 +523,27 @@ function editNode(type, value) {
         body.innerHTML = `
             <div class="form-group">
                 <label>Decision Based On</label>
-                <input class="form-control" value="WhatsApp Click Event" disabled style="background:#f3f3f3;color:#aeaeae;">
+                <input class="form-control" value="${selectedEvent} Event" disabled style="background:#f3f3f3;color:#aeaeae;">
             </div>
             <div style="margin:16px 0;">
                 <label style="font-size:13px;font-weight:600;color:var(--sf-gray-4);display:block;margin-bottom:8px;">Outcomes</label>
                 <div style="display:flex;gap:12px;">
                     <div style="flex:1;background:#e8f5e9;border:2px solid #2e844a;border-radius:8px;padding:14px;text-align:center;">
                         <div style="font-size:24px;">✅</div>
-                        <div style="font-weight:700;color:#2e844a;margin:4px 0;">Clicked (Yes)</div>
+                        <div style="font-weight:700;color:#2e844a;margin:4px 0;">${eventShort} (Yes)</div>
                         <div style="font-size:20px;font-weight:700;color:#2e844a;">30%</div>
                         <div style="font-size:12px;color:#706e6b;">${yesCount.toLocaleString()} members</div>
                     </div>
                     <div style="flex:1;background:#fde8e8;border:2px solid #ea001e;border-radius:8px;padding:14px;text-align:center;">
                         <div style="font-size:24px;">❌</div>
-                        <div style="font-weight:700;color:#ea001e;margin:4px 0;">Not Clicked (No)</div>
+                        <div style="font-weight:700;color:#ea001e;margin:4px 0;">Not ${eventShort} (No)</div>
                         <div style="font-size:20px;font-weight:700;color:#ea001e;">70%</div>
                         <div style="font-size:12px;color:#706e6b;">${noCount.toLocaleString()} members</div>
                     </div>
                 </div>
             </div>
             <div style="background:var(--sf-gray-1);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--sf-gray-4);">
-                <strong>Split logic:</strong> Members who clicked the WhatsApp message within the wait period are routed to Channel Affinity split. Those who did not click go to Meta.
+                <strong>Split logic:</strong> Members who triggered "${selectedEvent}" within the ${waitAmount} ${waitUnit} wait period are routed to Channel Affinity split. Those who did not are dispatched to Meta.
             </div>`;
 
     } else if (type === 'channel-affinity') {
@@ -587,7 +597,7 @@ function editNode(type, value) {
         title.textContent = '⏳ Configure Wait for Event';
         const prevChannel = 'Marketing Cloud WhatsApp';
         const events = eventsByChannel[prevChannel] || ['WhatsApp Clicked'];
-        let optionsHtml = events.map(e => `<option${e==='WhatsApp Clicked'?' selected':''}>${e}</option>`).join('');
+        let optionsHtml = events.map(e => `<option${e===selectedEvent?' selected':''}>${e}</option>`).join('');
         body.innerHTML = `
             <div style="background:var(--sf-gray-1);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--sf-gray-4);margin-bottom:14px;">
                 <strong>Previous destination:</strong> ${prevChannel}
@@ -598,11 +608,11 @@ function editNode(type, value) {
             </select></div>
             <div class="form-group"><label>Wait Duration</label>
             <div style="display:flex;gap:8px;align-items:center;">
-                <input type="number" class="form-control" id="edit-wait-amount" value="${value}" min="1" max="30" style="width:80px;">
+                <input type="number" class="form-control" id="edit-wait-amount" value="${waitAmount}" min="1" max="30" style="width:80px;">
                 <select class="form-control" id="edit-wait-unit" style="width:120px;">
-                    <option value="hours">Hours</option>
-                    <option value="days" selected>Days</option>
-                    <option value="weeks">Weeks</option>
+                    <option value="hours" ${waitUnit==='hours'?'selected':''}>Hours</option>
+                    <option value="days" ${waitUnit==='days'?'selected':''}>Days</option>
+                    <option value="weeks" ${waitUnit==='weeks'?'selected':''}>Weeks</option>
                 </select>
             </div></div>
             <div style="background:#fff8e1;border:1px solid #F57C00;border-radius:6px;padding:10px 14px;font-size:12px;color:#856404;margin-top:12px;">
@@ -653,6 +663,14 @@ function saveModal() {
         if (slider) {
             splitProportion = parseInt(slider.value);
         }
+    }
+    if (editingNode && editingNode.type === 'wait') {
+        const eventSel = document.getElementById('edit-event-type');
+        if (eventSel) selectedEvent = eventSel.value;
+        const amountEl = document.getElementById('edit-wait-amount');
+        if (amountEl) waitAmount = parseInt(amountEl.value) || 2;
+        const unitEl = document.getElementById('edit-wait-unit');
+        if (unitEl) waitUnit = unitEl.value;
     }
     closeModal();
     renderFlow();
