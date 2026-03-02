@@ -400,6 +400,14 @@ function syncRules() {
 }
 
 function showActionButtons() {
+    const fromCtx = '{{ from_ctx|default("") }}';
+    let approvalBtns = '';
+    if (fromCtx === 'approval') {
+        approvalBtns = `<button class="agent-action-btn" onclick="agentAction('approve')" style="background:var(--sf-success,#2e844a);color:#fff;border-color:var(--sf-success,#2e844a);">✅ Approve</button>
+            <button class="agent-action-btn" onclick="agentAction('reject')" style="background:var(--sf-error,#ea001e);color:#fff;border-color:var(--sf-error,#ea001e);">❌ Reject</button>`;
+    } else {
+        approvalBtns = `<button class="agent-action-btn" onclick="agentAction('send_for_approval')" style="background:#0070d2;color:#fff;border-color:#0070d2;">📤 Send for Approval</button>`;
+    }
     addBotHtml(`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
         <button class="agent-action-btn" onclick="agentAction('add_rule')">+ Add Rule</button>
         <button class="agent-action-btn" onclick="agentAction('inspect')">🔎 Inspect</button>
@@ -407,7 +415,7 @@ function showActionButtons() {
         <button class="agent-action-btn" onclick="agentAction('analytics')">📊 Analytics</button>
         <button class="agent-action-btn" onclick="agentAction('overlap')" style="background:#7c4dff;color:#fff;border-color:#7c4dff;">🔄 Overlap Analysis</button>
         <button class="agent-action-btn save" onclick="agentAction('save')">💾 Save</button>
-        <button class="agent-action-btn" onclick="agentAction('send_for_approval')" style="background:#0070d2;color:#fff;border-color:#0070d2;">📤 Send for Approval</button>
+        ${approvalBtns}
         <button class="agent-action-btn exit" onclick="agentAction('exit')">↩️ Exit to Slack</button>
     </div>`);
 }
@@ -493,6 +501,8 @@ function agentAction(action) {
         case 'overlap': showOverlapAnalysis(); break;
         case 'save': saveSegment(); break;
         case 'send_for_approval': sendSegmentForApproval(); break;
+        case 'approve': approveSegmentFromDC(); break;
+        case 'reject': rejectSegmentFromDC(); break;
         case 'exit': addBotMsg("↩️ Syncing rules & navigating to Slack…"); syncRules().then(()=>{window.location.href='{{ slack_url|default("https://app.slack.com/client/T0AGXGXA4SU") }}/{{ return_channel or campaign_channel or "C0AGY1PUBHN" }}';}); break;
     }
 }
@@ -634,6 +644,28 @@ function sendSegmentForApproval() {
         if (d.slack_redirect_url) setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200);
     });
 }
+
+function approveSegmentFromDC() {
+    addBotMsg("✅ Approving segment…");
+    syncRules();
+    const sid = segmentId !== 'latest' ? segmentId : '';
+    fetch(`/api/segment/${sid}/approve`, {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({approver: 'Senior Marketing Manager'})
+    }).then(r=>r.json()).then(d=>{
+        addBotMsg(`✅ Segment <strong>"${d.name||''}"</strong> approved! Status: <strong>Active</strong>. Redirecting to Slack…`);
+        if (d.slack_redirect_url) setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200);
+    });
+}
+
+function rejectSegmentFromDC() {
+    addBotMsg("❌ Rejecting segment…");
+    const sid = segmentId !== 'latest' ? segmentId : '';
+    fetch(`/api/segment/${sid}/reject`, {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({approver: 'Senior Marketing Manager'})
+    }).then(r=>r.json()).then(d=>{
+        addBotMsg(`❌ Segment <strong>"${d.name||''}"</strong> rejected. Redirecting to Slack…`);
+        if (d.slack_redirect_url) setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200);
+    });
 }
 
 function sendAgentMsg() {

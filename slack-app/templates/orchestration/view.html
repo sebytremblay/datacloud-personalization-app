@@ -789,9 +789,7 @@ function renderAgentButtons(target) {
     let html = '';
     html += '<button class="agent-action-btn" style="background:var(--sf-blue);color:#fff;border-color:var(--sf-blue);" onclick="parseJourney()">⚡ Create Journey Flow</button>';
     if (flowData && flowData.steps && flowData.steps.length > 0) {
-        html += '<button class="agent-action-btn" style="background:#0070d2;color:#fff;border-color:#0070d2;" onclick="sendFlowForApproval()">📤 Send for Approval</button>';
         html += '<button class="agent-action-btn" style="background:var(--sf-success);color:#fff;border-color:var(--sf-success);" onclick="approveFlow()">✅ Approve Flow</button>';
-        html += '<button class="agent-action-btn" style="background:var(--sf-error);color:#fff;border-color:var(--sf-error);" onclick="rejectFlow()">❌ Reject</button>';
     }
     html += `<a class="agent-action-btn exit" href="${slackExitUrl}" style="text-decoration:none;">↩️ Exit to Slack</a>`;
     container.innerHTML = html;
