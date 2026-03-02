@@ -749,11 +749,33 @@ function parseStrategy(s) {
     return steps;
 }
 
+function sendFlowForApproval() {
+    addBotMsg('📤 Sending orchestration flow for approval…');
+    fetch(`/api/orchestration/${activationId}/send_for_approval`, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({by:'Campaign Manager'})
+    }).then(r=>r.json()).then((d)=>{
+        addBotMsg('📤 Orchestration sent for approval! Campaign channel has been notified. Redirecting to Slack…');
+        if (d.slack_redirect_url) setTimeout(()=>{ window.location.href = d.slack_redirect_url; }, 1200);
+        else setTimeout(()=>location.reload(), 800);
+    });
+}
+
 function approveFlow() {
     fetch(`/api/orchestration/${activationId}/approve`, {
         method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({by:'Campaign Manager'})
     }).then(r=>r.json()).then((d)=>{
-        addBotMsg('✅ Orchestration approved! Redirecting to Slack…');
+        addBotMsg('✅ Orchestration approved! All channels notified. Redirecting to Slack…');
+        if (d.slack_redirect_url) setTimeout(()=>{ window.location.href = d.slack_redirect_url; }, 1200);
+        else setTimeout(()=>location.reload(), 800);
+    });
+}
+
+function rejectFlow() {
+    addBotMsg('❌ Rejecting orchestration flow…');
+    fetch(`/api/orchestration/${activationId}/reject`, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({by:'Campaign Manager'})
+    }).then(r=>r.json()).then((d)=>{
+        addBotMsg('❌ Orchestration rejected. Campaign channel has been notified. Redirecting to Slack…');
         if (d.slack_redirect_url) setTimeout(()=>{ window.location.href = d.slack_redirect_url; }, 1200);
         else setTimeout(()=>location.reload(), 800);
     });
@@ -767,7 +789,9 @@ function renderAgentButtons(target) {
     let html = '';
     html += '<button class="agent-action-btn" style="background:var(--sf-blue);color:#fff;border-color:var(--sf-blue);" onclick="parseJourney()">⚡ Create Journey Flow</button>';
     if (flowData && flowData.steps && flowData.steps.length > 0) {
+        html += '<button class="agent-action-btn" style="background:#0070d2;color:#fff;border-color:#0070d2;" onclick="sendFlowForApproval()">📤 Send for Approval</button>';
         html += '<button class="agent-action-btn" style="background:var(--sf-success);color:#fff;border-color:var(--sf-success);" onclick="approveFlow()">✅ Approve Flow</button>';
+        html += '<button class="agent-action-btn" style="background:var(--sf-error);color:#fff;border-color:var(--sf-error);" onclick="rejectFlow()">❌ Reject</button>';
     }
     html += `<a class="agent-action-btn exit" href="${slackExitUrl}" style="text-decoration:none;">↩️ Exit to Slack</a>`;
     container.innerHTML = html;

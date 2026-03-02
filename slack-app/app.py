@@ -382,6 +382,27 @@ def approve_orchestration(ack, body, say):
     orch_agent.handle_approve(body, say)
 
 
+@slack_app.action("reject_orchestration")
+def reject_orchestration(ack, body, say):
+    ack()
+    channel = body["channel"]["id"]
+    activation_id = body["actions"][0]["value"]
+    orch = state.get_orchestration(activation_id)
+    if orch:
+        orch["status"] = "Rejected"
+        state.save_orchestration(orch)
+    activation = state.get_activation(activation_id)
+    if activation:
+        activation["status"] = "Orchestration Rejected"
+        state.save_activation(activation)
+    user = body["user"]["id"]
+    try:
+        user_name = slack_app.client.users_info(user=user).get("user", {}).get("real_name", user)
+    except Exception:
+        user_name = user
+    say(text=f"❌ Orchestration flow rejected by {user_name}. Please revise the journey strategy.")
+
+
 # ===================================================================
 # FLASK ROUTES — Slack events endpoint
 # ===================================================================
@@ -1146,6 +1167,30 @@ def api_activation_content(activation_id):
     return jsonify(activation or {})
 
 
+@flask_app.route("/api/activation/<activation_id>/content/submit_for_approval", methods=["POST"])
+def api_content_submit_for_approval(activation_id):
+    """Submit content for approval from Data Cloud → update state, notify Slack, return redirect."""
+    activation = state.get_activation(activation_id)
+    sender_name = (request.json or {}).get("by") or "Campaign Manager"
+    if activation:
+        activation["status"] = "Content - Waiting for Approval"
+        activation.setdefault("audit_trail", [])
+        activation["audit_trail"].append({
+            "action": "Content sent for approval",
+            "by": sender_name,
+            "role": "Campaign Manager",
+            "timestamp": __import__("datetime").datetime.now().isoformat(),
+        })
+        state.save_activation(activation)
+        try:
+            content_agent.notify_content_submitted_for_approval_from_datacloud(activation_id, sender_name)
+        except Exception as e:
+            logger.exception("Slack notify content submit for approval: %s", e)
+    out = dict(activation or {})
+    out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
+    return jsonify(out)
+
+
 @flask_app.route("/api/activation/<activation_id>/generate-content", methods=["POST"])
 def api_generate_content(activation_id):
     """Use LLM to generate personalised content + offer image for a contact."""
@@ -1413,6 +1458,62 @@ def api_approve_orchestration(activation_id):
         orch_agent.notify_flow_approved_from_datacloud(activation_id, approver_name)
     except Exception as e:
         logger.exception("Slack notify orchestration approved: %s", e)
+    out = {"orchestration": orch, "activation": activation}
+    out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
+    return jsonify(out)
+
+
+@flask_app.route("/api/orchestration/<activation_id>/send_for_approval", methods=["POST"])
+def api_orchestration_send_for_approval(activation_id):
+    """Send orchestration for approval from Data Cloud → notify Slack."""
+    orch = state.get_orchestration(activation_id)
+    activation = state.get_activation(activation_id)
+    sender_name = (request.json or {}).get("by") or "Campaign Manager"
+    if orch:
+        orch["status"] = "Waiting for Approval"
+        state.save_orchestration(orch)
+    if activation:
+        activation["status"] = "Orchestration - Waiting for Approval"
+        activation.setdefault("audit_trail", [])
+        activation["audit_trail"].append({
+            "action": "Orchestration sent for approval",
+            "by": sender_name,
+            "role": "Campaign Manager",
+            "timestamp": datetime.now().isoformat(),
+        })
+        state.save_activation(activation)
+    try:
+        orch_agent.notify_flow_sent_for_approval_from_datacloud(activation_id, sender_name)
+    except Exception as e:
+        logger.exception("Slack notify orchestration sent for approval: %s", e)
+    out = {"orchestration": orch, "activation": activation}
+    out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
+    return jsonify(out)
+
+
+@flask_app.route("/api/orchestration/<activation_id>/reject", methods=["POST"])
+def api_orchestration_reject(activation_id):
+    """Reject orchestration from Data Cloud → notify Slack."""
+    orch = state.get_orchestration(activation_id)
+    activation = state.get_activation(activation_id)
+    rejector_name = (request.json or {}).get("by") or "Campaign Manager"
+    if orch:
+        orch["status"] = "Rejected"
+        state.save_orchestration(orch)
+    if activation:
+        activation["status"] = "Orchestration Rejected"
+        activation.setdefault("audit_trail", [])
+        activation["audit_trail"].append({
+            "action": "Orchestration rejected",
+            "by": rejector_name,
+            "role": "Campaign Manager",
+            "timestamp": datetime.now().isoformat(),
+        })
+        state.save_activation(activation)
+    try:
+        orch_agent.notify_flow_rejected_from_datacloud(activation_id, rejector_name)
+    except Exception as e:
+        logger.exception("Slack notify orchestration rejected: %s", e)
     out = {"orchestration": orch, "activation": activation}
     out["slack_redirect_url"] = _slack_redirect_url(CAMPAIGN_CHANNEL)
     return jsonify(out)

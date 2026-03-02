@@ -297,9 +297,14 @@ function submitForApproval() {
     fetch('/api/activation/' + activationId + '/content', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({status:'Submitted for Approval', contacts: contacts.map(function(c){return c.name;}), fields: getSelectedFields()})
+    }).then(function(r){ return r.json(); }).then(function(){
+        return fetch('/api/activation/' + activationId + '/content/submit_for_approval', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({by: 'Campaign Manager'})
+        });
     }).then(function(r){ return r.json(); }).then(function(d){
-        if (d.slack_redirect_url) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:12px;background:#d4edda;">Content submitted for approval! Redirecting to Slack…</p>'); setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200); }
-        else alert('Content submitted for approval!');
+        document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;top:0;left:0;right:0;padding:16px;background:#d4edda;color:#155724;font-weight:600;text-align:center;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.15);">📤 Content submitted for approval! The Content Approval Agent and Senior Content Specialist have been notified. Redirecting to Slack…</div>');
+        if (d.slack_redirect_url) setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1500);
     });
 }
 function approve() {
@@ -307,8 +312,8 @@ function approve() {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({by: 'Senior Content Specialist'})
     }).then(function(r){ return r.json(); }).then(function(d){
-        if (d.slack_redirect_url) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:12px;background:#d4edda;">Content approved! Redirecting to Slack…</p>'); setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200); }
-        else alert('Content approved!');
+        document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;top:0;left:0;right:0;padding:16px;background:#d4edda;color:#155724;font-weight:600;text-align:center;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.15);">✅ Content approved! Campaign Manager has been notified. Redirecting to Slack…</div>');
+        if (d.slack_redirect_url) setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1500);
     });
 }
 function reject() {
@@ -316,8 +321,8 @@ function reject() {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({by: 'Senior Content Specialist'})
     }).then(function(r){ return r.json(); }).then(function(d){
-        if (d.slack_redirect_url) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:12px;background:#f8d7da;">Content rejected. Redirecting to Slack…</p>'); setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200); }
-        else alert('Content rejected — please revise.');
+        document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;top:0;left:0;right:0;padding:16px;background:#f8d7da;color:#721c24;font-weight:600;text-align:center;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.15);">❌ Content rejected. Campaign Manager has been notified to revise. Redirecting to Slack…</div>');
+        if (d.slack_redirect_url) setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1500);
     });
 }
 

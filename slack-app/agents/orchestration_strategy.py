@@ -268,6 +268,38 @@ class OrchestrationStrategyAgent(BaseAgent):
             if other and other != campaign_channel:
                 self.post(other, text=f"🎉 Activation *{segment_name}* is now live! (approved from Data Cloud)")
 
+    def notify_flow_sent_for_approval_from_datacloud(self, activation_id: str, sender_name: str):
+        activation = self.state.get_activation(activation_id)
+        segment_name = activation.get("segment_name", "") if activation else ""
+        campaign_channel = self.state.get_current("campaign_channel") or ""
+        if campaign_channel:
+            url = f"{self.app_url}/orchestration/{activation_id}?from=campaign"
+            blocks = [
+                self._header("📤 Orchestration Sent for Approval (from Data Cloud)"),
+                self._section(
+                    f"*Segment:* {segment_name}\n"
+                    f"*Sent by:* {sender_name}\n\n"
+                    "The orchestration flow has been submitted for Campaign Manager approval."
+                ),
+                self._actions([
+                    self._button("✅ Approve Flow", "approve_orchestration", activation_id, style="primary"),
+                    self._button("❌ Reject Flow", "reject_orchestration", activation_id, style="danger"),
+                    self._button("🌐 View in Data Cloud", "open_data_cloud", url, url=url),
+                ]),
+                self._context(f"Activation ID: `{activation_id}`"),
+            ]
+            self.post(campaign_channel, text="Orchestration sent for approval", blocks=blocks)
+
+    def notify_flow_rejected_from_datacloud(self, activation_id: str, rejector_name: str):
+        activation = self.state.get_activation(activation_id)
+        segment_name = activation.get("segment_name", "") if activation else ""
+        campaign_channel = self.state.get_current("campaign_channel") or ""
+        if campaign_channel:
+            self.post(
+                campaign_channel,
+                text=f"❌ Orchestration flow for *{segment_name}* was rejected by {rejector_name} (from Data Cloud). Please revise the journey strategy.",
+            )
+
     # ------------------------------------------------------------------
     # Parse strategy — grounded in Data Cloud channel reach
     # ------------------------------------------------------------------

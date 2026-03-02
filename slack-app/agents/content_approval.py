@@ -481,6 +481,42 @@ class ContentApprovalAgent(BaseAgent):
     # ------------------------------------------------------------------
     # Notify Slack when action was taken from Data Cloud
     # ------------------------------------------------------------------
+    def notify_content_submitted_for_approval_from_datacloud(self, activation_id: str, sender_name: str):
+        activation = self.state.get_activation(activation_id)
+        campaign_channel = self.state.get_current("campaign_channel") or ""
+        content_channel = self.state.get_current("content_approval_channel") or ""
+
+        if campaign_channel:
+            self.post(
+                campaign_channel,
+                text=f"📤 Content for activation *{activation.get('segment_name', '')}* "
+                     f"sent for approval by {sender_name} (from Data Cloud). "
+                     "The Content Approval Agent has been notified in the content-review channel.",
+            )
+        if content_channel and activation:
+            url = f"{self.app_url}/activation/content/{activation_id}?from=content&role=specialist"
+            blocks = [
+                self._header("📋 Content Approval Request (from Data Cloud)"),
+                self._section(
+                    f"*Activation:* {activation.get('segment_name', 'N/A')}\n"
+                    f"*Contacts previewed:* 10\n"
+                    f"*Enrichment:* Data Cloud Individual profiles + engagement data applied"
+                ),
+                self._divider(),
+                self._section(
+                    "The *Content Approval Agent* has reviewed the generated prompts and content. "
+                    "It recommends *Approval*.\n\n"
+                    "Senior Content Specialist — please review:"
+                ),
+                self._actions([
+                    self._button("✅ Approve Content", "approve_content", activation_id, style="primary"),
+                    self._button("❌ Reject Content", "reject_content", activation_id, style="danger"),
+                    self._button("🌐 View Activation", "open_data_cloud", url, url=url),
+                ]),
+                self._context(f"Activation ID: `{activation_id}`"),
+            ]
+            self.post(content_channel, text="Content approval request (from Data Cloud)", blocks=blocks)
+
     def notify_consent_confirmed_from_datacloud(self, activation_id: str, sender_name: str):
         activation = self.state.get_activation(activation_id)
         campaign_channel = self.state.get_current("campaign_channel") or ""

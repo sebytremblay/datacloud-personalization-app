@@ -407,6 +407,7 @@ function showActionButtons() {
         <button class="agent-action-btn" onclick="agentAction('analytics')">📊 Analytics</button>
         <button class="agent-action-btn" onclick="agentAction('overlap')" style="background:#7c4dff;color:#fff;border-color:#7c4dff;">🔄 Overlap Analysis</button>
         <button class="agent-action-btn save" onclick="agentAction('save')">💾 Save</button>
+        <button class="agent-action-btn" onclick="agentAction('send_for_approval')" style="background:#0070d2;color:#fff;border-color:#0070d2;">📤 Send for Approval</button>
         <button class="agent-action-btn exit" onclick="agentAction('exit')">↩️ Exit to Slack</button>
     </div>`);
 }
@@ -491,6 +492,7 @@ function agentAction(action) {
         case 'analytics': showAnalytics(); addBotMsg("📊 Analytics shown. Click any slice to see matching members."); showActionButtons(); break;
         case 'overlap': showOverlapAnalysis(); break;
         case 'save': saveSegment(); break;
+        case 'send_for_approval': sendSegmentForApproval(); break;
         case 'exit': addBotMsg("↩️ Syncing rules & navigating to Slack…"); syncRules().then(()=>{window.location.href='{{ slack_url|default("https://app.slack.com/client/T0AGXGXA4SU") }}/{{ return_channel or campaign_channel or "C0AGY1PUBHN" }}';}); break;
     }
 }
@@ -606,10 +608,32 @@ function saveSegment() {
         body:JSON.stringify({id:segmentId!=='latest'?segmentId:undefined,name,description:desc,member_count:count,status:'Draft',
             rules:rulesPayload})
     }).then(r=>r.json()).then(d=>{
-        addBotMsg(`✅ Segment <strong>"${d.name}"</strong> saved!\n• Status: <strong>Draft</strong>\n• Members: <strong>${(d.member_count||0).toLocaleString()}</strong>${d.slack_redirect_url ? '\n\nRedirecting to Slack…' : ''}`);
+        addBotMsg(`✅ Segment <strong>"${d.name}"</strong> saved!\n• Status: <strong>Draft</strong>\n• Members: <strong>${(d.member_count||0).toLocaleString()}</strong>`);
         showActionButtons();
-        if (d.slack_redirect_url) setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1500);
     });
+}
+
+function sendSegmentForApproval() {
+    addBotMsg("📤 Saving segment and sending for approval…");
+    syncRules();
+    const name=document.getElementById('seg-name').value, desc=document.getElementById('seg-desc').value;
+    const count = recalcAudience();
+    const rulesPayload = {
+        inclusion: rules.map(r=>({field:r.field,operator:r.op,value:String(r.value),type:r.type,min:r.min,max:r.max,step:r.step,unit:r.unit})),
+        exclusion: exclusionRules.map(r=>({field:r.field,operator:r.op,value:String(r.value),type:r.type,min:r.min,max:r.max,step:r.step,unit:r.unit})),
+    };
+    fetch('/api/segment',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id:segmentId!=='latest'?segmentId:undefined,name,description:desc,member_count:count,status:'Draft',
+            rules:rulesPayload})
+    }).then(r=>r.json()).then(d=>{
+        const sid = d.id || segmentId;
+        return fetch(`/api/segment/${sid}/send_for_approval`,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({sender_name:'Campaign Manager'})});
+    }).then(r=>r.json()).then(d=>{
+        addBotMsg(`📤 Segment <strong>"${d.name||''}"</strong> sent for approval! Redirecting to Slack…`);
+        if (d.slack_redirect_url) setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200);
+    });
+}
 }
 
 function sendAgentMsg() {
