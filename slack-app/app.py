@@ -538,8 +538,13 @@ def segment_view(segment_id):
         return_channel = APPROVAL_CHANNEL
     elif from_ctx == "content":
         return_channel = CONTENT_CHANNEL
-    from modules.synthetic_data import get_enriched_profile as _get_ep, SEGMENT_MEMBER_NAMES
-    _eprofiles = _build_enriched_profiles(SEGMENT_MEMBER_NAMES, _get_ep)
+    from modules.synthetic_data import get_enriched_profile as _get_ep, SEGMENT_MEMBER_NAMES, evaluate_profiles_against_rules
+    if segment and not segment.get("evaluated_members"):
+        segment["evaluated_members"] = evaluate_profiles_against_rules(segment.get("rules", {}))
+        segment["member_count"] = len(segment["evaluated_members"])
+        state.save_segment(segment)
+    eval_names = (segment or {}).get("evaluated_members", list(SEGMENT_MEMBER_NAMES))
+    _eprofiles = _build_enriched_profiles(eval_names, _get_ep)
     _pdata = _compute_pivot_data(_eprofiles)
     return render_template(
         "segment/view.html",
@@ -574,11 +579,17 @@ def segment_create():
     elif from_ctx == "content":
         return_channel = CONTENT_CHANNEL
     from modules.synthetic_data import (
-        get_enriched_profile,
+        get_enriched_profile, evaluate_profiles_against_rules,
         SEGMENT_MEMBER_NAMES,
     )
 
-    enriched_profiles = _build_enriched_profiles(SEGMENT_MEMBER_NAMES, get_enriched_profile)
+    if segment and not segment.get("evaluated_members"):
+        segment["evaluated_members"] = evaluate_profiles_against_rules(segment.get("rules", {}))
+        segment["member_count"] = len(segment["evaluated_members"])
+        state.save_segment(segment)
+
+    eval_names = (segment or {}).get("evaluated_members", list(SEGMENT_MEMBER_NAMES))
+    enriched_profiles = _build_enriched_profiles(eval_names, get_enriched_profile)
     pivot_data = _compute_pivot_data(enriched_profiles)
 
     return render_template(
@@ -591,6 +602,7 @@ def segment_create():
         return_channel=return_channel,
         pivot_data=pivot_data,
         enriched_profiles=enriched_profiles,
+        total_profiles=len(SEGMENT_MEMBER_NAMES),
     )
 
 
@@ -648,7 +660,7 @@ def activation_content(activation_id):
         enrichment_fields = ["Name", "Loyalty Tier", "CLV", "Preferred Channel", "Lifestyle Segment", "Sentiment", "Purchase Intent"]
     from modules.synthetic_data import build_enriched_member_list, SEGMENT_MEMBER_NAMES
     evaluated = (segment or {}).get("evaluated_members", [])
-    contact_names = evaluated if evaluated else list(SEGMENT_MEMBER_NAMES)
+    contact_names = evaluated[:20] if evaluated else list(SEGMENT_MEMBER_NAMES)[:20]
     sample_contacts = build_enriched_member_list(count=len(contact_names), names=contact_names)
     return render_template(
         "activation/content.html",
@@ -736,30 +748,11 @@ def api_save_rules(segment_id):
     return jsonify(segment or {})
 
 
-EVALUATE_SEGMENT_MEMBERS_SYSTEM = """You are a Salesforce Data Cloud segmentation engine.
-Given a set of segment rules and a list of customer profiles with enriched attributes,
-determine which customers semantically match the segment criteria.
-
-A customer qualifies if their overall profile is a reasonable semantic fit for the
-segment intent expressed by the rules. Use broad, inclusive semantic matching — for example:
-- "Churn Risk >= 0.5" means the customer should have elevated churn risk (High or
-  Very High label, or score above ~0.4 is close enough)
-- "Sentiment IN Very Positive, Positive" — Neutral customers who are otherwise a
-  strong fit should still qualify
-- "Product Category IN Fashion" — customers who browse related categories qualify
-
-Be generous with inclusion — when a profile is a partial or borderline match, include them.
-Marketing segments benefit from larger audiences.
-
-Return ONLY a JSON array of qualifying customer names (strings). Example:
-["Priya Sharma", "James Carter", "Emily Chen"]
-"""
-
-
 @flask_app.route("/api/segment/<segment_id>/evaluate_members", methods=["POST"])
 def api_evaluate_segment_members(segment_id):
-    """Use LLM to semantically evaluate all profiles against segment rules."""
-    from modules.synthetic_data import get_enriched_profile, SEGMENT_MEMBER_NAMES
+    """Deterministically evaluate all 1000 profiles against segment rules.
+    Returns names + lightweight enriched profiles for charting."""
+    from modules.synthetic_data import SEGMENT_MEMBER_NAMES, evaluate_profiles_against_rules, get_enriched_profile
 
     segment = state.find_segment(segment_id)
     if not segment:
@@ -770,65 +763,15 @@ def api_evaluate_segment_members(segment_id):
         segment = segments[-1] if segments else None
 
     rules = (segment or {}).get("rules", {})
-    inclusion = rules.get("inclusion", [])
-    exclusion = rules.get("exclusion", [])
-
-    if not inclusion:
-        return jsonify({"members": [n for n in SEGMENT_MEMBER_NAMES]})
-
-    rules_text = "INCLUSION RULES:\n"
-    for r in inclusion:
-        rules_text += f"  - {r.get('field','')} {r.get('operator','>=')} {r.get('value','')}\n"
-    if exclusion:
-        rules_text += "EXCLUSION RULES:\n"
-        for r in exclusion:
-            rules_text += f"  - {r.get('field','')} {r.get('operator','>=')} {r.get('value','')}\n"
-
-    profiles_text = ""
-    for name in SEGMENT_MEMBER_NAMES:
-        pid = name.lower().replace(" ", "_")
-        p = get_enriched_profile(pid)
-        ai = p["ai_insights"]
-        ps = p["psychographics"]
-        ca = p["channel_affinity"]
-        ba = p["brand_affinity"]
-        cs = p["clickstream"]
-        profiles_text += (
-            f"\n{name}: Lifestyle={ps['lifestyle_segment']}, "
-            f"CLV=${ai['customer_lifetime_value']:,.0f} ({ai['clv_segment']}), "
-            f"Sentiment={ai['sentiment_label']}, "
-            f"Purchase Propensity={ai['purchase_propensity_label']} ({ai['purchase_propensity_score']:.0%}), "
-            f"Churn Risk={ai['churn_risk_label']} ({ai['churn_prediction_score']:.0%}), "
-            f"Channel={ca['preferred_channel']}, "
-            f"Price Sensitivity={ps['price_sensitivity']}, "
-            f"Brands={', '.join(list(ba['top_brands'].keys())[:3])}, "
-            f"Categories={', '.join(list(ba['top_product_categories'].keys())[:3])}, "
-            f"Decision Style={ps['decision_style']}, "
-            f"Discount Sensitivity={ai['discount_sensitivity']}, "
-            f"Engagement Trend={ai['engagement_trend']}, "
-            f"Sessions(30d)={cs['sessions_last_30d']}, "
-            f"Cart Abandonment={cs['cart_abandonment_rate_pct']:.0f}%"
-        )
-
-    user_prompt = f"SEGMENT RULES:\n{rules_text}\n\nCUSTOMER PROFILES:\n{profiles_text}\n\nReturn ONLY a JSON array of names that qualify."
-
-    qualifying_names = None
-    if llm.available:
-        try:
-            qualifying_names = llm.generate_json(EVALUATE_SEGMENT_MEMBERS_SYSTEM, user_prompt, max_tokens=2048)
-        except Exception as e:
-            logger.warning("LLM segment member evaluation failed: %s", e)
-
-    if not isinstance(qualifying_names, list):
-        qualifying_names = SEGMENT_MEMBER_NAMES[:20]
-
-    valid_names = [n for n in qualifying_names if n in SEGMENT_MEMBER_NAMES]
+    valid_names = evaluate_profiles_against_rules(rules)
 
     if segment:
         segment["evaluated_members"] = valid_names
+        segment["member_count"] = len(valid_names)
         state.save_segment(segment)
 
-    return jsonify({"members": valid_names})
+    profiles = _build_enriched_profiles(valid_names, get_enriched_profile)
+    return jsonify({"members": valid_names, "profiles": profiles})
 
 
 @flask_app.route("/api/segment/inspect", methods=["POST"])

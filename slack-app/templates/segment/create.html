@@ -169,7 +169,8 @@ function normalizeRuleFromApi(r, i, prefix) {
 let pivotData = {{ pivot_data | tojson | safe }};
 const pivotNames = Object.keys(pivotData);
 
-const allProfiles = {{ enriched_profiles | tojson | safe }};
+let allProfiles = {{ enriched_profiles | tojson | safe }};
+const totalProfiles = {{ total_profiles | default(1000) }};
 let segmentMembers = allProfiles.slice();
 let evaluating = false;
 
@@ -195,20 +196,25 @@ function computePivotData(profiles) {
 }
 
 function evaluateMembers() {
-    if (rules.length === 0) { segmentMembers = allProfiles.slice(); pivotData = computePivotData(segmentMembers); updateAudienceCount(); refreshChartsIfVisible(); return Promise.resolve(); }
+    if (rules.length === 0 && exclusionRules.length === 0) { segmentMembers = allProfiles.slice(); pivotData = computePivotData(segmentMembers); updateAudienceCount(); refreshChartsIfVisible(); return Promise.resolve(); }
     evaluating = true;
     return fetch(`/api/segment/${segmentId}/evaluate_members`, {method:'POST', headers:{'Content-Type':'application/json'}})
         .then(r => r.json())
         .then(d => {
-            const memberNames = (d.members || []).map(n => n.toLowerCase());
-            segmentMembers = allProfiles.filter(p => memberNames.includes(p.name.toLowerCase()));
+            if (d.profiles && d.profiles.length > 0) {
+                allProfiles = d.profiles;
+                segmentMembers = d.profiles;
+            } else {
+                const memberNames = (d.members || []).map(n => n.toLowerCase());
+                segmentMembers = allProfiles.filter(p => memberNames.includes(p.name.toLowerCase()));
+            }
             if (segmentMembers.length === 0) segmentMembers = allProfiles.slice();
             pivotData = computePivotData(segmentMembers);
             updateAudienceCount();
             refreshChartsIfVisible();
             evaluating = false;
         })
-        .catch(() => { segmentMembers = allProfiles.slice(); pivotData = computePivotData(segmentMembers); updateAudienceCount(); refreshChartsIfVisible(); evaluating = false; });
+        .catch(() => { pivotData = computePivotData(segmentMembers); updateAudienceCount(); refreshChartsIfVisible(); evaluating = false; });
 }
 
 function updateAudienceCount() {
@@ -564,7 +570,7 @@ function showPreview() {
     const s = document.getElementById('preview-section'); s.style.display = 'block';
     const src = segmentMembers.length > 0 ? segmentMembers : allProfiles;
     const showing = src.slice(0, 10);
-    let h = `<div style="font-size:12px;color:var(--sf-gray-3);margin-bottom:8px;">Showing ${showing.length} of ${src.length} segment members (LLM-evaluated)</div>`;
+    let h = `<div style="font-size:12px;color:var(--sf-gray-3);margin-bottom:8px;">Showing ${showing.length} of ${src.length} segment members (evaluated from ${totalProfiles.toLocaleString()} profiles)</div>`;
     h += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
     h += '<tr style="background:var(--sf-gray-1);"><th style="padding:8px;text-align:left;">Name</th><th>Lifestyle</th><th>CLV</th><th>Sentiment</th><th>Channel</th><th>Propensity</th><th>Churn</th><th>Brands</th></tr>';
     showing.forEach(p => {

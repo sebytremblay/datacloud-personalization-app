@@ -501,21 +501,194 @@ ENRICHMENT_FIELDS = {
 # SHARED MEMBER NAMES — single source of truth for all agents & templates
 # ══════════════════════════════════════════════════════════════════════════════
 
-SEGMENT_MEMBER_NAMES = [
+_FIRST_NAMES = [
+    "Priya", "James", "Aisha", "Raj", "Emily", "Carlos", "Sophie", "Kenji",
+    "Fatima", "Oliver", "Lena", "David", "Maria", "Yuki", "Amara", "Lucas",
+    "Nina", "Hassan", "Chloe", "Marco", "Ananya", "Thomas", "Mei", "Daniel",
+    "Isabella", "Alex", "Sakura", "Ahmed", "Victoria", "Ravi", "Zara", "Ethan",
+    "Leila", "Kwame", "Sofia", "Tariq", "Hana", "Derek", "Mila", "Nadia",
+    "Oscar", "Aya", "Felix", "Rashida", "Ben", "Sana", "Tomoko", "Gabriel",
+    "Elena", "Arjun", "Clara", "Pierre", "Dina", "Kofi", "Iris", "Ryan",
+    "Juliette", "Samuel", "Yara", "Liam", "Ada", "Victor", "Ingrid", "Wei",
+    "Noor", "Hugo", "Chiara", "Takeshi", "Amira", "Erik", "Petra", "Jin",
+    "Layla", "Matteo", "Freya", "Ryu", "Aaliyah", "Stefan", "Kira", "Omar",
+    "Vera", "Leo", "Tanya", "Kaito", "Zuri", "Nikolai", "Elsa", "Dante",
+    "Naomi", "Ivan", "Reina", "Axel", "Maya", "Finn", "Luna", "Adrien",
+    "Selma", "Kai", "Bianca", "Rafael",
+]
+
+_LAST_NAMES = [
+    "Sharma", "Carter", "Khan", "Patel", "Chen", "Mendez", "Martin", "Tanaka",
+    "Al-Rashid", "Wright", "Müller", "Kim", "Garcia", "Sato", "Okafor", "Silva",
+    "Petrova", "Ali", "Brown", "Rossi", "Gupta", "Anderson", "Lin", "Osei",
+    "Santos", "Johansson", "Yamamoto", "Hassan", "Palmer", "Krishnan",
+    "Williams", "Moore", "Bakhtiari", "Mensah", "Reyes", "Nasser", "Novak",
+    "Chang", "Kozlov", "El-Amin", "Fernandez", "Taniguchi", "Braun", "Okonkwo",
+    "Gallagher", "Mirza", "Ishida", "Costa", "Vasquez", "Mehta", "Lindqvist",
+    "Moreau", "Abboud", "Adu", "Papadopoulos", "Kapoor", "Fontaine", "Njoroge",
+    "Mahmoud", "O'Brien", "Nakamura", "Bianchi", "Jansen", "Kovalenko", "Park",
+    "Nguyen", "Larsson", "Fischer", "Dubois", "Volkov", "Herrera", "Inoue",
+    "Berg", "Cho", "Rivera", "Kowalski", "Svensson", "Diaz", "Ito", "Cruz",
+]
+
+_SEED_NAMES = [
     "Priya Sharma", "James Carter", "Aisha Khan", "Raj Patel", "Emily Chen",
     "Carlos Mendez", "Sophie Martin", "Kenji Tanaka", "Fatima Al-Rashid",
     "Oliver Wright", "Lena Müller", "David Kim", "Maria Garcia", "Yuki Sato",
     "Amara Okafor", "Lucas Silva", "Nina Petrova", "Hassan Ali", "Chloe Brown",
     "Marco Rossi", "Ananya Gupta", "Thomas Anderson", "Mei Lin", "Daniel Osei",
     "Isabella Santos", "Alex Johansson", "Sakura Yamamoto", "Ahmed Hassan",
-    "Victoria Palmer", "Ravi Krishnan",
-    "Zara Williams", "Ethan Moore", "Leila Bakhtiari", "Kwame Mensah", "Sofia Reyes",
-    "Tariq Nasser", "Hana Novak", "Derek Chang", "Mila Kozlov", "Nadia El-Amin",
-    "Oscar Fernandez", "Aya Taniguchi", "Felix Braun", "Rashida Okonkwo", "Ben Gallagher",
-    "Sana Mirza", "Tomoko Ishida", "Gabriel Costa", "Elena Vasquez", "Arjun Mehta",
-    "Clara Lindqvist", "Pierre Moreau", "Dina Abboud", "Kofi Adu", "Iris Papadopoulos",
-    "Ryan Kapoor", "Juliette Fontaine", "Samuel Njoroge", "Yara Mahmoud", "Liam O'Brien",
+    "Victoria Palmer", "Ravi Krishnan", "Zara Williams", "Ethan Moore",
+    "Leila Bakhtiari", "Kwame Mensah", "Sofia Reyes", "Tariq Nasser",
+    "Hana Novak", "Derek Chang", "Mila Kozlov", "Nadia El-Amin",
+    "Oscar Fernandez", "Aya Taniguchi", "Felix Braun", "Rashida Okonkwo",
+    "Ben Gallagher", "Sana Mirza", "Tomoko Ishida", "Gabriel Costa",
+    "Elena Vasquez", "Arjun Mehta", "Clara Lindqvist", "Pierre Moreau",
+    "Dina Abboud", "Kofi Adu", "Iris Papadopoulos", "Ryan Kapoor",
+    "Juliette Fontaine", "Samuel Njoroge", "Yara Mahmoud", "Liam O'Brien",
 ]
+
+
+def _generate_names(count: int = 1000) -> list[str]:
+    """Generate *count* unique names: original 60 seed names first, then random combos."""
+    rng = random.Random(42)
+    seen: set[str] = set()
+    names: list[str] = []
+    for n in _SEED_NAMES:
+        if len(names) >= count:
+            break
+        seen.add(n)
+        names.append(n)
+    attempts = 0
+    while len(names) < count and attempts < count * 10:
+        f = rng.choice(_FIRST_NAMES)
+        l = rng.choice(_LAST_NAMES)
+        full = f"{f} {l}"
+        if full not in seen:
+            seen.add(full)
+            names.append(full)
+        attempts += 1
+    return names
+
+SEGMENT_MEMBER_NAMES = _generate_names(1000)
+
+
+def _extract_profile_field(profile: dict, field: str):
+    """Extract a profile attribute value by its rule field name."""
+    ai = profile["ai_insights"]
+    ps = profile["psychographics"]
+    ca = profile["channel_affinity"]
+    ba = profile["brand_affinity"]
+    cs = profile["clickstream"]
+    mapping = {
+        "lifestyle segment": ps["lifestyle_segment"],
+        "purchase propensity": ai["purchase_propensity_label"],
+        "clv segment": ai["clv_segment"],
+        "brand loyalty score": ba["brand_loyalty_score"],
+        "cross-sell propensity": ba["cross_sell_propensity"],
+        "preferred channel": ca["preferred_channel"],
+        "price sensitivity": ps["price_sensitivity"],
+        "innovation adoption": ps["innovation_adoption"],
+        "sentiment label": ai["sentiment_label"],
+        "sentiment": ai["sentiment_label"],
+        "engagement trend": ai["engagement_trend"],
+        "discount sensitivity": ai["discount_sensitivity"],
+        "decision style": ps["decision_style"],
+        "social activity level": ps["social_activity_level"],
+        "sessions last 30 days": cs["sessions_last_30d"],
+        "cart abandonment rate": cs["cart_abandonment_rate_pct"],
+        "churn risk": ai["churn_risk_label"],
+        "churn prediction score": ai["churn_prediction_score"],
+        "purchase propensity score": ai["purchase_propensity_score"],
+        "customer lifetime value": ai["customer_lifetime_value"],
+        "clv": ai["customer_lifetime_value"],
+        "income": ai["customer_lifetime_value"],
+        "income range": ai["customer_lifetime_value"],
+        "last purchase": cs["last_visit_days_ago"],
+        "last purchase days": cs["last_visit_days_ago"],
+        "products browsed": cs["products_browsed_30d"],
+        "bounce rate": cs["bounce_rate_pct"],
+    }
+    return mapping.get(field.lower().strip())
+
+
+_ORDINAL_RANKS = {
+    "very high": 4, "high": 3, "medium": 2, "low": 1,
+    "premium": 4, "rising": 3, "stable": 2, "declining": 1,
+    "very positive": 4, "positive": 3, "neutral": 2, "negative": 1,
+    "innovator": 4, "early adopter": 3, "early majority": 2, "late majority": 1,
+}
+
+
+def _matches_rule(profile: dict, rule: dict) -> bool:
+    """Evaluate whether a single enriched profile matches one rule."""
+    field = rule.get("field", "")
+    operator = rule.get("operator", "IN").strip().upper()
+    value = rule.get("value", "")
+    pval = _extract_profile_field(profile, field)
+    if pval is None:
+        return True
+
+    if operator == "IN" or operator == "=":
+        targets = [v.strip().lower() for v in str(value).split(",")]
+        return str(pval).lower().strip() in targets
+
+    if operator == "NOT IN" or operator == "!=":
+        targets = [v.strip().lower() for v in str(value).split(",")]
+        return str(pval).lower().strip() not in targets
+
+    try:
+        threshold = float(value)
+    except (ValueError, TypeError):
+        pr = _ORDINAL_RANKS.get(str(pval).lower(), 0)
+        tr = _ORDINAL_RANKS.get(str(value).lower().strip(), 0)
+        if operator == ">=":
+            return pr >= tr
+        if operator == "<=":
+            return pr <= tr
+        if operator == ">":
+            return pr > tr
+        if operator == "<":
+            return pr < tr
+        return True
+
+    numeric_val = float(pval) if isinstance(pval, (int, float)) else 0
+    if operator == ">=":
+        return numeric_val >= threshold
+    if operator == "<=":
+        return numeric_val <= threshold
+    if operator == ">":
+        return numeric_val > threshold
+    if operator == "<":
+        return numeric_val < threshold
+    return True
+
+
+def evaluate_profiles_against_rules(
+    rules: dict, names: list[str] | None = None
+) -> list[str]:
+    """Deterministically evaluate all profiles against segment rules.
+    Returns names that pass all inclusion rules and no exclusion rules.
+    """
+    source = names if names else SEGMENT_MEMBER_NAMES
+    inclusion = rules.get("inclusion", [])
+    exclusion = rules.get("exclusion", [])
+
+    if not inclusion and not exclusion:
+        return list(source)
+
+    qualifying: list[str] = []
+    for name in source:
+        pid = name.lower().replace(" ", "_")
+        profile = get_enriched_profile(pid)
+
+        if inclusion and not all(_matches_rule(profile, r) for r in inclusion):
+            continue
+        if exclusion and any(_matches_rule(profile, r) for r in exclusion):
+            continue
+        qualifying.append(name)
+
+    return qualifying
 
 
 def build_enriched_member_list(count: int = 10, names: list[str] | None = None) -> list[dict]:

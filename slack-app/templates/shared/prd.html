@@ -247,7 +247,7 @@
                         <div class="arch-svc-item"><span class="ctx-chip-icon">🤖</span> LLM Client (Claude Opus 4)</div>
                         <div class="arch-svc-item"><span class="ctx-chip-icon">☁️</span> Salesforce Client (SOQL)</div>
                         <div class="arch-svc-item"><span class="ctx-chip-icon">📊</span> Data Cloud Client</div>
-                        <div class="arch-svc-item"><span class="ctx-chip-icon">🧬</span> Synthetic Data Engine (60 profiles)</div>
+                        <div class="arch-svc-item"><span class="ctx-chip-icon">🧬</span> Synthetic Data Engine (1,000 profiles)</div>
                     </div>
                 </div>
             </div>
@@ -325,7 +325,7 @@
                 <div class="ctx-chip"><span class="ctx-chip-icon">🗄️</span> Shared State Store</div>
                 <div class="ctx-chip"><span class="ctx-chip-icon">🤖</span> Claude Opus 4 LLM</div>
                 <div class="ctx-chip"><span class="ctx-chip-icon">☁️</span> Data Cloud SOQL</div>
-                <div class="ctx-chip"><span class="ctx-chip-icon">🧬</span> 60 Enriched Profiles</div>
+                <div class="ctx-chip"><span class="ctx-chip-icon">🧬</span> 1,000 Enriched Profiles</div>
                 <div class="ctx-chip"><span class="ctx-chip-icon">📜</span> Audit Trail</div>
                 <div class="ctx-chip"><span class="ctx-chip-icon">🔄</span> Bidirectional Sync</div>
             </div>
@@ -357,7 +357,7 @@
                     <div class="j-content">
                         <div class="j-steps">
                             <div class="j-step"><div class="j-step-icon">🔍</div><div>Agent recommends inclusion/exclusion rules (LLM-grounded on Data Cloud + synthetic data)</div></div>
-                            <div class="j-step"><div class="j-step-icon">🤖</div><div>LLM evaluates 60 profiles semantically against rules → determines segment members</div></div>
+                            <div class="j-step"><div class="j-step-icon">🤖</div><div>Deterministic engine evaluates 1,000 profiles against rules → determines segment members</div></div>
                             <div class="j-step"><div class="j-step-icon">👤</div><div>Campaign Manager edits rules via picklists/sliders, reviews analytics pie charts</div></div>
                             <div class="j-step"><div class="j-step-icon">📊</div><div>Preview &amp; inspect from segment members — consistent in Slack and Data 360</div></div>
                         </div>
@@ -530,7 +530,7 @@ const md2 = `
 #### 5.2.2 Segmentation & Activation Agent
 **Purpose:** The workhorse agent. Manages the entire segment lifecycle and routes to downstream activation workflows.
 
-**Skills:** Rule Recommendation, Rule Interpretation (NL → exclusion rules), Member Evaluation (60 profiles via LLM), Analytics, Inspect, Preview, Slice Drill-down, Save/Send for Approval, Activation routing, Overlap Analysis.
+**Skills:** Rule Recommendation, Rule Interpretation (NL → exclusion rules), Member Evaluation (1,000 profiles, deterministic), Analytics, Inspect, Preview, Slice Drill-down, Save/Send for Approval, Activation routing, Overlap Analysis.
 
 #### 5.2.3 Segment Approval Agent
 **Purpose:** Validates the segment from a marketing strategy perspective before activation.
@@ -610,7 +610,7 @@ After any action in Data Cloud, the user is automatically navigated back to the 
 
 ### 7.2 Synthetic Data Engine
 
-The platform generates deterministic, hash-seeded synthetic data for **60 customer profiles** across five data categories:
+The platform generates deterministic, hash-seeded synthetic data for **1,000 customer profiles** across five data categories:
 
 | Category | Key Attributes |
 |----------|-----------|
@@ -842,7 +842,7 @@ brokers:
 |--------|--------|
 | End-to-end campaign workflow completion | Brief → Approved Journey in < 30 minutes |
 | Slack ↔ Data Cloud consistency | 100% — identical data on both surfaces |
-| Segment member evaluation accuracy | LLM returns 50+ qualifying members from 60 profiles |
+| Segment member evaluation accuracy | Deterministic evaluation yields double-digit audiences from 1,000 profiles after filtering |
 | Agent handoff success rate | 100% — no dropped context between agents |
 | Human approval turnaround | < 5 minutes from notification to action |
 | Audit trail completeness | Every action (agent + human) logged with timestamp |

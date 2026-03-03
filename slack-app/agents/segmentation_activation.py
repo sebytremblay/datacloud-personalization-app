@@ -318,7 +318,7 @@ class SegmentationActivationAgent(BaseAgent):
         blocks.extend([
             self._divider(),
             self._section(
-                f"👥 *Segment Members:* {member_count} (LLM-evaluated)\n"
+                f"👥 *Segment Members:* {member_count:,} (evaluated from 1,000 profiles)\n"
                 f"You can add more rules, set publish frequency, and preview the audience in the Segment Builder.\n"
                 f"🔗 <{url}|Open Segment Builder in Data Cloud>"
             ),
@@ -634,31 +634,15 @@ class SegmentationActivationAgent(BaseAgent):
         return None
 
     def _ensure_evaluated_members(self, segment: dict | None):
-        """If the segment has no evaluated_members, run LLM evaluation now."""
+        """If the segment has no evaluated_members, run deterministic evaluation."""
         if not segment:
             return
         if segment.get("evaluated_members"):
             return
-        rules = segment.get("rules", {}).get("inclusion", [])
-        if not rules:
-            from modules.synthetic_data import SEGMENT_MEMBER_NAMES
-            segment["evaluated_members"] = list(SEGMENT_MEMBER_NAMES)
-            self.state.save_segment(segment)
-            return
-        try:
-            import requests as _req
-            app_url = self.app_url or ""
-            if app_url:
-                resp = _req.post(f"{app_url}/api/segment/{segment['id']}/evaluate_members", json={}, timeout=30)
-                if resp.ok:
-                    data = resp.json()
-                    segment["evaluated_members"] = data.get("members", [])
-                    self.state.save_segment(segment)
-                    return
-        except Exception as e:
-            logger.warning("Evaluate members call failed: %s", e)
-        from modules.synthetic_data import SEGMENT_MEMBER_NAMES
-        segment["evaluated_members"] = list(SEGMENT_MEMBER_NAMES)
+        from modules.synthetic_data import evaluate_profiles_against_rules
+        rules = segment.get("rules", {})
+        segment["evaluated_members"] = evaluate_profiles_against_rules(rules)
+        segment["member_count"] = len(segment["evaluated_members"])
         self.state.save_segment(segment)
 
     def _enriched_sample_for_slice(self, pivot: str, slice_label: str, segment: dict | None = None) -> list[str]:
