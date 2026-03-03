@@ -15,7 +15,7 @@
         <a href="{{ data_cloud_url }}/lightning/n/Data_360_Home" target="_blank">Customer 360</a>
         <a href="/segment/latest?role={{ request.args.get('role','') }}&from={{ request.args.get('from','') }}">Segments</a>
         <a href="/activation/latest?role={{ request.args.get('role','') }}&from={{ request.args.get('from','') }}">Activations</a>
-        <a href="#">Data Model</a>
+        <a href="/prd" style="{% if 'prd' in request.path %}color:#fff;font-weight:600;{% endif %}">PRD</a>
     </div>
     <div class="page">
         <nav class="sidebar">
@@ -26,6 +26,7 @@
             <a href="/segment/latest{{ qp }}" class="{% if 'segment' in request.path %}active{% endif %}">👥 Segments</a>
             <a href="/activation/latest{{ qp }}" class="{% if 'activation' in request.path %}active{% endif %}">🚀 Activations</a>
             <a href="/orchestration/latest{{ qp }}" class="{% if 'orchestration' in request.path %}active{% endif %}">🧭 Orchestration</a>
+            <a href="/prd" class="{% if 'prd' in request.path %}active{% endif %}">📄 PRD</a>
             {% endblock %}
         </nav>
         <main class="main">

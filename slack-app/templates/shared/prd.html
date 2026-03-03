@@ -1,0 +1,667 @@
+{% extends "shared/base.html" %}
+{% block title %}PRD{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+.prd-container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 0;
+}
+.prd-header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 3px solid var(--sf-blue);
+}
+.prd-header h1 { font-size: 28px; color: var(--sf-dark); margin-bottom: 8px; }
+.prd-header .subtitle { font-size: 16px; color: var(--sf-gray-4); }
+.prd-header .meta { display: flex; justify-content: center; gap: 32px; margin-top: 16px; font-size: 13px; color: var(--sf-gray-4); }
+.prd-header .meta span { display: flex; align-items: center; gap: 6px; }
+
+.prd-body h2 {
+    font-size: 22px; color: var(--sf-dark); margin: 40px 0 16px;
+    padding-bottom: 8px; border-bottom: 2px solid var(--sf-gray-2);
+}
+.prd-body h3 { font-size: 18px; color: var(--sf-dark); margin: 28px 0 12px; }
+.prd-body h4 { font-size: 15px; color: var(--sf-dark); margin: 20px 0 8px; }
+.prd-body p { margin: 10px 0; line-height: 1.7; color: #333; }
+.prd-body strong { color: var(--sf-dark); }
+.prd-body hr { border: none; border-top: 1px solid var(--sf-gray-2); margin: 32px 0; }
+.prd-body ul, .prd-body ol { padding-left: 24px; margin: 10px 0; }
+.prd-body li { margin: 4px 0; line-height: 1.6; }
+
+.prd-body table {
+    width: 100%; border-collapse: collapse; margin: 16px 0;
+    font-size: 13px; background: #fff;
+    border-radius: var(--sf-radius); overflow: hidden;
+    box-shadow: var(--sf-shadow);
+}
+.prd-body thead th {
+    background: var(--sf-dark); color: #fff;
+    padding: 10px 14px; text-align: left; font-weight: 600;
+    white-space: nowrap;
+}
+.prd-body tbody td {
+    padding: 9px 14px; border-bottom: 1px solid var(--sf-gray-2);
+    vertical-align: top;
+}
+.prd-body tbody tr:nth-child(even) { background: var(--sf-light); }
+.prd-body tbody tr:hover { background: #e0effa; }
+
+.prd-body pre {
+    background: #1e293b; color: #e2e8f0; border-radius: var(--sf-radius);
+    padding: 20px; overflow-x: auto; margin: 16px 0;
+    font-size: 12.5px; line-height: 1.6;
+    box-shadow: var(--sf-shadow);
+}
+.prd-body code {
+    background: var(--sf-gray-1); padding: 2px 6px; border-radius: 4px;
+    font-size: 13px; color: #c7254e;
+}
+.prd-body pre code {
+    background: none; padding: 0; color: inherit; font-size: inherit;
+}
+.prd-body blockquote {
+    border-left: 4px solid var(--sf-blue); margin: 16px 0;
+    padding: 12px 20px; background: var(--sf-light); border-radius: 0 var(--sf-radius) var(--sf-radius) 0;
+}
+
+.prd-toc {
+    background: #fff; border-radius: var(--sf-radius); padding: 20px 28px;
+    box-shadow: var(--sf-shadow); margin-bottom: 32px;
+}
+.prd-toc h3 { margin: 0 0 12px; font-size: 15px; color: var(--sf-dark); }
+.prd-toc ol { padding-left: 20px; }
+.prd-toc li { margin: 6px 0; }
+.prd-toc a { color: var(--sf-blue); text-decoration: none; font-size: 14px; }
+.prd-toc a:hover { text-decoration: underline; }
+
+.prd-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 12px;
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+}
+.prd-badge-live { background: #d4edda; color: #155724; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="prd-container">
+    <div class="prd-header">
+        <h1>Product Requirements Document</h1>
+        <div class="subtitle">Multi-Agent Campaign Orchestration Platform — Slack + Salesforce Data Cloud / Data 360</div>
+        <div class="meta">
+            <span>📋 Version 1.0</span>
+            <span>📅 February 25, 2026</span>
+            <span>👤 Campaign Platform Engineering</span>
+            <span class="prd-badge prd-badge-live">Living Document</span>
+        </div>
+    </div>
+
+    <div class="prd-toc">
+        <h3>Table of Contents</h3>
+        <ol>
+            <li><a href="#1-executive-summary">Executive Summary</a></li>
+            <li><a href="#2-problem-statement">Problem Statement</a></li>
+            <li><a href="#3-solution-architecture">Solution Architecture</a></li>
+            <li><a href="#4-agents">Agents</a></li>
+            <li><a href="#5-end-to-end-workflow">End-to-End Workflow</a></li>
+            <li><a href="#6-data-model">Data Model</a></li>
+            <li><a href="#7-non-functional-requirements">Non-Functional Requirements</a></li>
+            <li><a href="#8-mulesoft-agent-fabric-integration">MuleSoft Agent Fabric Integration</a></li>
+            <li><a href="#9-success-metrics">Success Metrics</a></li>
+            <li><a href="#10-glossary">Glossary</a></li>
+        </ol>
+    </div>
+
+    <div class="prd-body" id="prd-content"></div>
+</div>
+
+<script>
+const md = `
+## 1. Executive Summary
+
+This document describes a multi-agent AI platform that orchestrates an end-to-end marketing campaign workflow — from campaign brief creation through audience segmentation, content personalisation, consent management, and journey orchestration. The platform demonstrates seamless interoperability between **Slack** (as the conversational collaboration layer) and **Salesforce Data Cloud / Data 360** (as the visual analytics and configuration layer), with intelligent handoffs occurring between five specialised AI agents and three human stakeholder roles.
+
+Every action taken in Slack is reflected in Data Cloud and vice versa. Agents delegate work to each other autonomously, escalate decisions to the appropriate human in the loop, and maintain a shared audit trail across both surfaces.
+
+---
+
+## 2. Problem Statement
+
+Enterprise marketing campaigns involve multiple stakeholders (Campaign Managers, Marketing Managers, Content Specialists), multiple systems (CRM, data platforms, messaging channels), and multi-step approval workflows. Today these are stitched together manually, leading to:
+
+- **Fragmented handoffs** — stakeholders context-switch between tools and lose track of workflow state
+- **Inconsistent data** — segment analytics in one tool differ from another
+- **Slow approvals** — humans wait for notifications they never receive
+- **No audit trail** — decisions are lost in chat history or email threads
+
+This platform solves these by creating a **unified agent network** where AI agents route work, maintain state, and bridge the gap between conversational (Slack) and visual (Data Cloud) interfaces.
+
+---
+
+## 3. Solution Architecture
+
+### 3.1 High-Level Components
+
+\`\`\`
+┌──────────────────────────────────────────────────────────────┐
+│                    SLACK WORKSPACE                            │
+│  ┌─────────────┐  ┌─────────────┐  ┌───────────────────┐    │
+│  │ #campaign-   │  │ #segment-   │  │ #content-review   │    │
+│  │  room        │  │  approval   │  │                   │    │
+│  │              │  │             │  │                   │    │
+│  │ Marketing    │  │ Approval    │  │ Content Approval  │    │
+│  │ Strategy     │  │ Agent       │  │ Agent             │    │
+│  │ Agent        │  │             │  │                   │    │
+│  │              │  │ Human:      │  │ Human:            │    │
+│  │ Segmentation │  │ Marketing   │  │ Sr. Content       │    │
+│  │ & Activation │  │ Manager     │  │ Specialist        │    │
+│  │ Agent        │  │             │  │                   │    │
+│  │              │  └─────────────┘  └───────────────────┘    │
+│  │ Orchestration│                                            │
+│  │ Strategy     │                                            │
+│  │ Agent        │                                            │
+│  │              │                                            │
+│  │ Human:       │                                            │
+│  │ Campaign Mgr │                                            │
+│  └─────────────┘                                             │
+└───────────────────────────┬──────────────────────────────────┘
+                            │  Bidirectional sync via
+                            │  REST APIs + State Store
+                            │
+┌───────────────────────────▼──────────────────────────────────┐
+│              DATA CLOUD / DATA 360 WEB UI                    │
+│  ┌──────────┐ ┌────────────┐ ┌─────────┐ ┌──────────────┐   │
+│  │ Campaign │ │ Segment    │ │ Content │ │ Orchestration│   │
+│  │ Builder  │ │ Builder    │ │ Studio  │ │ Flow Canvas  │   │
+│  └──────────┘ └────────────┘ └─────────┘ └──────────────┘   │
+│                                                              │
+│  Embedded Agent Panel (per page) ← same agents as Slack      │
+└──────────────────────────────────────────────────────────────┘
+                            │
+          ┌─────────────────▼───────────────┐
+          │   SHARED SERVICES                │
+          │  • State Store (JSON-backed)     │
+          │  • LLM Client (Claude Opus 4)    │
+          │  • Salesforce Client (SOQL)      │
+          │  • Data Cloud Client             │
+          │  • Synthetic Data Engine          │
+          └─────────────────────────────────┘
+\`\`\`
+
+### 3.2 Technology Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Backend | Python / Flask |
+| Slack Integration | Slack Bolt SDK (Socket Mode + HTTP) |
+| LLM | Anthropic Claude Opus 4 |
+| Data Platform | Salesforce Data Cloud (sftutor org) |
+| Frontend | Jinja2 templates, Chart.js, vanilla JS |
+| Hosting | Heroku |
+| State | File-backed JSON store |
+
+---
+
+## 4. Agents
+
+### 4.1 Agent Inventory
+
+| # | Agent Name | ID | Role | Primary Channel | Human Counterpart |
+|---|-----------|-----|------|-----------------|-------------------|
+| 1 | Marketing Strategy Agent | \`marketing_strategy\` | Campaign brief intake, objective parsing, segment discovery | \`#campaign-room\` | Campaign Manager |
+| 2 | Segmentation & Activation Agent | \`segmentation_activation\` | Segment creation, rule recommendation, analytics, inspect, activation routing | \`#campaign-room\` | Campaign Manager |
+| 3 | Segment Approval Agent | \`approval\` | Segment validation, approve/reject with LLM recommendation | \`#segment-approval\` | Senior Marketing Manager |
+| 4 | Content Approval Agent | \`content_approval\` | Consent management, content enrichment, personalised content generation, content approval | \`#content-review\` | Senior Content Specialist |
+| 5 | Orchestration Strategy Agent | \`orchestration_strategy\` | Journey flow generation, multi-channel orchestration, flow approval | \`#campaign-room\` | Campaign Manager |
+
+### 4.2 Agent Capabilities Detail
+
+#### 4.2.1 Marketing Strategy Agent
+
+**Purpose:** First agent in the chain. Receives the campaign brief from the Campaign Manager and translates it into actionable next steps.
+
+**Skills:**
+- Parse campaign brief (objective, target audience, budget, occasion, frequency)
+- Search existing segments in Data Cloud that match the brief
+- Present matching segments or trigger new segment creation
+- Open campaign modal for structured data capture
+
+**Inputs:** Natural language campaign brief, structured modal responses
+**Outputs:** Campaign object, segment recommendations, handoff to Segmentation Agent
+
+---
+
+#### 4.2.2 Segmentation & Activation Agent
+
+**Purpose:** The workhorse agent. Manages the entire segment lifecycle and routes to downstream activation workflows.
+
+**Skills:**
+- **Rule Recommendation:** LLM generates inclusion/exclusion rules grounded on Data Cloud tables + synthetic enrichment data
+- **Rule Interpretation:** Natural language like "exclude frustrated customers" is parsed into structured exclusion rules
+- **Member Evaluation:** LLM semantically matches 60 enriched profiles against segment rules to determine membership
+- **Analytics:** Computes pivot distributions (Lifestyle, Purchase Propensity, Churn Risk, Sentiment, etc.) from actual segment members
+- **Inspect:** Looks up whether a specific person is present in the LLM-evaluated segment
+- **Preview:** Shows up to 10 segment members with enriched profile attributes
+- **Slice Drill-down:** Clicking a pie chart slice shows matching members from the segment
+- **Save / Send for Approval:** Persists segment, notifies Slack, navigates to appropriate channel
+- **Activation:** Routes to Consent → Content → Orchestration sub-workflows
+- **Overlap Analysis:** Identifies audience overlap with other segments using Venn diagram visualisation
+
+---
+
+#### 4.2.3 Segment Approval Agent
+
+**Purpose:** Validates the segment from a marketing strategy perspective before activation.
+
+**Skills:**
+- Review segment rules, audience size, and overlap
+- LLM-powered approval recommendation with confidence score
+- Present approve/reject buttons to the Senior Marketing Manager
+- Route approved segments back to \`#campaign-room\` for activation
+
+---
+
+#### 4.2.4 Content Approval Agent
+
+**Purpose:** Manages content personalisation from enrichment field selection through LLM-generated content and approval.
+
+**Skills:**
+- **Consent Management:** LLM generates channel consent percentages grounded in Data Cloud
+- **Content Enrichment:** Select profile attributes for personalisation
+- **Content Generation:** LLM generates personalised marketing content + SVG offer image for a selected contact
+- **Content Approval:** Present generated content to Senior Content Specialist with read-only view; approve/reject workflow
+- **Dynamic Insights:** Conversationally add new enrichment fields that are reflected in the UI
+
+---
+
+#### 4.2.5 Orchestration Strategy Agent
+
+**Purpose:** Generates and manages the multi-channel journey flow — the final step before campaign launch.
+
+**Skills:**
+- **Flow Generation:** LLM generates a complete orchestration flow from a strategy prompt
+- **Flow Rendering:** Interactive flow canvas with configurable nodes (rectangles for actions, rhombuses for decision splits)
+- **Event Configuration:** Wait events with configurable event type and duration
+- **Channel Affinity Splits:** Decision nodes showing percentage breakdowns across Email, WhatsApp, Push, SMS
+- **Flow Approval:** Campaign Manager directly approves the flow
+
+---
+
+## 5. End-to-End Workflow
+
+### 5.1 Complete Campaign Journey
+
+\`\`\`
+PHASE 1: CAMPAIGN CREATION
+  Campaign Manager → #campaign-room
+  │
+  ├─ Marketing Strategy Agent receives brief
+  ├─ Agent opens structured modal (budget, occasion, frequency)
+  ├─ Agent searches for matching segments in Data Cloud
+  └─ HANDOFF → Segmentation & Activation Agent
+
+PHASE 2: SEGMENTATION
+  Segmentation Agent → #campaign-room + Data Cloud Segment Builder
+  │
+  ├─ Agent recommends inclusion/exclusion rules (LLM-grounded)
+  ├─ Agent evaluates 60 profiles against rules (LLM semantic matching)
+  ├─ Campaign Manager edits rules via picklists/sliders
+  ├─ Analytics: pie charts computed from segment members
+  ├─ Campaign Manager clicks "Send for Approval"
+  └─ HANDOFF → Segment Approval Agent (cross-channel)
+
+PHASE 3: SEGMENT APPROVAL
+  Approval Agent → #segment-approval
+  │
+  ├─ Agent posts segment details to approval channel
+  ├─ LLM generates approval recommendation
+  ├─ Senior Marketing Manager reviews and clicks Approve/Reject
+  └─ HANDOFF → back to Segmentation Agent in #campaign-room
+
+PHASE 4: ACTIVATION — CONSENT
+  Segmentation Agent → #campaign-room + Data Cloud Consent Page
+  │
+  ├─ Agent initiates activation workflow
+  ├─ LLM generates consent percentages per channel
+  └─ HANDOFF → Content Approval Agent (cross-channel)
+
+PHASE 5: ACTIVATION — CONTENT
+  Content Approval Agent → #content-review + Data Cloud Content Studio
+  │
+  ├─ Agent presents enrichment field selection
+  ├─ LLM generates personalised content + offer image
+  ├─ Senior Content Specialist reviews and approves
+  └─ HANDOFF → Orchestration Strategy Agent (cross-channel)
+
+PHASE 6: JOURNEY ORCHESTRATION
+  Orchestration Agent → #campaign-room + Data Cloud Flow Canvas
+  │
+  ├─ Agent generates multi-channel journey flow
+  ├─ Campaign Manager approves flow directly
+  └─ END — All stakeholders notified across channels
+\`\`\`
+
+### 5.2 Handoff Patterns
+
+#### Agent-to-Agent Handoffs
+
+| From | To | Trigger | Mechanism | Data Passed |
+|------|----|---------|-----------|-------------|
+| Marketing Strategy | Segmentation & Activation | Campaign created | \`_invite_segmentation_agent()\` posts to same channel | Campaign ID, brief |
+| Segmentation & Activation | Approval | "Send for Approval" clicked | Cross-channel post to \`#segment-approval\` | Segment ID, rules, member count |
+| Approval | Segmentation & Activation | Approve/Reject completed | Cross-channel post back to \`#campaign-room\` | Updated segment status |
+| Segmentation & Activation | Content Approval | Consent confirmed | Cross-channel post to \`#content-review\` | Activation ID, consent data |
+| Content Approval | Orchestration Strategy | Content approved | Sets \`pending_action\` + posts to \`#campaign-room\` | Activation ID |
+| Orchestration Strategy | (Terminal) | Flow approved | Posts completion to \`#campaign-room\` | Activation complete |
+
+#### Human-Agent Handoffs
+
+| Interaction | Human Role | Direction | Surface |
+|-------------|-----------|-----------|---------|
+| Provide campaign brief | Campaign Manager | Human → Agent | Slack \`#campaign-room\` |
+| Edit segment rules | Campaign Manager | Human ↔ Agent | Data Cloud Segment Builder |
+| Approve/reject segment | Sr. Marketing Manager | Human → Agent | Slack \`#segment-approval\` or Data Cloud |
+| Select enrichment fields | Campaign Manager | Human → Agent | Data Cloud Content Studio |
+| Approve/reject content | Sr. Content Specialist | Human → Agent | Slack \`#content-review\` or Data Cloud |
+| Provide orchestration strategy | Campaign Manager | Human → Agent | Slack \`#campaign-room\` |
+| Configure flow events | Campaign Manager | Human ↔ Agent | Data Cloud Flow Canvas |
+| Approve journey flow | Campaign Manager | Human → Agent | Slack or Data Cloud |
+
+### 5.3 Bidirectional Slack ↔ Data Cloud Interoperability
+
+| Action | Slack | Data Cloud | Sync Mechanism |
+|--------|-------|------------|----------------|
+| Save segment | Button → agent saves to state | Button → API POST → agent notified in Slack | \`notify_segment_saved_from_datacloud()\` |
+| Send for approval | Button → cross-channel post | Button → API POST → same cross-channel post | \`api_segment_send_for_approval()\` |
+| Approve/Reject | Button → agent updates state | Button → API POST → agent posts confirmation | \`api_segment_approve()\` / \`api_segment_reject()\` |
+| Inspect person | Button → agent responds in thread | Agent panel → API POST → result in panel | Shared \`evaluated_members\` list |
+| View analytics | Agent posts bar charts | Chart.js pie charts | Both computed from \`segmentMembers\` |
+| Generate content | Agent generates via LLM | API POST → LLM generates | Same LLM endpoint |
+| Approve flow | Button → agent completes | Button → API POST → agent notified | \`notify_flow_sent_for_approval_from_datacloud()\` |
+
+After any action in Data Cloud, the user is automatically navigated back to the originating Slack channel with a confirmation message.
+
+---
+
+## 6. Data Model
+
+### 6.1 Entities
+
+| Entity | Key Fields | Lifecycle |
+|--------|-----------|-----------|
+| **Campaign** | \`id\`, \`brief\`, \`budget\`, \`occasion\`, \`frequency\`, \`status\`, \`audit_trail\` | Created → Active |
+| **Segment** | \`id\`, \`name\`, \`rules\`, \`member_count\`, \`evaluated_members\`, \`status\`, \`audit_trail\` | Creating → Draft → Pending Approval → Active/Rejected |
+| **Activation** | \`id\`, \`segment_id\`, \`status\`, \`consent\`, \`content\`, \`orchestration\`, \`audit_trail\` | Draft → Consent → Content → Orchestration → Complete |
+| **Orchestration** | \`activation_id\`, \`steps\`, \`status\`, \`strategy_prompt\` | Draft → Approved |
+
+### 6.2 Synthetic Data Engine
+
+The platform generates deterministic, hash-seeded synthetic data for **60 customer profiles** across five data categories:
+
+| Category | Key Attributes |
+|----------|-----------|
+| **Clickstream** | Sessions (30d), pages/session, bounce rate, categories browsed, cart abandonment rate |
+| **Psychographics** | Lifestyle segment, personality traits, interests, price sensitivity, decision style |
+| **Brand Affinity** | Top brands with affinity scores, product categories, cross-sell propensity |
+| **Channel Affinity** | Preferred channel, response rates, best contact time, contact frequency |
+| **AI Insights** | Purchase propensity, churn risk, CLV, sentiment, engagement trend, next best action |
+
+### 6.3 LLM Grounding
+
+Every LLM call is grounded in a combination of:
+- **Real Data Cloud tables** — queried via SOQL through \`DataCloudClient\`
+- **Synthetic enrichment data** — formatted by \`format_population_insights_for_llm()\`
+- **System prompts** — domain-specific instructions per agent capability
+
+---
+
+## 7. Non-Functional Requirements
+
+| Requirement | Target |
+|-------------|--------|
+| **Consistency** | Identical results in Slack and Data Cloud for all operations |
+| **Latency** | LLM-powered operations complete within 15 seconds |
+| **State Durability** | All state persisted to file-backed JSON store |
+| **Audit Trail** | Every human and agent action logged with actor, role, and timestamp |
+| **Graceful Degradation** | App functions with fallback data when LLM API is unavailable |
+| **Embedding** | Data Cloud UI embeddable in Salesforce Lightning via iframe |
+
+---
+
+## 8. MuleSoft Agent Fabric Integration
+
+### 8.1 Overview
+
+To operationalise this multi-agent network at enterprise scale, all five agents can be registered in the **MuleSoft Agent Fabric Agent Registry** within Anypoint Exchange. This enables:
+
+- **Centralised discovery** — any team or system can find and reuse these agents
+- **Broker orchestration** — an Agent Broker can dynamically route campaign workflow tasks
+- **Governance** — Flex Gateway policies enforce PII detection, rate limiting, and authentication
+- **Observability** — Agent Visualizer provides a real-time map of agent interactions
+
+### 8.2 Agent Registration Metadata (A2A Agent Cards)
+
+Each agent is registered using the **Agent-to-Agent (A2A) protocol v0.3.0** agent card:
+
+| Field | Description | Example |
+|-------|------------|---------|
+| \`protocolVersion\` | A2A protocol version | \`"0.3.0"\` |
+| \`name\` | Human-readable agent name | \`"Marketing Strategy Agent"\` |
+| \`description\` | What the agent does | Full natural language description |
+| \`url\` | Endpoint URL | \`"\${agentregistry.url}/marketing-strategy-agent"\` |
+| \`version\` | Agent version | \`"1.0.0"\` |
+| \`provider\` | Organisation name and URL | \`{organization, url}\` |
+| \`defaultInputModes\` | Supported input MIME types | \`["application/json", "text/plain"]\` |
+| \`defaultOutputModes\` | Supported output MIME types | \`["application/json", "text/plain"]\` |
+| \`capabilities\` | Streaming, push, state history | Boolean flags |
+| \`skills\` | Array of distinct capabilities | See per-agent cards below |
+| \`securitySchemes\` | Authentication methods | API key, OAuth, Slack tokens |
+
+### 8.3 Agent Cards for the Registry
+
+#### Marketing Strategy Agent
+
+\`\`\`json
+{
+  "protocolVersion": "0.3.0",
+  "name": "Marketing Strategy Agent",
+  "description": "Receives campaign briefs, parses objectives, captures parameters, and discovers matching segments in Data Cloud.",
+  "url": "\${agentregistry.url}/marketing-strategy-agent",
+  "version": "1.0.0",
+  "provider": { "organization": "Campaign Platform Engineering" },
+  "skills": [
+    { "id": "parse-campaign-brief", "name": "Parse Campaign Brief", "tags": ["campaign", "NLP"] },
+    { "id": "capture-campaign-parameters", "name": "Capture Campaign Parameters", "tags": ["campaign", "modal"] },
+    { "id": "discover-segments", "name": "Discover Matching Segments", "tags": ["segment", "discovery"] }
+  ]
+}
+\`\`\`
+
+#### Segmentation & Activation Agent
+
+\`\`\`json
+{
+  "protocolVersion": "0.3.0",
+  "name": "Segmentation & Activation Agent",
+  "description": "Manages segment lifecycle: rule recommendation, LLM member evaluation, analytics, inspect, approval routing, and activation.",
+  "url": "\${agentregistry.url}/segmentation-activation-agent",
+  "version": "1.0.0",
+  "provider": { "organization": "Campaign Platform Engineering" },
+  "skills": [
+    { "id": "recommend-rules", "name": "Recommend Segment Rules", "tags": ["segmentation", "LLM"] },
+    { "id": "interpret-rule", "name": "Interpret NL Rule", "tags": ["segmentation", "NLP"] },
+    { "id": "evaluate-members", "name": "Evaluate Segment Members", "tags": ["segmentation", "LLM"] },
+    { "id": "segment-analytics", "name": "Segment Analytics", "tags": ["analytics", "charts"] },
+    { "id": "inspect-person", "name": "Inspect Person", "tags": ["inspect", "lookup"] },
+    { "id": "send-for-approval", "name": "Send for Approval", "tags": ["approval", "workflow"] },
+    { "id": "activate-segment", "name": "Activate Segment", "tags": ["activation"] },
+    { "id": "overlap-analysis", "name": "Overlap Analysis", "tags": ["analytics", "overlap"] }
+  ]
+}
+\`\`\`
+
+#### Segment Approval Agent
+
+\`\`\`json
+{
+  "protocolVersion": "0.3.0",
+  "name": "Segment Approval Agent",
+  "description": "Validates segment quality with LLM-powered recommendation. Presents approve/reject workflow to the Senior Marketing Manager.",
+  "url": "\${agentregistry.url}/segment-approval-agent",
+  "version": "1.0.0",
+  "provider": { "organization": "Campaign Platform Engineering" },
+  "skills": [
+    { "id": "validate-segment", "name": "Validate Segment", "tags": ["validation", "LLM"] },
+    { "id": "approve-segment", "name": "Approve Segment", "tags": ["approval"] },
+    { "id": "reject-segment", "name": "Reject Segment", "tags": ["rejection"] }
+  ]
+}
+\`\`\`
+
+#### Content Approval Agent
+
+\`\`\`json
+{
+  "protocolVersion": "0.3.0",
+  "name": "Content Approval Agent",
+  "description": "Manages consent analysis, content enrichment, LLM-powered personalised content generation with offer images, and content approval.",
+  "url": "\${agentregistry.url}/content-approval-agent",
+  "version": "1.0.0",
+  "provider": { "organization": "Campaign Platform Engineering" },
+  "skills": [
+    { "id": "analyse-consent", "name": "Analyse Channel Consent", "tags": ["consent", "compliance"] },
+    { "id": "manage-enrichment", "name": "Manage Enrichment Fields", "tags": ["enrichment"] },
+    { "id": "generate-content", "name": "Generate Personalised Content", "tags": ["content", "LLM"] },
+    { "id": "approve-content", "name": "Approve Content", "tags": ["approval"] }
+  ]
+}
+\`\`\`
+
+#### Orchestration Strategy Agent
+
+\`\`\`json
+{
+  "protocolVersion": "0.3.0",
+  "name": "Orchestration Strategy Agent",
+  "description": "Generates multi-channel journey flows with decision splits, wait events, and channel dispatches. Campaign Manager approves directly.",
+  "url": "\${agentregistry.url}/orchestration-strategy-agent",
+  "version": "1.0.0",
+  "provider": { "organization": "Campaign Platform Engineering" },
+  "skills": [
+    { "id": "generate-flow", "name": "Generate Journey Flow", "tags": ["orchestration", "LLM"] },
+    { "id": "configure-event", "name": "Configure Wait Event", "tags": ["events", "configuration"] },
+    { "id": "approve-flow", "name": "Approve Journey Flow", "tags": ["approval"] }
+  ]
+}
+\`\`\`
+
+### 8.4 Agent Network YAML for the Broker
+
+\`\`\`yaml
+brokers:
+  campaign-orchestration-broker:
+    card:
+      protocolVersion: "0.3.0"
+      name: Campaign Orchestration Broker
+      description: >
+        Orchestrates end-to-end marketing campaign workflows across five
+        specialised agents. Manages handoffs between campaign creation,
+        segmentation, approval, content, and journey orchestration.
+      url: \${agentregistry.url}/campaign-orchestration-broker
+      provider:
+        organization: Campaign Platform Engineering
+      skills:
+        - id: run-campaign-workflow
+          name: Execute Campaign Workflow
+          description: Orchestrates brief → segmentation → approval → consent → content → orchestration
+          tags: [campaign, orchestration, end-to-end]
+      capabilities:
+        streaming: false
+        pushNotifications: true
+        stateTransitionHistory: true
+      version: "1.0.0"
+
+    spec:
+      llm:
+        ref: anthropic-claude
+        configuration:
+          model: claude-opus-4-20250514
+
+      instructions:
+        - Route campaign brief to Marketing Strategy Agent
+        - Hand off to Segmentation Agent for rules and member evaluation
+        - Route to Approval Agent and wait for human approval
+        - Route activation to Content Agent for consent and content workflows
+        - Route to Orchestration Agent for journey flow generation
+        - Maintain audit trail for every agent and human action
+
+      links:
+        - name: marketing-strategy-agent
+        - name: segmentation-activation-agent
+        - name: segment-approval-agent
+        - name: content-approval-agent
+        - name: orchestration-strategy-agent
+
+      maxNumberOfLoops: 50
+      taskTimeoutSecs: 120
+\`\`\`
+
+### 8.5 Discovery Summary
+
+| Metadata | Purpose |
+|----------|---------|
+| **Agent Card (A2A)** | Identity, description, version, provider, capabilities |
+| **Skills** | Discoverable capabilities with IDs, descriptions, examples, tags |
+| **Input/Output Modes** | MIME types the agent accepts and produces |
+| **Endpoint URL** | Where the broker can reach the agent |
+| **Security Schemes** | How to authenticate (API key, OAuth, Slack token) |
+| **Tags** | Categorisation for search and filtering in Exchange |
+| **Provider** | Organisation and URL for the agent's owner |
+| **Capabilities** | Streaming, push notifications, state history support |
+| **Protocol Version** | A2A version for interoperability |
+| **Network Topology** | Which agents connect to which (links in YAML) |
+| **LLM Configuration** | Which model powers the agent's intelligence |
+| **Governance Policies** | PII detection, rate limiting, prompt decoration |
+
+---
+
+## 9. Success Metrics
+
+| Metric | Target |
+|--------|--------|
+| End-to-end campaign workflow completion | Brief → Approved Journey in < 30 minutes |
+| Slack ↔ Data Cloud consistency | 100% — identical data on both surfaces |
+| Segment member evaluation accuracy | LLM returns 50+ qualifying members from 60 profiles |
+| Agent handoff success rate | 100% — no dropped context between agents |
+| Human approval turnaround | < 5 minutes from notification to action |
+| Audit trail completeness | Every action (agent + human) logged with timestamp |
+
+---
+
+## 10. Glossary
+
+| Term | Definition |
+|------|-----------|
+| **A2A** | Agent-to-Agent protocol — open standard for agent interoperability |
+| **Agent Card** | JSON metadata describing an agent's identity, capabilities, and skills |
+| **Agent Broker** | MuleSoft's intelligent routing service that orchestrates multi-agent workflows |
+| **Agent Registry** | Centralised catalog (Anypoint Exchange) for discovering enterprise agents |
+| **Agent Fabric** | MuleSoft's platform for managing the complete agentic lifecycle |
+| **Flex Gateway** | MuleSoft's high-performance gateway for applying policies to agent traffic |
+| **Evaluated Members** | Customer profiles determined by LLM to qualify for a segment |
+| **Enriched Profile** | Customer profile combining Data Cloud data with synthetic enrichment data |
+| **Pivot Data** | Distribution counts for a given attribute across segment members |
+| **Handoff** | Transfer of workflow control from one agent to another, or between agent and human |
+`;
+
+document.getElementById('prd-content').innerHTML = marked.parse(md);
+
+document.querySelectorAll('.prd-body h2').forEach(h => {
+    h.id = h.textContent.trim().toLowerCase()
+        .replace(/[^a-z0-9\\s-]/g, '').replace(/\\s+/g, '-');
+});
+</script>
+{% endblock %}

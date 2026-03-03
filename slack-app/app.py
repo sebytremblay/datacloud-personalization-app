@@ -505,6 +505,11 @@ def index():
     return render_template("shared/dashboard.html", data_cloud_url=DATA_CLOUD_URL)
 
 
+@flask_app.route("/prd")
+def prd_view():
+    return render_template("shared/prd.html", data_cloud_url=DATA_CLOUD_URL)
+
+
 @flask_app.route("/campaign/create")
 def campaign_create():
     campaign_id = request.args.get("id", "")
