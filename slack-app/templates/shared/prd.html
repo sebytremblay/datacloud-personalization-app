@@ -4,26 +4,13 @@
 {% block head %}
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
-.prd-container {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 32px 0;
-}
-.prd-header {
-    text-align: center;
-    margin-bottom: 40px;
-    padding-bottom: 24px;
-    border-bottom: 3px solid var(--sf-blue);
-}
+.prd-container { max-width: 980px; margin: 0 auto; padding: 32px 0; }
+.prd-header { text-align: center; margin-bottom: 40px; padding-bottom: 24px; border-bottom: 3px solid var(--sf-blue); }
 .prd-header h1 { font-size: 28px; color: var(--sf-dark); margin-bottom: 8px; }
 .prd-header .subtitle { font-size: 16px; color: var(--sf-gray-4); }
 .prd-header .meta { display: flex; justify-content: center; gap: 32px; margin-top: 16px; font-size: 13px; color: var(--sf-gray-4); }
 .prd-header .meta span { display: flex; align-items: center; gap: 6px; }
-
-.prd-body h2 {
-    font-size: 22px; color: var(--sf-dark); margin: 40px 0 16px;
-    padding-bottom: 8px; border-bottom: 2px solid var(--sf-gray-2);
-}
+.prd-body h2 { font-size: 22px; color: var(--sf-dark); margin: 40px 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--sf-gray-2); }
 .prd-body h3 { font-size: 18px; color: var(--sf-dark); margin: 28px 0 12px; }
 .prd-body h4 { font-size: 15px; color: var(--sf-dark); margin: 20px 0 8px; }
 .prd-body p { margin: 10px 0; line-height: 1.7; color: #333; }
@@ -31,58 +18,119 @@
 .prd-body hr { border: none; border-top: 1px solid var(--sf-gray-2); margin: 32px 0; }
 .prd-body ul, .prd-body ol { padding-left: 24px; margin: 10px 0; }
 .prd-body li { margin: 4px 0; line-height: 1.6; }
-
-.prd-body table {
-    width: 100%; border-collapse: collapse; margin: 16px 0;
-    font-size: 13px; background: #fff;
-    border-radius: var(--sf-radius); overflow: hidden;
-    box-shadow: var(--sf-shadow);
-}
-.prd-body thead th {
-    background: var(--sf-dark); color: #fff;
-    padding: 10px 14px; text-align: left; font-weight: 600;
-    white-space: nowrap;
-}
-.prd-body tbody td {
-    padding: 9px 14px; border-bottom: 1px solid var(--sf-gray-2);
-    vertical-align: top;
-}
+.prd-body table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; background: #fff; border-radius: var(--sf-radius); overflow: hidden; box-shadow: var(--sf-shadow); }
+.prd-body thead th { background: var(--sf-dark); color: #fff; padding: 10px 14px; text-align: left; font-weight: 600; white-space: nowrap; }
+.prd-body tbody td { padding: 9px 14px; border-bottom: 1px solid var(--sf-gray-2); vertical-align: top; }
 .prd-body tbody tr:nth-child(even) { background: var(--sf-light); }
 .prd-body tbody tr:hover { background: #e0effa; }
-
-.prd-body pre {
-    background: #1e293b; color: #e2e8f0; border-radius: var(--sf-radius);
-    padding: 20px; overflow-x: auto; margin: 16px 0;
-    font-size: 12.5px; line-height: 1.6;
-    box-shadow: var(--sf-shadow);
-}
-.prd-body code {
-    background: var(--sf-gray-1); padding: 2px 6px; border-radius: 4px;
-    font-size: 13px; color: #c7254e;
-}
-.prd-body pre code {
-    background: none; padding: 0; color: inherit; font-size: inherit;
-}
-.prd-body blockquote {
-    border-left: 4px solid var(--sf-blue); margin: 16px 0;
-    padding: 12px 20px; background: var(--sf-light); border-radius: 0 var(--sf-radius) var(--sf-radius) 0;
-}
-
-.prd-toc {
-    background: #fff; border-radius: var(--sf-radius); padding: 20px 28px;
-    box-shadow: var(--sf-shadow); margin-bottom: 32px;
-}
+.prd-body pre { background: #1e293b; color: #e2e8f0; border-radius: var(--sf-radius); padding: 20px; overflow-x: auto; margin: 16px 0; font-size: 12.5px; line-height: 1.6; box-shadow: var(--sf-shadow); }
+.prd-body code { background: var(--sf-gray-1); padding: 2px 6px; border-radius: 4px; font-size: 13px; color: #c7254e; }
+.prd-body pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+.prd-body blockquote { border-left: 4px solid var(--sf-blue); margin: 16px 0; padding: 12px 20px; background: var(--sf-light); border-radius: 0 var(--sf-radius) var(--sf-radius) 0; }
+.prd-toc { background: #fff; border-radius: var(--sf-radius); padding: 20px 28px; box-shadow: var(--sf-shadow); margin-bottom: 32px; }
 .prd-toc h3 { margin: 0 0 12px; font-size: 15px; color: var(--sf-dark); }
 .prd-toc ol { padding-left: 20px; }
 .prd-toc li { margin: 6px 0; }
 .prd-toc a { color: var(--sf-blue); text-decoration: none; font-size: 14px; }
 .prd-toc a:hover { text-decoration: underline; }
-
-.prd-badge {
-    display: inline-block; padding: 3px 10px; border-radius: 12px;
-    font-size: 11px; font-weight: 600; text-transform: uppercase;
-}
+.prd-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
 .prd-badge-live { background: #d4edda; color: #155724; }
+
+/* ── Diagram styles ── */
+.dia { background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%); border-radius: 16px; padding: 32px; margin: 24px 0; box-shadow: 0 4px 24px rgba(3,45,96,.08); overflow-x: auto; }
+.dia-title { text-align: center; font-size: 13px; font-weight: 700; color: var(--sf-gray-4); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px; }
+
+/* Architecture diagram */
+.arch { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.arch-layer { width: 100%; border-radius: 14px; padding: 20px 24px; position: relative; }
+.arch-layer-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.arch-slack { background: linear-gradient(135deg, #4a154b 0%, #611f69 100%); color: #fff; }
+.arch-slack .arch-layer-title { color: #e8d5e9; }
+.arch-dc { background: linear-gradient(135deg, #032d60 0%, #0176d3 100%); color: #fff; }
+.arch-dc .arch-layer-title { color: #b4d6f7; }
+.arch-svc { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: #fff; }
+.arch-svc .arch-layer-title { color: #94a3b8; }
+.arch-cards { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.arch-card { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); border-radius: 10px; padding: 12px 16px; min-width: 170px; flex: 1; max-width: 220px; backdrop-filter: blur(8px); }
+.arch-card-icon { font-size: 28px; margin-bottom: 6px; }
+.arch-card-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.arch-card-sub { font-size: 11px; opacity: .75; line-height: 1.4; }
+.arch-card-human { font-size: 10px; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.15); opacity: .7; }
+.arch-connector { display: flex; flex-direction: column; align-items: center; padding: 6px 0; color: var(--sf-gray-4); }
+.arch-connector svg { display: block; }
+.arch-connector-label { font-size: 11px; font-weight: 600; color: var(--sf-blue); margin: 2px 0; }
+.arch-svc-items { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.arch-svc-item { display: flex; align-items: center; gap: 6px; font-size: 12px; background: rgba(255,255,255,.08); border-radius: 8px; padding: 6px 14px; }
+
+/* E2E Process Flow */
+.e2e { position: relative; }
+.e2e-lanes { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 0; min-height: 100px; }
+.e2e-lane-header { writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 12px 0 0 12px; padding: 16px 8px; }
+.e2e-lh-slack { background: linear-gradient(180deg, #4a154b, #611f69); color: #e8d5e9; }
+.e2e-lh-dc { background: linear-gradient(180deg, #032d60, #0176d3); color: #b4d6f7; }
+.e2e-lane { padding: 16px 12px; position: relative; }
+.e2e-lane-slack { background: rgba(74,21,75,.04); border-top: 2px solid #611f69; border-bottom: 2px solid #611f69; }
+.e2e-lane-dc { background: rgba(1,118,211,.04); border-bottom: 2px solid #0176d3; }
+.e2e-phases { display: flex; gap: 0; align-items: stretch; }
+.e2e-phase { flex: 1; min-width: 0; position: relative; }
+.e2e-phase-head { text-align: center; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 6px 4px; border-radius: 8px 8px 0 0; margin: 0 4px; }
+.e2e-ph-1 { background: #4a154b; color: #fff; }
+.e2e-ph-2 { background: #0176d3; color: #fff; }
+.e2e-ph-3 { background: #fe9339; color: #fff; }
+.e2e-ph-4 { background: #2e844a; color: #fff; }
+.e2e-ph-5 { background: #ea001e; color: #fff; }
+.e2e-ph-6 { background: #9c27b0; color: #fff; }
+.e2e-node { border-radius: 10px; padding: 10px; margin: 6px 4px; text-align: center; font-size: 11px; line-height: 1.4; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.e2e-node-icon { font-size: 22px; margin-bottom: 4px; }
+.e2e-node-name { font-weight: 700; font-size: 11px; }
+.e2e-node-detail { font-size: 10px; opacity: .7; margin-top: 2px; }
+.e2e-agent { background: #fff; border: 2px solid #0176d3; color: var(--sf-dark); }
+.e2e-human { background: #fff3e0; border: 2px solid #fe9339; color: #8d5600; }
+.e2e-handoff { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border: 2px dashed #2e844a; color: #1b5e20; }
+.e2e-page { background: #fff; border: 2px solid #032d60; color: var(--sf-dark); }
+
+/* Journey flow */
+.journey { display: flex; flex-direction: column; gap: 0; align-items: center; }
+.j-phase { width: 100%; display: grid; grid-template-columns: 160px 1fr; gap: 0; margin-bottom: 2px; }
+.j-label { border-radius: 12px 0 0 12px; padding: 16px 18px; display: flex; flex-direction: column; justify-content: center; color: #fff; }
+.j-label-num { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; opacity: .75; }
+.j-label-name { font-size: 15px; font-weight: 800; margin-top: 2px; }
+.j-label-chan { font-size: 10px; margin-top: 6px; opacity: .7; font-style: italic; }
+.j-content { background: #fff; border-radius: 0 12px 12px 0; padding: 16px 20px; border: 1px solid var(--sf-gray-2); border-left: none; }
+.j-steps { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.j-step { display: flex; align-items: flex-start; gap: 8px; background: var(--sf-light); border-radius: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.4; flex: 1; min-width: 180px; }
+.j-step-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.j-handoff { display: flex; align-items: center; justify-content: center; padding: 4px 0; }
+.j-handoff-arrow { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: var(--sf-blue); background: #e8f4fd; border-radius: 20px; padding: 4px 16px; }
+.j-c1 { background: linear-gradient(135deg, #4a154b, #7b2d8e); }
+.j-c2 { background: linear-gradient(135deg, #0176d3, #0353a4); }
+.j-c3 { background: linear-gradient(135deg, #fe9339, #e67e22); }
+.j-c4 { background: linear-gradient(135deg, #2e844a, #1b7a3a); }
+.j-c5 { background: linear-gradient(135deg, #ea001e, #c0392b); }
+.j-c6 { background: linear-gradient(135deg, #9c27b0, #7b1fa2); }
+
+/* E2E horizontal flow */
+.flow-wrap { overflow-x: auto; padding: 16px 0; }
+.flow-row { display: flex; align-items: stretch; gap: 0; min-width: 900px; }
+.flow-phase { flex: 1; min-width: 140px; display: flex; flex-direction: column; }
+.flow-phase-hdr { text-align: center; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 8px 4px; border-radius: 10px 10px 0 0; color: #fff; }
+.flow-phase-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; background: #fff; border: 1px solid var(--sf-gray-2); border-top: none; }
+.flow-phase-body:last-child { border-radius: 0 0 10px 10px; }
+.flow-card { border-radius: 8px; padding: 8px 10px; text-align: center; font-size: 11px; }
+.flow-card-icon { font-size: 20px; }
+.flow-card-name { font-weight: 700; margin-top: 2px; }
+.flow-card-role { font-size: 9px; opacity: .65; margin-top: 2px; }
+.fc-agent { background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 1px solid #90caf9; }
+.fc-human { background: linear-gradient(135deg, #fff8e1, #ffecb3); border: 1px solid #ffe082; }
+.fc-page { background: linear-gradient(135deg, #e8eaf6, #c5cae9); border: 1px solid #9fa8da; }
+.fc-data { background: linear-gradient(135deg, #e0f2f1, #b2dfdb); border: 1px solid #80cbc4; }
+.flow-arrow { display: flex; align-items: center; justify-content: center; width: 28px; flex-shrink: 0; }
+.flow-arrow svg { display: block; }
+
+/* Data context bar */
+.ctx-bar { background: linear-gradient(90deg, #1a1a2e 0%, #16213e 50%, #1a1a2e 100%); border-radius: 12px; padding: 14px 24px; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap; }
+.ctx-chip { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #94a3b8; background: rgba(255,255,255,.06); border-radius: 8px; padding: 5px 12px; border: 1px solid rgba(255,255,255,.08); }
+.ctx-chip-icon { font-size: 14px; }
 </style>
 {% endblock %}
 
@@ -106,7 +154,8 @@
             <li><a href="#2-problem-statement">Problem Statement</a></li>
             <li><a href="#3-solution-architecture">Solution Architecture</a></li>
             <li><a href="#4-agents">Agents</a></li>
-            <li><a href="#5-end-to-end-workflow">End-to-End Workflow</a></li>
+            <li><a href="#e2e-process-flow">End-to-End Process Flow</a> <span class="prd-badge prd-badge-live">NEW</span></li>
+            <li><a href="#5-end-to-end-workflow">End-to-End Workflow Detail</a></li>
             <li><a href="#6-data-model">Data Model</a></li>
             <li><a href="#7-non-functional-requirements">Non-Functional Requirements</a></li>
             <li><a href="#8-mulesoft-agent-fabric-integration">MuleSoft Agent Fabric Integration</a></li>
@@ -115,11 +164,266 @@
         </ol>
     </div>
 
-    <div class="prd-body" id="prd-content"></div>
+    <div class="prd-body">
+        <!-- Sections 1-2 rendered from markdown -->
+        <div id="md-part1"></div>
+
+        <!-- ═══════════════ 3.1 ARCHITECTURE DIAGRAM ═══════════════ -->
+        <h2 id="3-solution-architecture">3. Solution Architecture</h2>
+        <h3>3.1 High-Level Components</h3>
+        <div class="dia">
+            <div class="dia-title">Platform Architecture</div>
+            <div class="arch">
+                <!-- Slack Layer -->
+                <div class="arch-layer arch-slack">
+                    <div class="arch-layer-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313z" fill="#E01E5A"/><path d="M8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.527 2.527 0 0 1 2.521 2.521 2.527 2.527 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312z" fill="#36C5F0"/><path d="M18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.27 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.163 0a2.528 2.528 0 0 1 2.523 2.522v6.312z" fill="#2EB67D"/><path d="M15.163 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.163 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.27a2.527 2.527 0 0 1-2.52-2.523 2.527 2.527 0 0 1 2.52-2.52h6.315A2.528 2.528 0 0 1 24 15.163a2.528 2.528 0 0 1-2.522 2.523h-6.315z" fill="#ECB22E"/></svg> Slack Workspace — 3 Channels</div>
+                    <div class="arch-cards">
+                        <div class="arch-card">
+                            <div class="arch-card-icon">🧠</div>
+                            <div class="arch-card-name">#campaign-room</div>
+                            <div class="arch-card-sub">Marketing Strategy Agent<br>Segmentation & Activation Agent<br>Orchestration Strategy Agent</div>
+                            <div class="arch-card-human">👤 Campaign Manager</div>
+                        </div>
+                        <div class="arch-card">
+                            <div class="arch-card-icon">✅</div>
+                            <div class="arch-card-name">#segment-approval</div>
+                            <div class="arch-card-sub">Segment Approval Agent</div>
+                            <div class="arch-card-human">👤 Sr. Marketing Manager</div>
+                        </div>
+                        <div class="arch-card">
+                            <div class="arch-card-icon">✏️</div>
+                            <div class="arch-card-name">#content-review</div>
+                            <div class="arch-card-sub">Content Approval Agent</div>
+                            <div class="arch-card-human">👤 Sr. Content Specialist</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Connector -->
+                <div class="arch-connector">
+                    <svg width="40" height="48" viewBox="0 0 40 48"><defs><marker id="ah" markerWidth="8" markerHeight="6" refX="4" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0176d3"/></marker></defs><line x1="12" y1="0" x2="12" y2="44" stroke="#0176d3" stroke-width="2" marker-end="url(#ah)"/><line x1="28" y1="44" x2="28" y2="0" stroke="#0176d3" stroke-width="2" marker-end="url(#ah)"/></svg>
+                    <div class="arch-connector-label">Bidirectional Sync — REST APIs + Shared State Store</div>
+                </div>
+
+                <!-- Data Cloud Layer -->
+                <div class="arch-layer arch-dc">
+                    <div class="arch-layer-title">☁️ Data Cloud / Data 360 — Visual UI</div>
+                    <div class="arch-cards">
+                        <div class="arch-card">
+                            <div class="arch-card-icon">📋</div>
+                            <div class="arch-card-name">Campaign Builder</div>
+                            <div class="arch-card-sub">Brief capture, parameter configuration</div>
+                        </div>
+                        <div class="arch-card">
+                            <div class="arch-card-icon">👥</div>
+                            <div class="arch-card-name">Segment Builder</div>
+                            <div class="arch-card-sub">Rules, analytics, inspect, preview, approval</div>
+                        </div>
+                        <div class="arch-card">
+                            <div class="arch-card-icon">🎨</div>
+                            <div class="arch-card-name">Content Studio</div>
+                            <div class="arch-card-sub">Consent, enrichment, content gen, approval</div>
+                        </div>
+                        <div class="arch-card">
+                            <div class="arch-card-icon">🧭</div>
+                            <div class="arch-card-name">Flow Canvas</div>
+                            <div class="arch-card-sub">Journey orchestration, events, decision splits</div>
+                        </div>
+                    </div>
+                    <div style="margin-top:12px;text-align:center;font-size:11px;opacity:.6;">Each page includes an embedded Agent Panel — same agents as Slack</div>
+                </div>
+
+                <!-- Connector -->
+                <div class="arch-connector">
+                    <svg width="24" height="32" viewBox="0 0 24 32"><line x1="12" y1="0" x2="12" y2="28" stroke="#64748b" stroke-width="2" marker-end="url(#ah)"/></svg>
+                </div>
+
+                <!-- Shared Services -->
+                <div class="arch-layer arch-svc">
+                    <div class="arch-layer-title">⚙️ Shared Services</div>
+                    <div class="arch-svc-items">
+                        <div class="arch-svc-item"><span class="ctx-chip-icon">🗄️</span> State Store</div>
+                        <div class="arch-svc-item"><span class="ctx-chip-icon">🤖</span> LLM Client (Claude Opus 4)</div>
+                        <div class="arch-svc-item"><span class="ctx-chip-icon">☁️</span> Salesforce Client (SOQL)</div>
+                        <div class="arch-svc-item"><span class="ctx-chip-icon">📊</span> Data Cloud Client</div>
+                        <div class="arch-svc-item"><span class="ctx-chip-icon">🧬</span> Synthetic Data Engine (60 profiles)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3.2+ and 4 from markdown -->
+        <div id="md-part2"></div>
+
+        <!-- ═══════════════ E2E PROCESS FLOW ═══════════════ -->
+        <h2 id="e2e-process-flow">End-to-End Process Flow</h2>
+        <p>The diagram below shows the complete campaign lifecycle across Slack and Data 360, with all five agents, three human roles, six process phases, and the shared enterprise context layer.</p>
+
+        <div class="dia">
+            <div class="dia-title">End-to-End Agent Orchestration — Slack ↔ Data 360</div>
+            <div class="flow-wrap">
+                <div class="flow-row">
+                    <!-- Phase 1 -->
+                    <div class="flow-phase">
+                        <div class="flow-phase-hdr" style="background:linear-gradient(135deg,#4a154b,#7b2d8e);">1 · Campaign</div>
+                        <div class="flow-phase-body">
+                            <div class="flow-card fc-human"><div class="flow-card-icon">👤</div><div class="flow-card-name">Campaign Manager</div><div class="flow-card-role">Provides brief</div></div>
+                            <div class="flow-card fc-agent"><div class="flow-card-icon">🧠</div><div class="flow-card-name">Marketing Strategy Agent</div><div class="flow-card-role">Slack #campaign-room</div></div>
+                            <div class="flow-card fc-page"><div class="flow-card-icon">📋</div><div class="flow-card-name">Campaign Builder</div><div class="flow-card-role">Data 360 UI</div></div>
+                        </div>
+                    </div>
+                    <div class="flow-arrow"><svg width="28" height="60" viewBox="0 0 28 60"><defs><marker id="fa" markerWidth="8" markerHeight="6" refX="4" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e844a"/></marker></defs><line x1="0" y1="30" x2="24" y2="30" stroke="#2e844a" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#fa)"/></svg></div>
+
+                    <!-- Phase 2 -->
+                    <div class="flow-phase">
+                        <div class="flow-phase-hdr" style="background:linear-gradient(135deg,#0176d3,#0353a4);">2 · Segmentation</div>
+                        <div class="flow-phase-body">
+                            <div class="flow-card fc-agent"><div class="flow-card-icon">🔍</div><div class="flow-card-name">Segmentation & Activation Agent</div><div class="flow-card-role">Slack + Data 360</div></div>
+                            <div class="flow-card fc-page"><div class="flow-card-icon">👥</div><div class="flow-card-name">Segment Builder</div><div class="flow-card-role">Rules · Analytics · Inspect</div></div>
+                            <div class="flow-card fc-human"><div class="flow-card-icon">👤</div><div class="flow-card-name">Campaign Manager</div><div class="flow-card-role">Edits rules, previews</div></div>
+                        </div>
+                    </div>
+                    <div class="flow-arrow"><svg width="28" height="60" viewBox="0 0 28 60"><line x1="0" y1="30" x2="24" y2="30" stroke="#2e844a" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#fa)"/></svg></div>
+
+                    <!-- Phase 3 -->
+                    <div class="flow-phase">
+                        <div class="flow-phase-hdr" style="background:linear-gradient(135deg,#fe9339,#e67e22);">3 · Approval</div>
+                        <div class="flow-phase-body">
+                            <div class="flow-card fc-agent"><div class="flow-card-icon">✅</div><div class="flow-card-name">Segment Approval Agent</div><div class="flow-card-role">Slack #segment-approval</div></div>
+                            <div class="flow-card fc-human"><div class="flow-card-icon">👤</div><div class="flow-card-name">Sr. Marketing Manager</div><div class="flow-card-role">Approves / Rejects</div></div>
+                        </div>
+                    </div>
+                    <div class="flow-arrow"><svg width="28" height="60" viewBox="0 0 28 60"><line x1="0" y1="30" x2="24" y2="30" stroke="#2e844a" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#fa)"/></svg></div>
+
+                    <!-- Phase 4 + 5 -->
+                    <div class="flow-phase">
+                        <div class="flow-phase-hdr" style="background:linear-gradient(135deg,#2e844a,#1b7a3a);">4 · Consent &amp; 5 · Content</div>
+                        <div class="flow-phase-body">
+                            <div class="flow-card fc-agent"><div class="flow-card-icon">✏️</div><div class="flow-card-name">Content Approval Agent</div><div class="flow-card-role">Slack #content-review</div></div>
+                            <div class="flow-card fc-page"><div class="flow-card-icon">🎨</div><div class="flow-card-name">Content Studio</div><div class="flow-card-role">Consent · Enrichment · Gen</div></div>
+                            <div class="flow-card fc-human"><div class="flow-card-icon">👤</div><div class="flow-card-name">Sr. Content Specialist</div><div class="flow-card-role">Reviews &amp; approves content</div></div>
+                        </div>
+                    </div>
+                    <div class="flow-arrow"><svg width="28" height="60" viewBox="0 0 28 60"><line x1="0" y1="30" x2="24" y2="30" stroke="#2e844a" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#fa)"/></svg></div>
+
+                    <!-- Phase 6 -->
+                    <div class="flow-phase">
+                        <div class="flow-phase-hdr" style="background:linear-gradient(135deg,#9c27b0,#7b1fa2);">6 · Orchestration</div>
+                        <div class="flow-phase-body">
+                            <div class="flow-card fc-agent"><div class="flow-card-icon">🧭</div><div class="flow-card-name">Orchestration Strategy Agent</div><div class="flow-card-role">Slack + Data 360</div></div>
+                            <div class="flow-card fc-page"><div class="flow-card-icon">🗺️</div><div class="flow-card-name">Flow Canvas</div><div class="flow-card-role">Journey flow · Events · Splits</div></div>
+                            <div class="flow-card fc-human"><div class="flow-card-icon">👤</div><div class="flow-card-name">Campaign Manager</div><div class="flow-card-role">Approves flow → LIVE</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enterprise Context Bar -->
+            <div class="ctx-bar">
+                <div style="font-size:11px;font-weight:700;color:#e2e8f0;text-transform:uppercase;letter-spacing:1.5px;margin-right:8px;">Enterprise Context</div>
+                <div class="ctx-chip"><span class="ctx-chip-icon">🗄️</span> Shared State Store</div>
+                <div class="ctx-chip"><span class="ctx-chip-icon">🤖</span> Claude Opus 4 LLM</div>
+                <div class="ctx-chip"><span class="ctx-chip-icon">☁️</span> Data Cloud SOQL</div>
+                <div class="ctx-chip"><span class="ctx-chip-icon">🧬</span> 60 Enriched Profiles</div>
+                <div class="ctx-chip"><span class="ctx-chip-icon">📜</span> Audit Trail</div>
+                <div class="ctx-chip"><span class="ctx-chip-icon">🔄</span> Bidirectional Sync</div>
+            </div>
+        </div>
+
+        <!-- ═══════════════ 5.1 JOURNEY PHASES ═══════════════ -->
+        <div id="md-part3-pre"></div>
+
+        <h3>5.1 Complete Campaign Journey</h3>
+        <div class="dia">
+            <div class="dia-title">Phased Workflow with Agent &amp; Human Actions</div>
+            <div class="journey">
+                <!-- Phase 1 -->
+                <div class="j-phase">
+                    <div class="j-label j-c1"><div class="j-label-num">Phase 1</div><div class="j-label-name">Campaign Creation</div><div class="j-label-chan">#campaign-room</div></div>
+                    <div class="j-content">
+                        <div class="j-steps">
+                            <div class="j-step"><div class="j-step-icon">👤</div><div>Campaign Manager shares brief with <strong>Marketing Strategy Agent</strong></div></div>
+                            <div class="j-step"><div class="j-step-icon">🧠</div><div>Agent opens structured modal — captures budget, occasion, frequency</div></div>
+                            <div class="j-step"><div class="j-step-icon">🔎</div><div>Agent searches Data Cloud for matching segments</div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="j-handoff"><div class="j-handoff-arrow">⬇ HANDOFF → Segmentation &amp; Activation Agent</div></div>
+
+                <!-- Phase 2 -->
+                <div class="j-phase">
+                    <div class="j-label j-c2"><div class="j-label-num">Phase 2</div><div class="j-label-name">Segmentation</div><div class="j-label-chan">#campaign-room + Data 360</div></div>
+                    <div class="j-content">
+                        <div class="j-steps">
+                            <div class="j-step"><div class="j-step-icon">🔍</div><div>Agent recommends inclusion/exclusion rules (LLM-grounded on Data Cloud + synthetic data)</div></div>
+                            <div class="j-step"><div class="j-step-icon">🤖</div><div>LLM evaluates 60 profiles semantically against rules → determines segment members</div></div>
+                            <div class="j-step"><div class="j-step-icon">👤</div><div>Campaign Manager edits rules via picklists/sliders, reviews analytics pie charts</div></div>
+                            <div class="j-step"><div class="j-step-icon">📊</div><div>Preview &amp; inspect from segment members — consistent in Slack and Data 360</div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="j-handoff"><div class="j-handoff-arrow">⬇ HANDOFF → Segment Approval Agent (cross-channel to #segment-approval)</div></div>
+
+                <!-- Phase 3 -->
+                <div class="j-phase">
+                    <div class="j-label j-c3"><div class="j-label-num">Phase 3</div><div class="j-label-name">Segment Approval</div><div class="j-label-chan">#segment-approval</div></div>
+                    <div class="j-content">
+                        <div class="j-steps">
+                            <div class="j-step"><div class="j-step-icon">✅</div><div>Approval Agent posts segment details with LLM-generated recommendation</div></div>
+                            <div class="j-step"><div class="j-step-icon">👤</div><div><strong>Sr. Marketing Manager</strong> reviews and clicks Approve or Reject</div></div>
+                            <div class="j-step"><div class="j-step-icon">📜</div><div>Audit trail updated — notification posted back to #campaign-room</div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="j-handoff"><div class="j-handoff-arrow">⬇ HANDOFF → back to Segmentation Agent → initiates Activation</div></div>
+
+                <!-- Phase 4 -->
+                <div class="j-phase">
+                    <div class="j-label j-c4"><div class="j-label-num">Phase 4</div><div class="j-label-name">Consent</div><div class="j-label-chan">#campaign-room + Data 360</div></div>
+                    <div class="j-content">
+                        <div class="j-steps">
+                            <div class="j-step"><div class="j-step-icon">🚀</div><div>Segmentation Agent initiates activation workflow</div></div>
+                            <div class="j-step"><div class="j-step-icon">🤖</div><div>LLM generates channel consent % (Email, WhatsApp, SMS, Push, In-App)</div></div>
+                            <div class="j-step"><div class="j-step-icon">👤</div><div>Campaign Manager confirms consent configuration</div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="j-handoff"><div class="j-handoff-arrow">⬇ HANDOFF → Content Approval Agent (cross-channel to #content-review)</div></div>
+
+                <!-- Phase 5 -->
+                <div class="j-phase">
+                    <div class="j-label j-c5"><div class="j-label-num">Phase 5</div><div class="j-label-name">Content</div><div class="j-label-chan">#content-review + Data 360</div></div>
+                    <div class="j-content">
+                        <div class="j-steps">
+                            <div class="j-step"><div class="j-step-icon">✏️</div><div>Content Agent presents enrichment field selection from segment profiles</div></div>
+                            <div class="j-step"><div class="j-step-icon">🤖</div><div>LLM generates personalised content + SVG offer image for selected contact</div></div>
+                            <div class="j-step"><div class="j-step-icon">👤</div><div><strong>Sr. Content Specialist</strong> reviews (read-only) and approves content</div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="j-handoff"><div class="j-handoff-arrow">⬇ HANDOFF → Orchestration Strategy Agent (back to #campaign-room)</div></div>
+
+                <!-- Phase 6 -->
+                <div class="j-phase">
+                    <div class="j-label j-c6"><div class="j-label-num">Phase 6</div><div class="j-label-name">Orchestration</div><div class="j-label-chan">#campaign-room + Data 360</div></div>
+                    <div class="j-content">
+                        <div class="j-steps">
+                            <div class="j-step"><div class="j-step-icon">🧭</div><div>Agent generates multi-channel journey flow from strategy prompt</div></div>
+                            <div class="j-step"><div class="j-step-icon">👤</div><div>Campaign Manager configures events, decision splits, channel dispatches</div></div>
+                            <div class="j-step"><div class="j-step-icon">✅</div><div>Campaign Manager approves flow → <strong>Activation Complete</strong> 🎉</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Remaining markdown sections -->
+        <div id="md-part4"></div>
+    </div>
 </div>
 
 <script>
-const md = `
+const md1 = `
 ## 1. Executive Summary
 
 This document describes a multi-agent AI platform that orchestrates an end-to-end marketing campaign workflow — from campaign brief creation through audience segmentation, content personalisation, consent management, and journey orchestration. The platform demonstrates seamless interoperability between **Slack** (as the conversational collaboration layer) and **Salesforce Data Cloud / Data 360** (as the visual analytics and configuration layer), with intelligent handoffs occurring between five specialised AI agents and three human stakeholder roles.
@@ -138,59 +442,9 @@ Enterprise marketing campaigns involve multiple stakeholders (Campaign Managers,
 - **No audit trail** — decisions are lost in chat history or email threads
 
 This platform solves these by creating a **unified agent network** where AI agents route work, maintain state, and bridge the gap between conversational (Slack) and visual (Data Cloud) interfaces.
+`;
 
----
-
-## 3. Solution Architecture
-
-### 3.1 High-Level Components
-
-\`\`\`
-┌──────────────────────────────────────────────────────────────┐
-│                    SLACK WORKSPACE                            │
-│  ┌─────────────┐  ┌─────────────┐  ┌───────────────────┐    │
-│  │ #campaign-   │  │ #segment-   │  │ #content-review   │    │
-│  │  room        │  │  approval   │  │                   │    │
-│  │              │  │             │  │                   │    │
-│  │ Marketing    │  │ Approval    │  │ Content Approval  │    │
-│  │ Strategy     │  │ Agent       │  │ Agent             │    │
-│  │ Agent        │  │             │  │                   │    │
-│  │              │  │ Human:      │  │ Human:            │    │
-│  │ Segmentation │  │ Marketing   │  │ Sr. Content       │    │
-│  │ & Activation │  │ Manager     │  │ Specialist        │    │
-│  │ Agent        │  │             │  │                   │    │
-│  │              │  └─────────────┘  └───────────────────┘    │
-│  │ Orchestration│                                            │
-│  │ Strategy     │                                            │
-│  │ Agent        │                                            │
-│  │              │                                            │
-│  │ Human:       │                                            │
-│  │ Campaign Mgr │                                            │
-│  └─────────────┘                                             │
-└───────────────────────────┬──────────────────────────────────┘
-                            │  Bidirectional sync via
-                            │  REST APIs + State Store
-                            │
-┌───────────────────────────▼──────────────────────────────────┐
-│              DATA CLOUD / DATA 360 WEB UI                    │
-│  ┌──────────┐ ┌────────────┐ ┌─────────┐ ┌──────────────┐   │
-│  │ Campaign │ │ Segment    │ │ Content │ │ Orchestration│   │
-│  │ Builder  │ │ Builder    │ │ Studio  │ │ Flow Canvas  │   │
-│  └──────────┘ └────────────┘ └─────────┘ └──────────────┘   │
-│                                                              │
-│  Embedded Agent Panel (per page) ← same agents as Slack      │
-└──────────────────────────────────────────────────────────────┘
-                            │
-          ┌─────────────────▼───────────────┐
-          │   SHARED SERVICES                │
-          │  • State Store (JSON-backed)     │
-          │  • LLM Client (Claude Opus 4)    │
-          │  • Salesforce Client (SOQL)      │
-          │  • Data Cloud Client             │
-          │  • Synthetic Data Engine          │
-          └─────────────────────────────────┘
-\`\`\`
-
+const md2 = `
 ### 3.2 Technology Stack
 
 | Layer | Technology |
@@ -220,130 +474,38 @@ This platform solves these by creating a **unified agent network** where AI agen
 ### 4.2 Agent Capabilities Detail
 
 #### 4.2.1 Marketing Strategy Agent
-
 **Purpose:** First agent in the chain. Receives the campaign brief from the Campaign Manager and translates it into actionable next steps.
 
-**Skills:**
-- Parse campaign brief (objective, target audience, budget, occasion, frequency)
-- Search existing segments in Data Cloud that match the brief
-- Present matching segments or trigger new segment creation
-- Open campaign modal for structured data capture
-
-**Inputs:** Natural language campaign brief, structured modal responses
-**Outputs:** Campaign object, segment recommendations, handoff to Segmentation Agent
-
----
+**Skills:** Parse campaign brief, search existing segments in Data Cloud, present matching segments, open campaign modal for structured data capture.
 
 #### 4.2.2 Segmentation & Activation Agent
-
 **Purpose:** The workhorse agent. Manages the entire segment lifecycle and routes to downstream activation workflows.
 
-**Skills:**
-- **Rule Recommendation:** LLM generates inclusion/exclusion rules grounded on Data Cloud tables + synthetic enrichment data
-- **Rule Interpretation:** Natural language like "exclude frustrated customers" is parsed into structured exclusion rules
-- **Member Evaluation:** LLM semantically matches 60 enriched profiles against segment rules to determine membership
-- **Analytics:** Computes pivot distributions (Lifestyle, Purchase Propensity, Churn Risk, Sentiment, etc.) from actual segment members
-- **Inspect:** Looks up whether a specific person is present in the LLM-evaluated segment
-- **Preview:** Shows up to 10 segment members with enriched profile attributes
-- **Slice Drill-down:** Clicking a pie chart slice shows matching members from the segment
-- **Save / Send for Approval:** Persists segment, notifies Slack, navigates to appropriate channel
-- **Activation:** Routes to Consent → Content → Orchestration sub-workflows
-- **Overlap Analysis:** Identifies audience overlap with other segments using Venn diagram visualisation
-
----
+**Skills:** Rule Recommendation, Rule Interpretation (NL → exclusion rules), Member Evaluation (60 profiles via LLM), Analytics, Inspect, Preview, Slice Drill-down, Save/Send for Approval, Activation routing, Overlap Analysis.
 
 #### 4.2.3 Segment Approval Agent
-
 **Purpose:** Validates the segment from a marketing strategy perspective before activation.
 
-**Skills:**
-- Review segment rules, audience size, and overlap
-- LLM-powered approval recommendation with confidence score
-- Present approve/reject buttons to the Senior Marketing Manager
-- Route approved segments back to \`#campaign-room\` for activation
-
----
+**Skills:** Review rules/audience/overlap, LLM-powered approval recommendation with confidence score, approve/reject buttons for Sr. Marketing Manager.
 
 #### 4.2.4 Content Approval Agent
-
 **Purpose:** Manages content personalisation from enrichment field selection through LLM-generated content and approval.
 
-**Skills:**
-- **Consent Management:** LLM generates channel consent percentages grounded in Data Cloud
-- **Content Enrichment:** Select profile attributes for personalisation
-- **Content Generation:** LLM generates personalised marketing content + SVG offer image for a selected contact
-- **Content Approval:** Present generated content to Senior Content Specialist with read-only view; approve/reject workflow
-- **Dynamic Insights:** Conversationally add new enrichment fields that are reflected in the UI
-
----
+**Skills:** Consent Management, Content Enrichment, Content Generation (text + SVG offer image), Content Approval (read-only for specialist), Dynamic Insights.
 
 #### 4.2.5 Orchestration Strategy Agent
-
 **Purpose:** Generates and manages the multi-channel journey flow — the final step before campaign launch.
 
-**Skills:**
-- **Flow Generation:** LLM generates a complete orchestration flow from a strategy prompt
-- **Flow Rendering:** Interactive flow canvas with configurable nodes (rectangles for actions, rhombuses for decision splits)
-- **Event Configuration:** Wait events with configurable event type and duration
-- **Channel Affinity Splits:** Decision nodes showing percentage breakdowns across Email, WhatsApp, Push, SMS
-- **Flow Approval:** Campaign Manager directly approves the flow
+**Skills:** Flow Generation (LLM), Flow Rendering (interactive canvas), Event Configuration, Channel Affinity Splits, Flow Approval.
+`;
 
+const md3pre = `
 ---
 
 ## 5. End-to-End Workflow
+`;
 
-### 5.1 Complete Campaign Journey
-
-\`\`\`
-PHASE 1: CAMPAIGN CREATION
-  Campaign Manager → #campaign-room
-  │
-  ├─ Marketing Strategy Agent receives brief
-  ├─ Agent opens structured modal (budget, occasion, frequency)
-  ├─ Agent searches for matching segments in Data Cloud
-  └─ HANDOFF → Segmentation & Activation Agent
-
-PHASE 2: SEGMENTATION
-  Segmentation Agent → #campaign-room + Data Cloud Segment Builder
-  │
-  ├─ Agent recommends inclusion/exclusion rules (LLM-grounded)
-  ├─ Agent evaluates 60 profiles against rules (LLM semantic matching)
-  ├─ Campaign Manager edits rules via picklists/sliders
-  ├─ Analytics: pie charts computed from segment members
-  ├─ Campaign Manager clicks "Send for Approval"
-  └─ HANDOFF → Segment Approval Agent (cross-channel)
-
-PHASE 3: SEGMENT APPROVAL
-  Approval Agent → #segment-approval
-  │
-  ├─ Agent posts segment details to approval channel
-  ├─ LLM generates approval recommendation
-  ├─ Senior Marketing Manager reviews and clicks Approve/Reject
-  └─ HANDOFF → back to Segmentation Agent in #campaign-room
-
-PHASE 4: ACTIVATION — CONSENT
-  Segmentation Agent → #campaign-room + Data Cloud Consent Page
-  │
-  ├─ Agent initiates activation workflow
-  ├─ LLM generates consent percentages per channel
-  └─ HANDOFF → Content Approval Agent (cross-channel)
-
-PHASE 5: ACTIVATION — CONTENT
-  Content Approval Agent → #content-review + Data Cloud Content Studio
-  │
-  ├─ Agent presents enrichment field selection
-  ├─ LLM generates personalised content + offer image
-  ├─ Senior Content Specialist reviews and approves
-  └─ HANDOFF → Orchestration Strategy Agent (cross-channel)
-
-PHASE 6: JOURNEY ORCHESTRATION
-  Orchestration Agent → #campaign-room + Data Cloud Flow Canvas
-  │
-  ├─ Agent generates multi-channel journey flow
-  ├─ Campaign Manager approves flow directly
-  └─ END — All stakeholders notified across channels
-\`\`\`
-
+const md4 = `
 ### 5.2 Handoff Patterns
 
 #### Agent-to-Agent Handoffs
@@ -492,13 +654,11 @@ Each agent is registered using the **Agent-to-Agent (A2A) protocol v0.3.0** agen
   "provider": { "organization": "Campaign Platform Engineering" },
   "skills": [
     { "id": "recommend-rules", "name": "Recommend Segment Rules", "tags": ["segmentation", "LLM"] },
-    { "id": "interpret-rule", "name": "Interpret NL Rule", "tags": ["segmentation", "NLP"] },
     { "id": "evaluate-members", "name": "Evaluate Segment Members", "tags": ["segmentation", "LLM"] },
     { "id": "segment-analytics", "name": "Segment Analytics", "tags": ["analytics", "charts"] },
     { "id": "inspect-person", "name": "Inspect Person", "tags": ["inspect", "lookup"] },
     { "id": "send-for-approval", "name": "Send for Approval", "tags": ["approval", "workflow"] },
-    { "id": "activate-segment", "name": "Activate Segment", "tags": ["activation"] },
-    { "id": "overlap-analysis", "name": "Overlap Analysis", "tags": ["analytics", "overlap"] }
+    { "id": "activate-segment", "name": "Activate Segment", "tags": ["activation"] }
   ]
 }
 \`\`\`
@@ -533,7 +693,6 @@ Each agent is registered using the **Agent-to-Agent (A2A) protocol v0.3.0** agen
   "provider": { "organization": "Campaign Platform Engineering" },
   "skills": [
     { "id": "analyse-consent", "name": "Analyse Channel Consent", "tags": ["consent", "compliance"] },
-    { "id": "manage-enrichment", "name": "Manage Enrichment Fields", "tags": ["enrichment"] },
     { "id": "generate-content", "name": "Generate Personalised Content", "tags": ["content", "LLM"] },
     { "id": "approve-content", "name": "Approve Content", "tags": ["approval"] }
   ]
@@ -657,11 +816,13 @@ brokers:
 | **Handoff** | Transfer of workflow control from one agent to another, or between agent and human |
 `;
 
-document.getElementById('prd-content').innerHTML = marked.parse(md);
+document.getElementById('md-part1').innerHTML = marked.parse(md1);
+document.getElementById('md-part2').innerHTML = marked.parse(md2);
+document.getElementById('md-part3-pre').innerHTML = marked.parse(md3pre);
+document.getElementById('md-part4').innerHTML = marked.parse(md4);
 
 document.querySelectorAll('.prd-body h2').forEach(h => {
-    h.id = h.textContent.trim().toLowerCase()
-        .replace(/[^a-z0-9\\s-]/g, '').replace(/\\s+/g, '-');
+    if (!h.id) h.id = h.textContent.trim().toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
 });
 </script>
 {% endblock %}
