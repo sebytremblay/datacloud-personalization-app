@@ -231,6 +231,7 @@ const enrichedViewProfiles = {{ enriched_profiles | tojson | safe }};
 
 function showSliceMembers(pivot, label, pct) {
     const pivotFieldMap = {
+        'Gender': 'gender', 'Age Group': 'ageGroup',
         'Lifestyle Segment': 'lifestyle', 'Purchase Propensity': 'purchasePropensity',
         'Churn Risk': 'churnRisk', 'CLV Segment': 'clvSegment',
         'Sentiment Emotion': 'sentimentEmotion', 'Sentiment Polarity': 'sentimentPolarity',

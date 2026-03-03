@@ -508,6 +508,8 @@ class SegmentationActivationAgent(BaseAgent):
         member_names = [n for n in evaluated if n in SEGMENT_MEMBER_NAMES] if evaluated else list(SEGMENT_MEMBER_NAMES)
 
         field_map = {
+            "Gender": lambda p: p.get("demographics", {}).get("gender", "Unknown"),
+            "Age Group": lambda p: p.get("demographics", {}).get("age_group", "Unknown"),
             "Lifestyle Segment": lambda p: p["psychographics"]["lifestyle_segment"],
             "Purchase Propensity": lambda p: p["ai_insights"]["purchase_propensity_label"],
             "Churn Risk": lambda p: p["ai_insights"]["churn_risk_label"],
@@ -528,7 +530,7 @@ class SegmentationActivationAgent(BaseAgent):
             counts = {}
             for name in member_names:
                 pid = name.lower().replace(" ", "_")
-                p = get_enriched_profile(pid)
+                p = get_enriched_profile(pid, name=name)
                 val = getter(p)
                 counts[val] = counts.get(val, 0) + 1
             if counts:
@@ -656,6 +658,8 @@ class SegmentationActivationAgent(BaseAgent):
         evaluated = (segment or {}).get("evaluated_members", [])
         names = [n for n in SEGMENT_MEMBER_NAMES if n in evaluated] if evaluated else SEGMENT_MEMBER_NAMES
         field_map = {
+            "Gender": lambda p: p.get("demographics", {}).get("gender", "Unknown"),
+            "Age Group": lambda p: p.get("demographics", {}).get("age_group", "Unknown"),
             "Lifestyle Segment": lambda p: p["psychographics"]["lifestyle_segment"],
             "Purchase Propensity": lambda p: p["ai_insights"]["purchase_propensity_label"],
             "Churn Risk": lambda p: p["ai_insights"]["churn_risk_label"],
@@ -1216,7 +1220,7 @@ class SegmentationActivationAgent(BaseAgent):
 
     ALLOWED_FIELDS = {
         "loyalty tier", "churn risk", "last purchase", "engagement score",
-        "status", "country", "state", "city", "age group", "gender",
+        "status", "country", "state", "city", "age group", "gender", "product category",
         "income range", "occupation", "industry", "product category",
         "case status",
         "lifestyle segment", "purchase propensity", "clv segment", "ltv score",

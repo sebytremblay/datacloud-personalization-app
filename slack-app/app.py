@@ -132,9 +132,11 @@ def _build_enriched_profiles(names: list, get_enriched_profile) -> list[dict]:
     profiles = []
     for n in names:
         pid = n.lower().replace(" ", "_")
-        p = get_enriched_profile(pid)
+        p = get_enriched_profile(pid, name=n)
         profiles.append({
             "name": n,
+            "gender": p["demographics"]["gender"],
+            "ageGroup": p["demographics"]["age_group"],
             "lifestyle": p["psychographics"]["lifestyle_segment"],
             "lifestyleQuotient": p["psychographics"]["lifestyle_quotient"],
             "purchasePropensity": p["ai_insights"]["purchase_propensity_label"],
@@ -165,6 +167,8 @@ def _build_enriched_profiles(names: list, get_enriched_profile) -> list[dict]:
 
 
 _PIVOT_FIELD_MAP = {
+    "Gender": "gender",
+    "Age Group": "ageGroup",
     "Lifestyle Segment": "lifestyle",
     "Purchase Propensity": "purchasePropensity",
     "Churn Risk": "churnRisk",
@@ -804,7 +808,8 @@ def api_segment_inspect():
 
     from modules.synthetic_data import get_enriched_profile
     individual_id = name.lower().replace(" ", "_")
-    p = get_enriched_profile(individual_id)
+    p = get_enriched_profile(individual_id, name=name)
+    dm = p["demographics"]
     ai = p["ai_insights"]
     ps = p["psychographics"]
     ca = p["channel_affinity"]
@@ -813,6 +818,8 @@ def api_segment_inspect():
 
     profile_data = {
         "name": name,
+        "gender": dm["gender"],
+        "age_group": dm["age_group"],
         "lifestyle": ps["lifestyle_segment"],
         "lifestyle_quotient": ps["lifestyle_quotient"],
         "clv": round(ai["customer_lifetime_value"]),
@@ -837,6 +844,8 @@ def api_segment_inspect():
     found = any(n.lower() == name.lower() for n in evaluated)
 
     reasons = [
+        {"attribute": "Gender", "value": dm["gender"]},
+        {"attribute": "Age Group", "value": dm["age_group"]},
         {"attribute": "Lifestyle Segment", "value": f"{ps['lifestyle_segment']} (quotient: {ps['lifestyle_quotient']}/100)"},
         {"attribute": "CLV", "value": f"${ai['customer_lifetime_value']:,.0f} ({ai['clv_segment']})  |  LTV Score: {ai['ltv_score']}/100"},
         {"attribute": "Purchase Propensity", "value": f"{ai['purchase_propensity_label']} ({ai['purchase_propensity_score']:.0%})"},

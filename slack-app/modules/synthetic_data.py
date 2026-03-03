@@ -101,6 +101,23 @@ PRODUCT_COMPARISON_STYLES = [
     "Price Comparator", "Feature Focused", "Peer Influenced", "Minimal Research",
 ]
 
+# ── Demographics ──────────────────────────────────────────────────────────────
+
+_FEMALE_FIRST_NAMES = {
+    "Priya", "Aisha", "Emily", "Sophie", "Fatima", "Lena", "Maria", "Yuki",
+    "Amara", "Nina", "Chloe", "Ananya", "Mei", "Isabella", "Sakura", "Victoria",
+    "Zara", "Leila", "Sofia", "Hana", "Mila", "Nadia", "Aya", "Rashida",
+    "Sana", "Tomoko", "Elena", "Clara", "Dina", "Iris", "Juliette", "Yara",
+    "Ada", "Ingrid", "Noor", "Chiara", "Amira", "Petra", "Layla", "Freya",
+    "Aaliyah", "Kira", "Vera", "Tanya", "Zuri", "Elsa", "Naomi", "Reina",
+    "Maya", "Luna", "Selma", "Bianca",
+}
+
+AGE_GROUPS = ["18-24", "25-34", "35-44", "45-54", "55+"]
+_AGE_GROUP_WEIGHTS = [28, 38, 18, 10, 6]
+
+GENDERS = ["Male", "Female"]
+
 MEDIA_PREFERENCES = [
     "Social Media (Instagram)", "YouTube", "Podcasts", "Email Newsletters",
     "News Apps", "Streaming (Netflix/Disney+)", "TikTok", "LinkedIn",
@@ -158,6 +175,19 @@ def _score(rng: random.Random, low: float, high: float, decimals: int = 2) -> fl
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+# DEMOGRAPHICS
+# ══════════════════════════════════════════════════════════════════════════════
+
+def generate_demographics(name: str) -> dict[str, str]:
+    """Deterministically generate gender and age group for a named profile."""
+    rng = _seed(f"demo_{name}")
+    first_name = name.split()[0] if name else "Unknown"
+    gender = "Female" if first_name in _FEMALE_FIRST_NAMES else "Male"
+    age_group = rng.choices(AGE_GROUPS, weights=_AGE_GROUP_WEIGHTS, k=1)[0]
+    return {"gender": gender, "age_group": age_group}
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 # CLICKSTREAM DATA
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -209,7 +239,10 @@ def generate_psychographics(individual_id: str) -> dict[str, Any]:
         ], rng.randint(2, 4)),
         "media_preferences": _pick(rng, MEDIA_PREFERENCES, 3),
         "social_activity_level": rng.choice(["Low", "Medium", "High", "Very High"]),
-        "price_sensitivity": rng.choice(["Very Low", "Low", "Medium", "High", "Very High"]),
+        "price_sensitivity": rng.choices(
+            ["Very Low", "Low", "Medium", "High", "Very High"],
+            weights=[30, 30, 22, 12, 6], k=1
+        )[0],
         "brand_loyalty_index": _score(rng, 0.2, 0.95),
         "innovation_adoption": rng.choice([
             "Innovator", "Early Adopter", "Early Majority", "Late Majority",
@@ -232,11 +265,11 @@ def generate_brand_affinity(individual_id: str) -> dict[str, Any]:
     """Generate brand and product affinity data for a Data Cloud individual."""
     rng = _seed(f"brand_{individual_id}")
 
-    top_brands = _pick(rng, BRAND_CATALOG, 5)
+    top_brands = _pick(rng, BRAND_CATALOG, rng.randint(5, 8))
     brand_scores = {b: _score(rng, 0.4, 0.98) for b in top_brands}
     brand_scores = dict(sorted(brand_scores.items(), key=lambda x: -x[1]))
 
-    top_categories = _pick(rng, PRODUCT_CATEGORIES, 4)
+    top_categories = _pick(rng, PRODUCT_CATEGORIES, rng.randint(7, 12))
 
     return {
         "top_brands": brand_scores,
@@ -316,7 +349,7 @@ def generate_ai_insights(individual_id: str) -> dict[str, Any]:
     return {
         "purchase_propensity_score": _score(rng, 0.1, 0.95),
         "purchase_propensity_label": rng.choice(["Very High", "High", "Medium", "Low"]),
-        "churn_prediction_score": _score(rng, 0.02, 0.85),
+        "churn_prediction_score": _score(rng, 0.20, 0.98),
         "churn_risk_label": rng.choice(["High", "Medium", "Low"]),
         "customer_lifetime_value": clv_raw,
         "clv_segment": clv_seg,
@@ -424,9 +457,11 @@ POPULATION_AI_INSIGHTS = {
 # COMBINED PROFILE
 # ══════════════════════════════════════════════════════════════════════════════
 
-def get_enriched_profile(individual_id: str) -> dict[str, Any]:
+def get_enriched_profile(individual_id: str, name: str | None = None) -> dict[str, Any]:
     """Return the full enriched profile combining all synthetic data sources."""
+    display_name = name or individual_id.replace("_", " ").title()
     return {
+        "demographics": generate_demographics(display_name),
         "clickstream": generate_clickstream(individual_id),
         "psychographics": generate_psychographics(individual_id),
         "brand_affinity": generate_brand_affinity(individual_id),
@@ -435,9 +470,10 @@ def get_enriched_profile(individual_id: str) -> dict[str, Any]:
     }
 
 
-def format_enriched_context_for_llm(individual_id: str) -> str:
+def format_enriched_context_for_llm(individual_id: str, name: str | None = None) -> str:
     """Format enriched synthetic data as text context for LLM grounding."""
-    p = get_enriched_profile(individual_id)
+    p = get_enriched_profile(individual_id, name=name)
+    dm = p["demographics"]
     cs = p["clickstream"]
     ps = p["psychographics"]
     ba = p["brand_affinity"]
@@ -446,6 +482,9 @@ def format_enriched_context_for_llm(individual_id: str) -> str:
 
     lines = [
         "=== Enriched Profile (Synthetic + Data Cloud) ===",
+        "",
+        "-- Demographics --",
+        f"  Gender: {dm['gender']}  |  Age Group: {dm['age_group']}",
         "",
         "-- Clickstream --",
         f"  Sessions (30d): {cs['sessions_last_30d']}  |  Page Views: {cs['total_page_views_30d']}",
@@ -517,6 +556,15 @@ def format_population_insights_for_llm() -> str:
 # ══════════════════════════════════════════════════════════════════════════════
 
 ENRICHMENT_FIELDS = {
+    "Gender": {
+        "type": "select", "values": GENDERS, "source": "demographics",
+    },
+    "Age Group": {
+        "type": "select", "values": AGE_GROUPS, "source": "demographics",
+    },
+    "Product Category": {
+        "type": "select", "values": PRODUCT_CATEGORIES, "source": "brand_affinity",
+    },
     "Lifestyle Segment": {
         "type": "select", "values": LIFESTYLE_SEGMENTS, "source": "psychographics",
     },
@@ -658,12 +706,19 @@ SEGMENT_MEMBER_NAMES = _generate_names(1000)
 
 def _extract_profile_field(profile: dict, field: str):
     """Extract a profile attribute value by its rule field name."""
+    dm = profile.get("demographics", {})
     ai = profile["ai_insights"]
     ps = profile["psychographics"]
     ca = profile["channel_affinity"]
     ba = profile["brand_affinity"]
     cs = profile["clickstream"]
+
+    all_categories = set(ba["top_product_categories"].keys()) | set(cs.get("categories_browsed", []))
+
     mapping = {
+        "gender": dm.get("gender", "Unknown"),
+        "age group": dm.get("age_group", "Unknown"),
+        "product category": ", ".join(sorted(all_categories)),
         "lifestyle segment": ps["lifestyle_segment"],
         "purchase propensity": ai["purchase_propensity_label"],
         "clv segment": ai["clv_segment"],
@@ -715,22 +770,38 @@ _ORDINAL_RANKS = {
 }
 
 
-def _matches_rule(profile: dict, rule: dict) -> bool:
-    """Evaluate whether a single enriched profile matches one rule."""
+_NUMERIC_COMPANIONS = {
+    "churn risk": lambda p: p["ai_insights"]["churn_prediction_score"],
+    "purchase propensity": lambda p: p["ai_insights"]["purchase_propensity_score"],
+}
+
+
+def _matches_rule(profile: dict, rule: dict) -> bool | None:
+    """Evaluate whether a single enriched profile matches one rule.
+    Returns True/False for definite match/no-match, None for indeterminate (field unknown).
+    """
     field = rule.get("field", "")
     operator = rule.get("operator", "IN").strip().upper()
     value = rule.get("value", "")
     pval = _extract_profile_field(profile, field)
     if pval is None:
-        return True
+        return None
 
     if operator == "IN" or operator == "=":
         targets = [v.strip().lower() for v in str(value).split(",")]
-        return str(pval).lower().strip() in targets
+        pval_str = str(pval).lower().strip()
+        if pval_str in targets:
+            return True
+        pval_parts = [v.strip() for v in pval_str.split(",")]
+        return any(p in targets for p in pval_parts)
 
     if operator == "NOT IN" or operator == "!=":
         targets = [v.strip().lower() for v in str(value).split(",")]
-        return str(pval).lower().strip() not in targets
+        pval_str = str(pval).lower().strip()
+        if pval_str in targets:
+            return False
+        pval_parts = [v.strip() for v in pval_str.split(",")]
+        return not any(p in targets for p in pval_parts)
 
     try:
         threshold = float(value)
@@ -747,7 +818,19 @@ def _matches_rule(profile: dict, rule: dict) -> bool:
             return pr < tr
         return True
 
-    numeric_val = float(pval) if isinstance(pval, (int, float)) else 0
+    if isinstance(pval, (int, float)):
+        numeric_val = float(pval)
+    else:
+        companion = _NUMERIC_COMPANIONS.get(field.lower().strip())
+        if companion:
+            numeric_val = float(companion(profile))
+        else:
+            pr = _ORDINAL_RANKS.get(str(pval).lower())
+            if pr is not None:
+                numeric_val = float(pr)
+            else:
+                numeric_val = 0.0
+
     if operator == ">=":
         return numeric_val >= threshold
     if operator == "<=":
@@ -764,6 +847,9 @@ def evaluate_profiles_against_rules(
 ) -> list[str]:
     """Deterministically evaluate all profiles against segment rules.
     Returns names that pass all inclusion rules and no exclusion rules.
+    _matches_rule returns True/False/None; None (indeterminate) is treated leniently:
+      - inclusion: None → pass (don't reject for unknown fields)
+      - exclusion: None → don't exclude (don't penalise for unknown fields)
     """
     source = names if names else SEGMENT_MEMBER_NAMES
     inclusion = rules.get("inclusion", [])
@@ -775,12 +861,28 @@ def evaluate_profiles_against_rules(
     qualifying: list[str] = []
     for name in source:
         pid = name.lower().replace(" ", "_")
-        profile = get_enriched_profile(pid)
+        profile = get_enriched_profile(pid, name=name)
 
-        if inclusion and not all(_matches_rule(profile, r) for r in inclusion):
+        inc_ok = True
+        if inclusion:
+            for r in inclusion:
+                result = _matches_rule(profile, r)
+                if result is False:
+                    inc_ok = False
+                    break
+        if not inc_ok:
             continue
-        if exclusion and any(_matches_rule(profile, r) for r in exclusion):
+
+        exc_hit = False
+        if exclusion:
+            for r in exclusion:
+                result = _matches_rule(profile, r)
+                if result is True:
+                    exc_hit = True
+                    break
+        if exc_hit:
             continue
+
         qualifying.append(name)
 
     return qualifying
@@ -792,7 +894,8 @@ def build_enriched_member_list(count: int = 10, names: list[str] | None = None) 
     members = []
     for name in source[:count]:
         pid = name.lower().replace(" ", "_")
-        p = get_enriched_profile(pid)
+        p = get_enriched_profile(pid, name=name)
+        dm = p["demographics"]
         ai = p["ai_insights"]
         ps = p["psychographics"]
         ca = p["channel_affinity"]
@@ -802,6 +905,8 @@ def build_enriched_member_list(count: int = 10, names: list[str] | None = None) 
             "id": pid,
             "name": name,
             "email": f"{name.split()[0].lower()}@example.com",
+            "gender": dm["gender"],
+            "ageGroup": dm["age_group"],
             "tier": ai["clv_segment"],
             "purchase_intent": ai["purchase_propensity_label"],
             "sentiment": ai["sentiment_emotion"],
@@ -828,10 +933,8 @@ def build_enriched_member_list(count: int = 10, names: list[str] | None = None) 
             "churn_risk": ai["churn_risk_label"],
             "discount_sensitivity": ai["discount_sensitivity"],
             "engagement_trend": ai["engagement_trend"],
-            "gender": "N/A",
             "country": "N/A",
             "phone": "N/A",
-            "ageGroup": "N/A",
         })
     return members
 

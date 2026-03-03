@@ -176,6 +176,7 @@ let evaluating = false;
 
 function computePivotData(profiles) {
     const pivotFieldMap = {
+        'Gender': 'gender', 'Age Group': 'ageGroup',
         'Lifestyle Segment': 'lifestyle', 'Purchase Propensity': 'purchasePropensity',
         'Churn Risk': 'churnRisk', 'CLV Segment': 'clvSegment',
         'Sentiment Emotion': 'sentimentEmotion', 'Sentiment Polarity': 'sentimentPolarity',
@@ -573,19 +574,18 @@ function showPreview() {
     const showing = src.slice(0, 10);
     let h = `<div style="font-size:12px;color:var(--sf-gray-3);margin-bottom:8px;">Showing ${showing.length} of ${src.length} segment members (evaluated from ${totalProfiles.toLocaleString()} profiles)</div>`;
     h += '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
-    h += '<tr style="background:var(--sf-gray-1);"><th style="padding:6px;text-align:left;">Name</th><th>Lifestyle</th><th>CLV</th><th>LTV</th><th>Sentiment</th><th>Channel</th><th>Propensity</th><th>Urgency</th><th>Hobbies</th><th>Brands</th></tr>';
+    h += '<tr style="background:var(--sf-gray-1);"><th style="padding:6px;text-align:left;">Name</th><th>Gender</th><th>Age</th><th>Lifestyle</th><th>CLV</th><th>Sentiment</th><th>Channel</th><th>Propensity</th><th>Urgency</th></tr>';
     showing.forEach(p => {
         h += `<tr style="border-bottom:1px solid var(--sf-gray-2);cursor:pointer;" onclick="inspectPerson('${p.name}')">
             <td style="padding:6px;font-weight:600;">${p.name}</td>
+            <td>${p.gender||''}</td>
+            <td>${p.ageGroup||''}</td>
             <td style="font-size:11px;">${p.lifestyle||''}</td>
             <td>$${(p.clv||0).toLocaleString()}</td>
-            <td>${p.ltvScore||''}</td>
             <td>${p.sentimentEmotion||p.sentiment||''}</td>
             <td>${p.channel||''}</td>
             <td>${p.purchasePropensity||''}</td>
-            <td>${p.urgencyLevel||''}</td>
-            <td style="font-size:11px;">${p.hobbies||''}</td>
-            <td style="font-size:11px;">${p.topBrands||''}</td></tr>`;
+            <td>${p.urgencyLevel||''}</td></tr>`;
     });
     document.getElementById('preview-content').innerHTML = h + '</table>';
     s.scrollIntoView({behavior:'smooth'});
@@ -621,6 +621,7 @@ function renderAnalyticsCharts(sel) {
 
 function showSliceMembers(pivot, label, pct) {
     const pivotFieldMap = {
+        'Gender': 'gender', 'Age Group': 'ageGroup',
         'Lifestyle Segment': 'lifestyle',
         'Purchase Propensity': 'purchasePropensity',
         'Churn Risk': 'churnRisk',
@@ -653,18 +654,18 @@ function showSliceMembers(pivot, label, pct) {
     const sec = document.getElementById('slice-members'); sec.style.display = 'block';
     document.getElementById('slice-title').textContent = `👥 ${filtered.length} members — ${pivot}: ${label} (${pct}%)`;
     let h = '<table style="width:100%;border-collapse:collapse;font-size:12px;">';
-    h += '<tr style="background:var(--sf-gray-1);"><th style="padding:5px;text-align:left;">Name</th><th>Lifestyle</th><th>CLV</th><th>LTV</th><th>Sentiment</th><th>Channel</th><th>Propensity</th><th>Urgency</th><th>Hobbies</th></tr>';
+    h += '<tr style="background:var(--sf-gray-1);"><th style="padding:5px;text-align:left;">Name</th><th>Gender</th><th>Age</th><th>Lifestyle</th><th>CLV</th><th>Sentiment</th><th>Channel</th><th>Propensity</th><th>Urgency</th></tr>';
     filtered.forEach(p => {
         h += `<tr style="border-bottom:1px solid var(--sf-gray-2);cursor:pointer;" onclick="inspectPerson('${p.name}')">
             <td style="padding:5px;font-weight:600;">${p.name}</td>
+            <td>${p.gender || ''}</td>
+            <td>${p.ageGroup || ''}</td>
             <td>${p.lifestyle || ''}</td>
             <td>$${(p.clv || 0).toLocaleString()}</td>
-            <td>${p.ltvScore || ''}</td>
             <td>${p.sentimentEmotion || p.sentiment || ''}</td>
             <td>${p.channel || ''}</td>
             <td>${p.purchasePropensity || ''}</td>
-            <td>${p.urgencyLevel || ''}</td>
-            <td>${p.hobbies || ''}</td></tr>`;
+            <td>${p.urgencyLevel || ''}</td></tr>`;
     });
     document.getElementById('slice-content').innerHTML = h + '</table>';
     sec.scrollIntoView({behavior: 'smooth'});
