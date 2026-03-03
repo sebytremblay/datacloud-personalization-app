@@ -151,16 +151,17 @@
         <h3>Table of Contents</h3>
         <ol>
             <li><a href="#1-executive-summary">Executive Summary</a></li>
-            <li><a href="#2-problem-statement">Problem Statement</a></li>
-            <li><a href="#3-solution-architecture">Solution Architecture</a></li>
-            <li><a href="#4-agents">Agents</a></li>
-            <li><a href="#e2e-process-flow">End-to-End Process Flow</a> <span class="prd-badge prd-badge-live">NEW</span></li>
-            <li><a href="#5-end-to-end-workflow">End-to-End Workflow Detail</a></li>
-            <li><a href="#6-data-model">Data Model</a></li>
-            <li><a href="#7-non-functional-requirements">Non-Functional Requirements</a></li>
-            <li><a href="#8-mulesoft-agent-fabric-integration">MuleSoft Agent Fabric Integration</a></li>
-            <li><a href="#9-success-metrics">Success Metrics</a></li>
-            <li><a href="#10-glossary">Glossary</a></li>
+            <li><a href="#2-business-impact">Business Impact &amp; Competitive Differentiation</a> <span class="prd-badge prd-badge-live">NEW</span></li>
+            <li><a href="#3-problem-statement">Problem Statement</a></li>
+            <li><a href="#4-solution-architecture">Solution Architecture</a></li>
+            <li><a href="#5-agents">Agents</a></li>
+            <li><a href="#e2e-process-flow">End-to-End Process Flow</a></li>
+            <li><a href="#6-end-to-end-workflow">End-to-End Workflow Detail</a></li>
+            <li><a href="#7-data-model">Data Model</a></li>
+            <li><a href="#8-non-functional-requirements">Non-Functional Requirements</a></li>
+            <li><a href="#9-mulesoft-agent-fabric-integration">MuleSoft Agent Fabric Integration</a></li>
+            <li><a href="#10-success-metrics">Success Metrics</a></li>
+            <li><a href="#11-glossary">Glossary</a></li>
         </ol>
     </div>
 
@@ -169,8 +170,8 @@
         <div id="md-part1"></div>
 
         <!-- ═══════════════ 3.1 ARCHITECTURE DIAGRAM ═══════════════ -->
-        <h2 id="3-solution-architecture">3. Solution Architecture</h2>
-        <h3>3.1 High-Level Components</h3>
+        <h2 id="4-solution-architecture">4. Solution Architecture</h2>
+        <h3>4.1 High-Level Components</h3>
         <div class="dia">
             <div class="dia-title">Platform Architecture</div>
             <div class="arch">
@@ -333,7 +334,7 @@
         <!-- ═══════════════ 5.1 JOURNEY PHASES ═══════════════ -->
         <div id="md-part3-pre"></div>
 
-        <h3>5.1 Complete Campaign Journey</h3>
+        <h3>6.1 Complete Campaign Journey</h3>
         <div class="dia">
             <div class="dia-title">Phased Workflow with Agent &amp; Human Actions</div>
             <div class="journey">
@@ -432,7 +433,55 @@ Every action taken in Slack is reflected in Data Cloud and vice versa. Agents de
 
 ---
 
-## 2. Problem Statement
+## 2. Business Impact & Competitive Differentiation
+
+### 2.1 Bringing Campaign Orchestration into the Flow of Work
+
+Modern marketing teams operate under relentless pressure — shorter campaign cycles, growing channel complexity, and an explosion of customer data. Yet the tools they rely on force them out of their natural workflow: they leave their collaboration platform to build segments in one system, switch to another for content approvals, and open yet another to configure journey flows. Each context switch introduces latency, errors, and lost institutional knowledge.
+
+This product eliminates that friction by embedding the **entire campaign lifecycle — from brief to live journey — directly inside Slack**, the platform where marketing teams already communicate, make decisions, and coordinate. Business users never leave the flow of work. They converse with intelligent agents that understand enterprise context, manipulate visual builders that stay bidirectionally synchronised, and approve workflows with a single click — all without opening a separate application.
+
+The result is not merely incremental efficiency. It is a **structural transformation** of how marketing campaigns are conceived, refined, and launched:
+
+- **Time-to-activation drops from days to minutes** — agents handle rule recommendation, audience evaluation, content generation, and journey orchestration autonomously, escalating only the decisions that require human judgement
+- **Institutional knowledge is captured, not lost** — every agent action, human decision, and approval is logged in a shared audit trail visible in both Slack and Data Cloud, creating a persistent campaign memory
+- **Non-technical business users gain AI superpowers** — Campaign Managers, Marketing Managers, and Content Specialists interact with LLM-powered agents through natural language, not query builders or code editors
+- **Cross-functional handoffs happen instantly** — agents route work across channels and stakeholders in real time, with full context preserved at every transition
+
+### 2.2 Slack as a First-Class Salesforce Surface
+
+Slack's acquisition by Salesforce positioned it as the connective tissue of the Customer 360 platform. This product realises that vision in a concrete, high-impact domain:
+
+- **Native to the employee's daily workspace** — Slack is already where teams discuss campaigns, share creative assets, and seek approvals. Agents meet employees where they are, not where the software wants them to be
+- **Deep integration with Data Cloud** — every agent action is grounded in real customer data from the Salesforce Data Cloud org, enriched with AI-generated insights. The platform doesn't just *display* data — it *reasons* over it
+- **Bidirectional interoperability** — Slack and Data 360 are not separate tools linked by notifications. They are two surfaces of a single application, sharing state, agents, and outcomes in real time. An action in one is instantly reflected in the other
+- **Human-in-the-loop by design** — agents never make consequential decisions alone. They recommend, generate, and present — but humans approve segments, sign off on content, and green-light journey flows. This trust architecture makes enterprise adoption viable
+
+### 2.3 Competitive Differentiation for Salesforce CRM
+
+This platform positions Salesforce distinctly ahead of competitors in several dimensions:
+
+| Dimension | Salesforce + This Product | Typical CRM Competitors |
+|-----------|--------------------------|------------------------|
+| **Agent-native workflow** | Five specialised AI agents orchestrate the full campaign lifecycle with autonomous handoffs | Bolt-on AI assistants that answer questions but don't *do* work |
+| **Conversational + Visual parity** | Slack (conversational) and Data 360 (visual) share the same agents, same state, same outcomes | Separate chat integrations with no state sync to the CRM |
+| **Enterprise-grounded AI** | Every LLM call is grounded in Data Cloud tables + enriched synthetic data — no hallucinated analytics | Generic AI models with superficial CRM context |
+| **In-the-flow-of-work execution** | Campaign Managers never leave Slack; every phase is actionable from within the conversation | Requires opening 3-4 separate tools to complete a campaign |
+| **Cross-stakeholder orchestration** | Agents route work across channels (#campaign-room → #segment-approval → #content-review) and roles (Campaign Manager → Marketing Manager → Content Specialist) automatically | Manual handoffs via email or task assignment |
+| **MuleSoft Agent Fabric ready** | All agents are registrable in the Agent Registry with A2A protocol cards, enabling broker orchestration at enterprise scale | No standardised agent interoperability framework |
+| **Audit & governance** | Every human and agent action is logged with actor, role, and timestamp — visible in both surfaces | Fragmented audit trails across disconnected tools |
+
+### 2.4 Strategic Value Proposition
+
+> **"What if your CRM didn't just store customer data — but actively orchestrated the work of the people who use it, right where they already collaborate?"**
+
+This product transforms Salesforce from a **system of record** into a **system of action** — one where AI agents and human experts collaborate in real time, grounded in enterprise truth, to deliver campaigns at the speed of conversation. It is not a feature addition; it is a category redefinition that leverages Salesforce's unique asset portfolio: **Data Cloud for context, Slack for collaboration, MuleSoft for agent fabric, and AI for orchestration**.
+
+For enterprises evaluating CRM platforms, this capability answers a decisive question: *Can your CRM help my team do the work, or does it only help them see the work?* This product ensures the answer is unequivocally the former.
+
+---
+
+## 3. Problem Statement
 
 Enterprise marketing campaigns involve multiple stakeholders (Campaign Managers, Marketing Managers, Content Specialists), multiple systems (CRM, data platforms, messaging channels), and multi-step approval workflows. Today these are stitched together manually, leading to:
 
@@ -445,7 +494,7 @@ This platform solves these by creating a **unified agent network** where AI agen
 `;
 
 const md2 = `
-### 3.2 Technology Stack
+### 4.2 Technology Stack
 
 | Layer | Technology |
 |-------|-----------|
@@ -459,9 +508,9 @@ const md2 = `
 
 ---
 
-## 4. Agents
+## 5. Agents
 
-### 4.1 Agent Inventory
+### 5.1 Agent Inventory
 
 | # | Agent Name | ID | Role | Primary Channel | Human Counterpart |
 |---|-----------|-----|------|-----------------|-------------------|
@@ -471,29 +520,29 @@ const md2 = `
 | 4 | Content Approval Agent | \`content_approval\` | Consent management, content enrichment, personalised content generation, content approval | \`#content-review\` | Senior Content Specialist |
 | 5 | Orchestration Strategy Agent | \`orchestration_strategy\` | Journey flow generation, multi-channel orchestration, flow approval | \`#campaign-room\` | Campaign Manager |
 
-### 4.2 Agent Capabilities Detail
+### 5.2 Agent Capabilities Detail
 
-#### 4.2.1 Marketing Strategy Agent
+#### 5.2.1 Marketing Strategy Agent
 **Purpose:** First agent in the chain. Receives the campaign brief from the Campaign Manager and translates it into actionable next steps.
 
 **Skills:** Parse campaign brief, search existing segments in Data Cloud, present matching segments, open campaign modal for structured data capture.
 
-#### 4.2.2 Segmentation & Activation Agent
+#### 5.2.2 Segmentation & Activation Agent
 **Purpose:** The workhorse agent. Manages the entire segment lifecycle and routes to downstream activation workflows.
 
 **Skills:** Rule Recommendation, Rule Interpretation (NL → exclusion rules), Member Evaluation (60 profiles via LLM), Analytics, Inspect, Preview, Slice Drill-down, Save/Send for Approval, Activation routing, Overlap Analysis.
 
-#### 4.2.3 Segment Approval Agent
+#### 5.2.3 Segment Approval Agent
 **Purpose:** Validates the segment from a marketing strategy perspective before activation.
 
 **Skills:** Review rules/audience/overlap, LLM-powered approval recommendation with confidence score, approve/reject buttons for Sr. Marketing Manager.
 
-#### 4.2.4 Content Approval Agent
+#### 5.2.4 Content Approval Agent
 **Purpose:** Manages content personalisation from enrichment field selection through LLM-generated content and approval.
 
 **Skills:** Consent Management, Content Enrichment, Content Generation (text + SVG offer image), Content Approval (read-only for specialist), Dynamic Insights.
 
-#### 4.2.5 Orchestration Strategy Agent
+#### 5.2.5 Orchestration Strategy Agent
 **Purpose:** Generates and manages the multi-channel journey flow — the final step before campaign launch.
 
 **Skills:** Flow Generation (LLM), Flow Rendering (interactive canvas), Event Configuration, Channel Affinity Splits, Flow Approval.
@@ -502,11 +551,11 @@ const md2 = `
 const md3pre = `
 ---
 
-## 5. End-to-End Workflow
+## 6. End-to-End Workflow
 `;
 
 const md4 = `
-### 5.2 Handoff Patterns
+### 6.2 Handoff Patterns
 
 #### Agent-to-Agent Handoffs
 
@@ -532,7 +581,7 @@ const md4 = `
 | Configure flow events | Campaign Manager | Human ↔ Agent | Data Cloud Flow Canvas |
 | Approve journey flow | Campaign Manager | Human → Agent | Slack or Data Cloud |
 
-### 5.3 Bidirectional Slack ↔ Data Cloud Interoperability
+### 6.3 Bidirectional Slack ↔ Data Cloud Interoperability
 
 | Action | Slack | Data Cloud | Sync Mechanism |
 |--------|-------|------------|----------------|
@@ -548,9 +597,9 @@ After any action in Data Cloud, the user is automatically navigated back to the 
 
 ---
 
-## 6. Data Model
+## 7. Data Model
 
-### 6.1 Entities
+### 7.1 Entities
 
 | Entity | Key Fields | Lifecycle |
 |--------|-----------|-----------|
@@ -559,7 +608,7 @@ After any action in Data Cloud, the user is automatically navigated back to the 
 | **Activation** | \`id\`, \`segment_id\`, \`status\`, \`consent\`, \`content\`, \`orchestration\`, \`audit_trail\` | Draft → Consent → Content → Orchestration → Complete |
 | **Orchestration** | \`activation_id\`, \`steps\`, \`status\`, \`strategy_prompt\` | Draft → Approved |
 
-### 6.2 Synthetic Data Engine
+### 7.2 Synthetic Data Engine
 
 The platform generates deterministic, hash-seeded synthetic data for **60 customer profiles** across five data categories:
 
@@ -571,7 +620,7 @@ The platform generates deterministic, hash-seeded synthetic data for **60 custom
 | **Channel Affinity** | Preferred channel, response rates, best contact time, contact frequency |
 | **AI Insights** | Purchase propensity, churn risk, CLV, sentiment, engagement trend, next best action |
 
-### 6.3 LLM Grounding
+### 7.3 LLM Grounding
 
 Every LLM call is grounded in a combination of:
 - **Real Data Cloud tables** — queried via SOQL through \`DataCloudClient\`
@@ -580,7 +629,7 @@ Every LLM call is grounded in a combination of:
 
 ---
 
-## 7. Non-Functional Requirements
+## 8. Non-Functional Requirements
 
 | Requirement | Target |
 |-------------|--------|
@@ -593,9 +642,9 @@ Every LLM call is grounded in a combination of:
 
 ---
 
-## 8. MuleSoft Agent Fabric Integration
+## 9. MuleSoft Agent Fabric Integration
 
-### 8.1 Overview
+### 9.1 Overview
 
 To operationalise this multi-agent network at enterprise scale, all five agents can be registered in the **MuleSoft Agent Fabric Agent Registry** within Anypoint Exchange. This enables:
 
@@ -604,7 +653,7 @@ To operationalise this multi-agent network at enterprise scale, all five agents 
 - **Governance** — Flex Gateway policies enforce PII detection, rate limiting, and authentication
 - **Observability** — Agent Visualizer provides a real-time map of agent interactions
 
-### 8.2 Agent Registration Metadata (A2A Agent Cards)
+### 9.2 Agent Registration Metadata (A2A Agent Cards)
 
 Each agent is registered using the **Agent-to-Agent (A2A) protocol v0.3.0** agent card:
 
@@ -622,7 +671,7 @@ Each agent is registered using the **Agent-to-Agent (A2A) protocol v0.3.0** agen
 | \`skills\` | Array of distinct capabilities | See per-agent cards below |
 | \`securitySchemes\` | Authentication methods | API key, OAuth, Slack tokens |
 
-### 8.3 Agent Cards for the Registry
+### 9.3 Agent Cards for the Registry
 
 #### Marketing Strategy Agent
 
@@ -717,7 +766,7 @@ Each agent is registered using the **Agent-to-Agent (A2A) protocol v0.3.0** agen
 }
 \`\`\`
 
-### 8.4 Agent Network YAML for the Broker
+### 9.4 Agent Network YAML for the Broker
 
 \`\`\`yaml
 brokers:
@@ -768,7 +817,7 @@ brokers:
       taskTimeoutSecs: 120
 \`\`\`
 
-### 8.5 Discovery Summary
+### 9.5 Discovery Summary
 
 | Metadata | Purpose |
 |----------|---------|
@@ -787,7 +836,7 @@ brokers:
 
 ---
 
-## 9. Success Metrics
+## 10. Success Metrics
 
 | Metric | Target |
 |--------|--------|
@@ -800,7 +849,7 @@ brokers:
 
 ---
 
-## 10. Glossary
+## 11. Glossary
 
 | Term | Definition |
 |------|-----------|
