@@ -672,8 +672,8 @@ function saveSegment() {
         body:JSON.stringify({id:segmentId!=='latest'?segmentId:undefined,name,description:desc,member_count:count,status:'Draft',
             rules:rulesPayload})
     }).then(r=>r.json()).then(d=>{
-        addBotMsg(`✅ Segment <strong>"${d.name}"</strong> saved!\n• Status: <strong>Draft</strong>\n• Members: <strong>${(d.member_count||0).toLocaleString()}</strong>`);
-        showActionButtons();
+        addBotMsg(`✅ Segment <strong>"${d.name}"</strong> saved!\n• Status: <strong>Draft</strong>\n• Members: <strong>${(d.member_count||0).toLocaleString()}</strong>\nRedirecting to Slack…`);
+        if (d.slack_redirect_url) setTimeout(function(){ window.location.href = d.slack_redirect_url; }, 1200);
     });
 }
 
