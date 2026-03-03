@@ -730,14 +730,28 @@ def api_save_rules(segment_id):
     return jsonify(segment or {})
 
 
-@flask_app.route("/api/segment/inspect", methods=["POST"])
-def api_segment_inspect():
-    """Inspect a person against the current segment using enriched profile data."""
-    data = request.json or {}
-    name = data.get("name", "").strip()
-    segment_id = data.get("segment_id", "latest")
-    if not name:
-        return jsonify({"error": "No name provided"}), 400
+EVALUATE_SEGMENT_MEMBERS_SYSTEM = """You are a Salesforce Data Cloud segmentation engine.
+Given a set of segment rules and a list of customer profiles with enriched attributes,
+determine which customers semantically match the segment criteria.
+
+A customer qualifies if their overall profile is a reasonable semantic fit for the
+segment intent expressed by the rules. Use fuzzy/semantic matching — for example:
+- "Churn Risk >= 0.5" means the customer should have elevated churn risk (High or
+  Very High label, or score above ~0.4 is close enough)
+- "Sentiment IN Very Positive, Positive" — Neutral customers who are otherwise a
+  strong fit should still qualify
+- "Product Category IN Fashion" — customers who browse related categories qualify
+
+Return ONLY a JSON array of qualifying customer names (strings). Example:
+["Priya Sharma", "James Carter", "Emily Chen"]
+"""
+
+
+@flask_app.route("/api/segment/<segment_id>/evaluate_members", methods=["POST"])
+def api_evaluate_segment_members(segment_id):
+    """Use LLM to semantically evaluate all profiles against segment rules."""
+    from modules.synthetic_data import get_enriched_profile, SEGMENT_MEMBER_NAMES
+
     segment = state.find_segment(segment_id)
     if not segment:
         current_id = state.get_current("segment_id")
@@ -745,7 +759,87 @@ def api_segment_inspect():
     if not segment:
         segments = state.list_segments()
         segment = segments[-1] if segments else None
-    from modules.synthetic_data import get_enriched_profile, format_enriched_context_for_llm
+
+    rules = (segment or {}).get("rules", {})
+    inclusion = rules.get("inclusion", [])
+    exclusion = rules.get("exclusion", [])
+
+    if not inclusion:
+        return jsonify({"members": [n for n in SEGMENT_MEMBER_NAMES]})
+
+    rules_text = "INCLUSION RULES:\n"
+    for r in inclusion:
+        rules_text += f"  - {r.get('field','')} {r.get('operator','>=')} {r.get('value','')}\n"
+    if exclusion:
+        rules_text += "EXCLUSION RULES:\n"
+        for r in exclusion:
+            rules_text += f"  - {r.get('field','')} {r.get('operator','>=')} {r.get('value','')}\n"
+
+    profiles_text = ""
+    for name in SEGMENT_MEMBER_NAMES:
+        pid = name.lower().replace(" ", "_")
+        p = get_enriched_profile(pid)
+        ai = p["ai_insights"]
+        ps = p["psychographics"]
+        ca = p["channel_affinity"]
+        ba = p["brand_affinity"]
+        cs = p["clickstream"]
+        profiles_text += (
+            f"\n{name}: Lifestyle={ps['lifestyle_segment']}, "
+            f"CLV=${ai['customer_lifetime_value']:,.0f} ({ai['clv_segment']}), "
+            f"Sentiment={ai['sentiment_label']}, "
+            f"Purchase Propensity={ai['purchase_propensity_label']} ({ai['purchase_propensity_score']:.0%}), "
+            f"Churn Risk={ai['churn_risk_label']} ({ai['churn_prediction_score']:.0%}), "
+            f"Channel={ca['preferred_channel']}, "
+            f"Price Sensitivity={ps['price_sensitivity']}, "
+            f"Brands={', '.join(list(ba['top_brands'].keys())[:3])}, "
+            f"Categories={', '.join(list(ba['top_product_categories'].keys())[:3])}, "
+            f"Decision Style={ps['decision_style']}, "
+            f"Discount Sensitivity={ai['discount_sensitivity']}, "
+            f"Engagement Trend={ai['engagement_trend']}, "
+            f"Sessions(30d)={cs['sessions_last_30d']}, "
+            f"Cart Abandonment={cs['cart_abandonment_rate_pct']:.0f}%"
+        )
+
+    user_prompt = f"SEGMENT RULES:\n{rules_text}\n\nCUSTOMER PROFILES:\n{profiles_text}\n\nReturn ONLY a JSON array of names that qualify."
+
+    qualifying_names = None
+    if llm.available:
+        try:
+            qualifying_names = llm.generate_json(EVALUATE_SEGMENT_MEMBERS_SYSTEM, user_prompt, max_tokens=1024)
+        except Exception as e:
+            logger.warning("LLM segment member evaluation failed: %s", e)
+
+    if not isinstance(qualifying_names, list):
+        qualifying_names = SEGMENT_MEMBER_NAMES[:20]
+
+    valid_names = [n for n in qualifying_names if n in SEGMENT_MEMBER_NAMES]
+
+    if segment:
+        segment["evaluated_members"] = valid_names
+        state.save_segment(segment)
+
+    return jsonify({"members": valid_names})
+
+
+@flask_app.route("/api/segment/inspect", methods=["POST"])
+def api_segment_inspect():
+    """Inspect: look up if the person is in the LLM-evaluated segment member list."""
+    data = request.json or {}
+    name = data.get("name", "").strip()
+    segment_id = data.get("segment_id", "latest")
+    if not name:
+        return jsonify({"error": "No name provided"}), 400
+
+    segment = state.find_segment(segment_id)
+    if not segment:
+        current_id = state.get_current("segment_id")
+        segment = state.get_segment(current_id) if current_id else None
+    if not segment:
+        segments = state.list_segments()
+        segment = segments[-1] if segments else None
+
+    from modules.synthetic_data import get_enriched_profile
     individual_id = name.lower().replace(" ", "_")
     p = get_enriched_profile(individual_id)
     ai = p["ai_insights"]
@@ -753,72 +847,36 @@ def api_segment_inspect():
     ca = p["channel_affinity"]
     ba = p["brand_affinity"]
     cs = p["clickstream"]
+
     profile_data = {
         "name": name,
         "lifestyle": ps["lifestyle_segment"],
-        "personality": ", ".join(ps["personality_traits"][:3]),
-        "interests": ", ".join(ps["interests"][:4]),
-        "values": ", ".join(ps["values"]),
-        "price_sensitivity": ps["price_sensitivity"],
-        "decision_style": ps["decision_style"],
-        "innovation_adoption": ps["innovation_adoption"],
-        "preferred_channel": ca["preferred_channel"],
-        "best_contact_time": ca["best_contact_time"],
-        "contact_frequency": ca["contact_frequency_preference"],
-        "top_brands": list(ba["top_brands"].keys())[:4],
-        "brand_loyalty": round(ba["brand_loyalty_score"], 2),
-        "top_categories": list(ba["top_product_categories"].keys())[:3],
-        "cross_sell": round(ba["cross_sell_propensity"], 2),
-        "purchase_propensity": ai["purchase_propensity_label"],
-        "purchase_propensity_score": ai["purchase_propensity_score"],
-        "churn_risk": ai["churn_risk_label"],
-        "churn_score": ai["churn_prediction_score"],
         "clv": round(ai["customer_lifetime_value"]),
         "clv_segment": ai["clv_segment"],
         "sentiment": ai["sentiment_label"],
+        "purchase_propensity": ai["purchase_propensity_label"],
+        "churn_risk": ai["churn_risk_label"],
+        "preferred_channel": ca["preferred_channel"],
+        "top_brands": ", ".join(list(ba["top_brands"].keys())[:3]),
+        "interests": ", ".join(ps["interests"][:3]),
         "engagement_trend": ai["engagement_trend"],
-        "next_best_action": ai["next_best_action"],
-        "discount_sensitivity": ai["discount_sensitivity"],
-        "sessions_30d": cs["sessions_last_30d"],
-        "page_views_30d": cs["total_page_views_30d"],
-        "cart_abandonment": round(cs["cart_abandonment_rate_pct"], 1),
-        "recent_searches": cs["recent_search_queries"][:3],
-        "categories_browsed": cs["categories_browsed"][:3],
     }
-    reasons = []
-    match_count = 0
-    total_rules = 0
-    if segment and segment.get("rules", {}).get("inclusion"):
-        for rule in segment["rules"]["inclusion"]:
-            field = rule.get("field", "").lower().strip()
-            profile_val = _inspect_field_value(field, profile_data, p)
-            rule_op = rule.get("operator", ">=")
-            rule_val = rule.get("value", "")
-            matches = _evaluate_rule(field, rule_op, rule_val, profile_data, p)
-            total_rules += 1
-            if matches:
-                match_count += 1
-            reasons.append({
-                "attribute": rule.get("field", ""),
-                "value": profile_val,
-                "rule_summary": f"{rule.get('field','')} {rule_op} {rule_val}" + (" — matches" if matches else " — does NOT match"),
-            })
-        qualifies = match_count >= max(1, (total_rules + 1) // 2) if total_rules > 0 else True
-    else:
-        reasons = [
-            {"attribute": "Purchase Propensity", "value": f"{ai['purchase_propensity_label']} ({ai['purchase_propensity_score']:.0%})", "rule_summary": "AI-derived propensity score"},
-            {"attribute": "CLV", "value": f"${ai['customer_lifetime_value']:,.0f} ({ai['clv_segment']})", "rule_summary": "Customer lifetime value segment"},
-            {"attribute": "Churn Risk", "value": f"{ai['churn_risk_label']} ({ai['churn_prediction_score']:.0%})", "rule_summary": "Predicted churn probability"},
-            {"attribute": "Lifestyle", "value": ps["lifestyle_segment"], "rule_summary": "Psychographic lifestyle segment"},
-            {"attribute": "Preferred Channel", "value": f"{ca['preferred_channel']} ({ca['best_contact_time']})", "rule_summary": "Channel affinity preference"},
-            {"attribute": "Top Brands", "value": ", ".join(list(ba["top_brands"].keys())[:3]), "rule_summary": "Brand affinity from browse/purchase data"},
-            {"attribute": "Sentiment", "value": f"{ai['sentiment_label']} | Trend: {ai['engagement_trend']}", "rule_summary": "AI-derived sentiment analysis"},
-            {"attribute": "Clickstream", "value": f"{cs['sessions_last_30d']} sessions, {cs['total_page_views_30d']} pages (30d)", "rule_summary": "Recent browsing activity"},
-        ]
-    result = {"found": qualifies, "reasons": reasons, "profile": profile_data}
-    if total_rules > 0:
-        result["match_score"] = f"{match_count}/{total_rules} rules matched"
-    return jsonify(result)
+
+    evaluated = (segment or {}).get("evaluated_members", [])
+    found = any(n.lower() == name.lower() for n in evaluated)
+
+    reasons = [
+        {"attribute": "Lifestyle Segment", "value": ps["lifestyle_segment"]},
+        {"attribute": "CLV", "value": f"${ai['customer_lifetime_value']:,.0f} ({ai['clv_segment']})"},
+        {"attribute": "Purchase Propensity", "value": f"{ai['purchase_propensity_label']} ({ai['purchase_propensity_score']:.0%})"},
+        {"attribute": "Churn Risk", "value": f"{ai['churn_risk_label']} ({ai['churn_prediction_score']:.0%})"},
+        {"attribute": "Sentiment", "value": ai["sentiment_label"]},
+        {"attribute": "Preferred Channel", "value": ca["preferred_channel"]},
+        {"attribute": "Top Brands", "value": ", ".join(list(ba["top_brands"].keys())[:3])},
+        {"attribute": "Engagement Trend", "value": ai["engagement_trend"]},
+    ]
+
+    return jsonify({"found": found, "reasons": reasons, "profile": profile_data})
 
 
 def _evaluate_rule(field: str, operator: str, rule_value: str, profile: dict, enrichment: dict) -> bool:
