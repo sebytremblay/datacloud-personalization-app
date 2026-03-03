@@ -122,6 +122,68 @@ AGENTS = {
     "orchestration_strategy": orch_agent,
 }
 
+
+# ---------------------------------------------------------------------------
+# Helpers for enriched-profile pivot computation
+# ---------------------------------------------------------------------------
+
+def _build_enriched_profiles(names: list, get_enriched_profile) -> list[dict]:
+    """Build flat enriched-profile dicts for all given names."""
+    profiles = []
+    for n in names:
+        pid = n.lower().replace(" ", "_")
+        p = get_enriched_profile(pid)
+        profiles.append({
+            "name": n,
+            "lifestyle": p["psychographics"]["lifestyle_segment"],
+            "purchasePropensity": p["ai_insights"]["purchase_propensity_label"],
+            "churnRisk": p["ai_insights"]["churn_risk_label"],
+            "clv": round(p["ai_insights"]["customer_lifetime_value"]),
+            "clvSegment": p["ai_insights"]["clv_segment"],
+            "sentiment": p["ai_insights"]["sentiment_label"],
+            "channel": p["channel_affinity"]["preferred_channel"],
+            "priceSensitivity": p["psychographics"]["price_sensitivity"],
+            "innovationAdoption": p["psychographics"]["innovation_adoption"],
+            "decisionStyle": p["psychographics"]["decision_style"],
+            "socialActivity": p["psychographics"]["social_activity_level"],
+            "engagementTrend": p["ai_insights"]["engagement_trend"],
+            "discountSensitivity": p["ai_insights"]["discount_sensitivity"],
+            "topBrands": ", ".join(list(p["brand_affinity"]["top_brands"].keys())[:3]),
+            "interests": ", ".join(p["psychographics"]["interests"][:3]),
+            "sessions30d": p["clickstream"]["sessions_last_30d"],
+            "cartAbandonment": round(p["clickstream"]["cart_abandonment_rate_pct"]),
+        })
+    return profiles
+
+
+_PIVOT_FIELD_MAP = {
+    "Lifestyle Segment": "lifestyle",
+    "Purchase Propensity": "purchasePropensity",
+    "Churn Risk": "churnRisk",
+    "CLV Segment": "clvSegment",
+    "Sentiment": "sentiment",
+    "Engagement Trend": "engagementTrend",
+    "Channel Preference": "channel",
+    "Price Sensitivity": "priceSensitivity",
+    "Innovation Adoption": "innovationAdoption",
+    "Decision Style": "decisionStyle",
+    "Social Activity": "socialActivity",
+}
+
+
+def _compute_pivot_data(profiles: list[dict]) -> dict:
+    """Compute pivot counts from actual enriched profile data."""
+    result = {}
+    for label, field in _PIVOT_FIELD_MAP.items():
+        counts: dict[str, int] = {}
+        for p in profiles:
+            val = str(p.get(field) or "Unknown")
+            counts[val] = counts.get(val, 0) + 1
+        if counts:
+            result[label] = counts
+    return result
+
+
 # ===================================================================
 # SLACK EVENT HANDLERS
 # ===================================================================
@@ -471,36 +533,9 @@ def segment_view(segment_id):
         return_channel = APPROVAL_CHANNEL
     elif from_ctx == "content":
         return_channel = CONTENT_CHANNEL
-    from modules.synthetic_data import (
-        POPULATION_PSYCHOGRAPHIC_DISTRIBUTION,
-        POPULATION_BRAND_AFFINITY,
-        POPULATION_CHANNEL_AFFINITY,
-        POPULATION_AI_INSIGHTS,
-        get_enriched_profile as _get_ep,
-        SEGMENT_MEMBER_NAMES,
-    )
-    _pdata = {}
-    for _lbl, _dist in POPULATION_PSYCHOGRAPHIC_DISTRIBUTION.items():
-        _pdata[_lbl] = _dist
-    for _lbl, _dist in POPULATION_CHANNEL_AFFINITY.items():
-        _pdata[_lbl] = _dist
-    for _lbl, _dist in POPULATION_AI_INSIGHTS.items():
-        _pdata[_lbl] = _dist
-    for _lbl, _dist in POPULATION_BRAND_AFFINITY.items():
-        if isinstance(list(_dist.values())[0], (int, float)):
-            _pdata[_lbl] = {k: (round(v * 100) if isinstance(v, float) and v < 1 else v) for k, v in _dist.items()}
-    _eprofiles = []
-    for _n in SEGMENT_MEMBER_NAMES[:10]:
-        _p = _get_ep(_n.lower().replace(" ", "_"))
-        _eprofiles.append({
-            "name": _n,
-            "lifestyle": _p["psychographics"]["lifestyle_segment"],
-            "clv": round(_p["ai_insights"]["customer_lifetime_value"]),
-            "sentiment": _p["ai_insights"]["sentiment_label"],
-            "channel": _p["channel_affinity"]["preferred_channel"],
-            "purchasePropensity": _p["ai_insights"]["purchase_propensity_label"],
-            "churnRisk": _p["ai_insights"]["churn_risk_label"],
-        })
+    from modules.synthetic_data import get_enriched_profile as _get_ep, SEGMENT_MEMBER_NAMES
+    _eprofiles = _build_enriched_profiles(SEGMENT_MEMBER_NAMES, _get_ep)
+    _pdata = _compute_pivot_data(_eprofiles)
     return render_template(
         "segment/view.html",
         segment=segment,
@@ -534,48 +569,12 @@ def segment_create():
     elif from_ctx == "content":
         return_channel = CONTENT_CHANNEL
     from modules.synthetic_data import (
-        POPULATION_PSYCHOGRAPHIC_DISTRIBUTION,
-        POPULATION_BRAND_AFFINITY,
-        POPULATION_CHANNEL_AFFINITY,
-        POPULATION_AI_INSIGHTS,
         get_enriched_profile,
         SEGMENT_MEMBER_NAMES,
     )
-    pivot_data = {}
-    for label, dist in POPULATION_PSYCHOGRAPHIC_DISTRIBUTION.items():
-        pivot_data[label] = dist
-    for label, dist in POPULATION_CHANNEL_AFFINITY.items():
-        pivot_data[label] = dist
-    for label, dist in POPULATION_AI_INSIGHTS.items():
-        pivot_data[label] = dist
-    for label, dist in POPULATION_BRAND_AFFINITY.items():
-        if isinstance(list(dist.values())[0], (int, float)):
-            pivot_data[label] = {k: (round(v * 100) if isinstance(v, float) and v < 1 else v) for k, v in dist.items()}
 
-    enriched_profiles = []
-    for n in SEGMENT_MEMBER_NAMES:
-        pid = n.lower().replace(" ", "_")
-        p = get_enriched_profile(pid)
-        enriched_profiles.append({
-            "name": n,
-            "lifestyle": p["psychographics"]["lifestyle_segment"],
-            "purchasePropensity": p["ai_insights"]["purchase_propensity_label"],
-            "churnRisk": p["ai_insights"]["churn_risk_label"],
-            "clv": round(p["ai_insights"]["customer_lifetime_value"]),
-            "clvSegment": p["ai_insights"]["clv_segment"],
-            "sentiment": p["ai_insights"]["sentiment_label"],
-            "channel": p["channel_affinity"]["preferred_channel"],
-            "priceSensitivity": p["psychographics"]["price_sensitivity"],
-            "innovationAdoption": p["psychographics"]["innovation_adoption"],
-            "decisionStyle": p["psychographics"]["decision_style"],
-            "socialActivity": p["psychographics"]["social_activity_level"],
-            "engagementTrend": p["ai_insights"]["engagement_trend"],
-            "discountSensitivity": p["ai_insights"]["discount_sensitivity"],
-            "topBrands": ", ".join(list(p["brand_affinity"]["top_brands"].keys())[:3]),
-            "interests": ", ".join(p["psychographics"]["interests"][:3]),
-            "sessions30d": p["clickstream"]["sessions_last_30d"],
-            "cartAbandonment": round(p["clickstream"]["cart_abandonment_rate_pct"]),
-        })
+    enriched_profiles = _build_enriched_profiles(SEGMENT_MEMBER_NAMES, get_enriched_profile)
+    pivot_data = _compute_pivot_data(enriched_profiles)
 
     return render_template(
         "segment/create.html",
@@ -642,8 +641,10 @@ def activation_content(activation_id):
     enrichment_fields = content_data.get("fields") or content_data.get("enrichment_fields")
     if not enrichment_fields:
         enrichment_fields = ["Name", "Loyalty Tier", "CLV", "Preferred Channel", "Lifestyle Segment", "Sentiment", "Purchase Intent"]
-    from modules.synthetic_data import build_enriched_member_list
-    sample_contacts = build_enriched_member_list(10)
+    from modules.synthetic_data import build_enriched_member_list, SEGMENT_MEMBER_NAMES
+    evaluated = (segment or {}).get("evaluated_members", [])
+    contact_names = evaluated if evaluated else list(SEGMENT_MEMBER_NAMES)
+    sample_contacts = build_enriched_member_list(count=len(contact_names), names=contact_names)
     return render_template(
         "activation/content.html",
         activation=activation,
@@ -735,12 +736,15 @@ Given a set of segment rules and a list of customer profiles with enriched attri
 determine which customers semantically match the segment criteria.
 
 A customer qualifies if their overall profile is a reasonable semantic fit for the
-segment intent expressed by the rules. Use fuzzy/semantic matching — for example:
+segment intent expressed by the rules. Use broad, inclusive semantic matching — for example:
 - "Churn Risk >= 0.5" means the customer should have elevated churn risk (High or
   Very High label, or score above ~0.4 is close enough)
 - "Sentiment IN Very Positive, Positive" — Neutral customers who are otherwise a
   strong fit should still qualify
 - "Product Category IN Fashion" — customers who browse related categories qualify
+
+Be generous with inclusion — when a profile is a partial or borderline match, include them.
+Marketing segments benefit from larger audiences.
 
 Return ONLY a JSON array of qualifying customer names (strings). Example:
 ["Priya Sharma", "James Carter", "Emily Chen"]
@@ -806,7 +810,7 @@ def api_evaluate_segment_members(segment_id):
     qualifying_names = None
     if llm.available:
         try:
-            qualifying_names = llm.generate_json(EVALUATE_SEGMENT_MEMBERS_SYSTEM, user_prompt, max_tokens=1024)
+            qualifying_names = llm.generate_json(EVALUATE_SEGMENT_MEMBERS_SYSTEM, user_prompt, max_tokens=2048)
         except Exception as e:
             logger.warning("LLM segment member evaluation failed: %s", e)
 

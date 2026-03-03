@@ -509,13 +509,20 @@ SEGMENT_MEMBER_NAMES = [
     "Marco Rossi", "Ananya Gupta", "Thomas Anderson", "Mei Lin", "Daniel Osei",
     "Isabella Santos", "Alex Johansson", "Sakura Yamamoto", "Ahmed Hassan",
     "Victoria Palmer", "Ravi Krishnan",
+    "Zara Williams", "Ethan Moore", "Leila Bakhtiari", "Kwame Mensah", "Sofia Reyes",
+    "Tariq Nasser", "Hana Novak", "Derek Chang", "Mila Kozlov", "Nadia El-Amin",
+    "Oscar Fernandez", "Aya Taniguchi", "Felix Braun", "Rashida Okonkwo", "Ben Gallagher",
+    "Sana Mirza", "Tomoko Ishida", "Gabriel Costa", "Elena Vasquez", "Arjun Mehta",
+    "Clara Lindqvist", "Pierre Moreau", "Dina Abboud", "Kofi Adu", "Iris Papadopoulos",
+    "Ryan Kapoor", "Juliette Fontaine", "Samuel Njoroge", "Yara Mahmoud", "Liam O'Brien",
 ]
 
 
-def build_enriched_member_list(count: int = 10) -> list[dict]:
+def build_enriched_member_list(count: int = 10, names: list[str] | None = None) -> list[dict]:
     """Build a list of enriched member dicts from synthetic data (single source for Slack & DC)."""
+    source = names if names else SEGMENT_MEMBER_NAMES
     members = []
-    for name in SEGMENT_MEMBER_NAMES[:count]:
+    for name in source[:count]:
         pid = name.lower().replace(" ", "_")
         p = get_enriched_profile(pid)
         ai = p["ai_insights"]

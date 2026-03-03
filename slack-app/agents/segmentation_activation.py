@@ -277,9 +277,6 @@ class SegmentationActivationAgent(BaseAgent):
 
         recommended_rules = self._recommend_rules(brief)
 
-        # Try to get real member count from Data Cloud
-        member_count = self._dc_member_count(recommended_rules) or 14592
-
         seg_name = self._generate_segment_name(brief)
 
         segment = self.state.save_segment({
@@ -288,10 +285,16 @@ class SegmentationActivationAgent(BaseAgent):
             "description": "Auto-generated segment from campaign brief",
             "campaign_id": campaign_id,
             "rules": recommended_rules,
-            "member_count": member_count,
+            "member_count": 0,
             "status": "Creating",
         })
         self.state.set_current("segment_id", segment_id)
+
+        self._ensure_evaluated_members(segment)
+        member_count = len((segment or {}).get("evaluated_members", []))
+        if segment:
+            segment["member_count"] = member_count
+            self.state.save_segment(segment)
 
         url = f"{self.app_url}/segment/create?campaign={campaign_id or ''}&segment={segment_id}"
 
@@ -315,7 +318,7 @@ class SegmentationActivationAgent(BaseAgent):
         blocks.extend([
             self._divider(),
             self._section(
-                f"👥 *Estimated Audience:* {member_count:,} individuals (from Data Cloud)\n"
+                f"👥 *Segment Members:* {member_count} (LLM-evaluated)\n"
                 f"You can add more rules, set publish frequency, and preview the audience in the Segment Builder.\n"
                 f"🔗 <{url}|Open Segment Builder in Data Cloud>"
             ),
@@ -496,37 +499,47 @@ class SegmentationActivationAgent(BaseAgent):
             return None
 
     def _post_analytics(self, channel, segment_id, segment, analytics, selected_pivots, live_pivots=None):
-        from modules.synthetic_data import (
-            POPULATION_PSYCHOGRAPHIC_DISTRIBUTION,
-            POPULATION_BRAND_AFFINITY,
-            POPULATION_CHANNEL_AFFINITY,
-            POPULATION_AI_INSIGHTS,
-        )
-        fallback_pivots = {
-            "Purchase Intent": {"High": 35, "Medium": 40, "Low": 25},
-            "Loyalty Tier": {"Gold": 20, "Silver": 45, "Bronze": 35},
-            "Churn Risk": {"Low": 50, "Medium": 30, "High": 20},
+        from modules.synthetic_data import get_enriched_profile, SEGMENT_MEMBER_NAMES
+
+        self._ensure_evaluated_members(segment)
+        evaluated = (segment or {}).get("evaluated_members", [])
+        member_names = [n for n in evaluated if n in SEGMENT_MEMBER_NAMES] if evaluated else list(SEGMENT_MEMBER_NAMES)
+
+        field_map = {
+            "Lifestyle Segment": lambda p: p["psychographics"]["lifestyle_segment"],
+            "Purchase Propensity": lambda p: p["ai_insights"]["purchase_propensity_label"],
+            "Churn Risk": lambda p: p["ai_insights"]["churn_risk_label"],
+            "CLV Segment": lambda p: p["ai_insights"]["clv_segment"],
+            "Sentiment": lambda p: p["ai_insights"]["sentiment_label"],
+            "Engagement Trend": lambda p: p["ai_insights"]["engagement_trend"],
+            "Channel Preference": lambda p: p["channel_affinity"]["preferred_channel"],
+            "Price Sensitivity": lambda p: p["psychographics"]["price_sensitivity"],
+            "Innovation Adoption": lambda p: p["psychographics"]["innovation_adoption"],
+            "Decision Style": lambda p: p["psychographics"]["decision_style"],
+            "Social Activity": lambda p: p["psychographics"]["social_activity_level"],
         }
-        for label, dist in POPULATION_PSYCHOGRAPHIC_DISTRIBUTION.items():
-            fallback_pivots[label] = dist
-        for label, dist in POPULATION_BRAND_AFFINITY.items():
-            if isinstance(list(dist.values())[0], (int, float)):
-                fallback_pivots[label] = {k: (round(v * 100) if isinstance(v, float) and v < 1 else v) for k, v in dist.items()}
-        for label, dist in POPULATION_CHANNEL_AFFINITY.items():
-            fallback_pivots[label] = dist
-        for label, dist in POPULATION_AI_INSIGHTS.items():
-            fallback_pivots[label] = dist
+        member_pivots = {}
+        for label, getter in field_map.items():
+            counts = {}
+            for name in member_names:
+                pid = name.lower().replace(" ", "_")
+                p = get_enriched_profile(pid)
+                val = getter(p)
+                counts[val] = counts.get(val, 0) + 1
+            if counts:
+                member_pivots[label] = counts
 
         all_pivots = {}
         if live_pivots:
             all_pivots.update(live_pivots)
-        all_pivots.update({k: v for k, v in fallback_pivots.items() if k not in all_pivots})
+        all_pivots.update({k: v for k, v in member_pivots.items() if k not in all_pivots})
 
-        data_source = "Data Cloud (Live)" if live_pivots else "Estimated"
+        data_source = "Data Cloud (Live)" if live_pivots else "Segment Members"
 
+        member_count = len(member_names) if member_names else analytics.get('total_members', 0)
         blocks = [
             self._header(f"📊 Segment Analytics: {segment['name'] if segment else ''}"),
-            self._section(f"👥 *Total Members:* {analytics.get('total_members', 0):,}  •  _Source: {data_source}_"),
+            self._section(f"👥 *Total Segment Members:* {member_count}  •  _Source: {data_source}_"),
             self._divider(),
         ]
 
@@ -822,8 +835,8 @@ class SegmentationActivationAgent(BaseAgent):
         segment_id = segment["id"]
 
         segment["status"] = "Draft"
-        if not segment.get("member_count"):
-            segment["member_count"] = self._dc_member_count(segment.get("rules")) or 14592
+        self._ensure_evaluated_members(segment)
+        segment["member_count"] = len((segment or {}).get("evaluated_members", []))
         segment["audit_trail"] = segment.get("audit_trail", [])
         if not segment["audit_trail"]:
             segment["audit_trail"].append({

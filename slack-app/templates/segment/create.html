@@ -166,24 +166,61 @@ function normalizeRuleFromApi(r, i, prefix) {
     };
 }
 
-const pivotData = {{ pivot_data | tojson | safe }};
+let pivotData = {{ pivot_data | tojson | safe }};
 const pivotNames = Object.keys(pivotData);
 
 const allProfiles = {{ enriched_profiles | tojson | safe }};
-let segmentMembers = [];
+let segmentMembers = allProfiles.slice();
 let evaluating = false;
 
+function computePivotData(profiles) {
+    const pivotFieldMap = {
+        'Lifestyle Segment': 'lifestyle', 'Purchase Propensity': 'purchasePropensity',
+        'Churn Risk': 'churnRisk', 'CLV Segment': 'clvSegment', 'Sentiment': 'sentiment',
+        'Engagement Trend': 'engagementTrend', 'Channel Preference': 'channel',
+        'Best Contact Time': 'bestContactTime', 'Price Sensitivity': 'priceSensitivity',
+        'Innovation Adoption': 'innovationAdoption', 'Decision Style': 'decisionStyle',
+        'Social Activity': 'socialActivity',
+    };
+    const result = {};
+    for (const [piv, field] of Object.entries(pivotFieldMap)) {
+        const counts = {};
+        profiles.forEach(p => {
+            const val = String(p[field] || 'Unknown');
+            counts[val] = (counts[val] || 0) + 1;
+        });
+        if (Object.keys(counts).length > 0) result[piv] = counts;
+    }
+    return result;
+}
+
 function evaluateMembers() {
-    if (rules.length === 0) { segmentMembers = allProfiles.slice(); return Promise.resolve(); }
+    if (rules.length === 0) { segmentMembers = allProfiles.slice(); pivotData = computePivotData(segmentMembers); updateAudienceCount(); refreshChartsIfVisible(); return Promise.resolve(); }
     evaluating = true;
     return fetch(`/api/segment/${segmentId}/evaluate_members`, {method:'POST', headers:{'Content-Type':'application/json'}})
         .then(r => r.json())
         .then(d => {
             const memberNames = (d.members || []).map(n => n.toLowerCase());
             segmentMembers = allProfiles.filter(p => memberNames.includes(p.name.toLowerCase()));
+            if (segmentMembers.length === 0) segmentMembers = allProfiles.slice();
+            pivotData = computePivotData(segmentMembers);
+            updateAudienceCount();
+            refreshChartsIfVisible();
             evaluating = false;
         })
-        .catch(() => { segmentMembers = allProfiles.slice(); evaluating = false; });
+        .catch(() => { segmentMembers = allProfiles.slice(); pivotData = computePivotData(segmentMembers); updateAudienceCount(); refreshChartsIfVisible(); evaluating = false; });
+}
+
+function updateAudienceCount() {
+    document.getElementById('audience-count').textContent = segmentMembers.length.toLocaleString();
+}
+
+function refreshChartsIfVisible() {
+    const sec = document.getElementById('analytics-section');
+    if (sec && sec.style.display !== 'none') {
+        const sels = Array.from(sec.querySelectorAll('.pivot-select')).map(s => s.value);
+        if (sels.length > 0) renderAnalyticsCharts(sels);
+    }
 }
 
 async function loadRules() {
@@ -210,7 +247,6 @@ async function loadRules() {
     } catch(e) {}
     renderRules();
     renderExclusionRules();
-    recalcAudience();
     showActionButtons();
     evaluateMembers();
 }
@@ -399,8 +435,9 @@ function deleteRule(id) {
     const rule = rules.find(r => r.id === id);
     if (!rule) return;
     rules = rules.filter(r => r.id !== id);
-    renderRules(); recalcAudience(); syncRules();
-    addBotMsg(`🗑️ Removed: <strong>${rule.field}</strong>. Audience: <strong>${recalcAudience().toLocaleString()}</strong>.`);
+    renderRules(); syncRules();
+    addBotMsg(`🗑️ Removed: <strong>${rule.field}</strong>. Re-evaluating segment…`);
+    evaluateMembers().then(() => addBotMsg(`📊 Segment members: <strong>${segmentMembers.length}</strong>`));
     showActionButtons();
     scheduleOverlapRefresh();
 }
@@ -590,20 +627,17 @@ function showSliceMembers(pivot, label, pct) {
         'Social Activity': 'socialActivity',
     };
     const field = pivotFieldMap[pivot];
-    const src = segmentMembers.length > 0 ? segmentMembers : allProfiles;
     let filtered;
     if (field) {
-        filtered = src.filter(p => String(p[field] || '').toLowerCase() === label.toLowerCase());
+        filtered = segmentMembers.filter(p => String(p[field] || '').toLowerCase() === label.toLowerCase());
     } else {
-        filtered = src.filter(p => {
+        filtered = segmentMembers.filter(p => {
             const vals = Object.values(p).map(v => String(v).toLowerCase());
             return vals.some(v => v.includes(label.toLowerCase()));
         });
     }
     if (!filtered.length) {
-        const rng = label.length + pivot.length;
-        const start = rng % Math.max(1, src.length - 10);
-        filtered = src.slice(start, start + 10);
+        filtered = segmentMembers.slice(0, 10);
     }
     filtered = filtered.slice(0, 10);
     const sec = document.getElementById('slice-members'); sec.style.display = 'block';
@@ -629,7 +663,7 @@ function showSliceMembers(pivot, label, pct) {
 function saveSegment() {
     syncRules();
     const name=document.getElementById('seg-name').value, desc=document.getElementById('seg-desc').value;
-    const count = recalcAudience();
+    const count = segmentMembers.length;
     const rulesPayload = {
         inclusion: rules.map(r=>({field:r.field,operator:r.op,value:String(r.value),type:r.type,min:r.min,max:r.max,step:r.step,unit:r.unit})),
         exclusion: exclusionRules.map(r=>({field:r.field,operator:r.op,value:String(r.value),type:r.type,min:r.min,max:r.max,step:r.step,unit:r.unit})),
@@ -647,7 +681,7 @@ function sendSegmentForApproval() {
     addBotMsg("📤 Saving segment and sending for approval…");
     syncRules();
     const name=document.getElementById('seg-name').value, desc=document.getElementById('seg-desc').value;
-    const count = recalcAudience();
+    const count = segmentMembers.length;
     const rulesPayload = {
         inclusion: rules.map(r=>({field:r.field,operator:r.op,value:String(r.value),type:r.type,min:r.min,max:r.max,step:r.step,unit:r.unit})),
         exclusion: exclusionRules.map(r=>({field:r.field,operator:r.op,value:String(r.value),type:r.type,min:r.min,max:r.max,step:r.step,unit:r.unit})),
@@ -742,12 +776,14 @@ function sendAgentMsg() {
         });
         if (addedInc.length > 0 || addedExc.length > 0) {
             renderRules(); renderExclusionRules(); syncRules();
-            const count = recalcAudience();
             let msg = '';
             if (addedInc.length > 0) msg += `Added ${addedInc.length} inclusion rule(s):\n• ${addedInc.join('\n• ')}\n`;
             if (addedExc.length > 0) msg += `Added ${addedExc.length} exclusion rule(s):\n• ${addedExc.join('\n• ')}\n`;
-            msg += `\nAudience: <strong>${count.toLocaleString()} members</strong>.`;
+            msg += `\nEvaluating segment members…`;
             addBotMsg(msg);
+            evaluateMembers().then(() => {
+                addBotMsg(`📊 Segment members: <strong>${segmentMembers.length}</strong>`);
+            });
             checkOverlapPrompt();
         } else {
             const p = findProfile(text);
