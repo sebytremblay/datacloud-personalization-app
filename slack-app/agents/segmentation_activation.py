@@ -361,9 +361,7 @@ class SegmentationActivationAgent(BaseAgent):
         if segment:
             segment_id = segment["id"]
 
-        inspect_text = self._llm_inspect(name.strip(), segment)
-        if not inspect_text:
-            inspect_text = self._fallback_inspect(name.strip(), segment)
+        inspect_text = self._lookup_inspect(name.strip(), segment)
 
         blocks = [
             self._header(f"🔎 Inspect Result: {name.strip()}"),
@@ -374,62 +372,15 @@ class SegmentationActivationAgent(BaseAgent):
         blocks.extend(self._segment_action_blocks(segment_id))
         self.post(channel, text=f"Inspect result for {name.strip()}", blocks=blocks)
 
-    def _llm_inspect(self, name: str, segment: dict | None) -> str | None:
-        if not self.llm or not self.llm.available or not segment:
-            return None
-        rules = segment.get("rules", {}).get("inclusion", [])
-        rules_text = json.dumps(rules, default=str)
-
-        from modules.synthetic_data import format_enriched_context_for_llm
-        dc_context = ""
-        individual_id = name.strip().lower().replace(" ", "_")
-        if self.dc and self.dc.connected:
-            try:
-                samples = self.dc.sample_individuals(limit=5)
-                if samples:
-                    matching = [s for s in samples if name.lower() in f"{s.get('first_name','')} {s.get('last_name','')}".lower()]
-                    if matching:
-                        profile = matching[0]
-                        individual_id = profile["id"]
-                        dc_context = self.dc.format_enriched_individual_context(individual_id)
-                    else:
-                        dc_context = (
-                            f"Person '{name}' not found by exact match in Data Cloud.\n"
-                            f"Generating enriched profile based on name hash:\n\n"
-                            + format_enriched_context_for_llm(individual_id)
-                        )
-            except Exception as e:
-                logger.warning("DC inspect lookup failed: %s", e)
-        if not dc_context:
-            dc_context = format_enriched_context_for_llm(individual_id)
-
-        try:
-            result = self.llm.generate_json_with_context(
-                INSPECT_PERSON_SYSTEM,
-                f"Person: {name}\nSegment: {segment.get('name', '')}\nInclusion rules: {rules_text}",
-                data_context=dc_context,
-            )
-            if not result or not isinstance(result, dict):
-                return None
-            found = result.get("found", True)
-            reasons = result.get("reasons", [])
-            if found:
-                lines = [f"✅ *{name}* exists in segment *{segment.get('name', 'N/A')}*\n", "*Why they qualify:*"]
-                for r in reasons:
-                    lines.append(f"• {r.get('attribute', '')}: `{r.get('value', '')}` ({r.get('rule_summary', '')})")
-                return "\n".join(lines)
-            else:
-                lines = [f"❌ *{name}* was not found in this segment.\n", "*Why they don't qualify:*"]
-                for r in reasons:
-                    lines.append(f"• {r.get('attribute', '')}: `{r.get('value', '')}` ({r.get('rule_summary', '')})")
-                return "\n".join(lines)
-        except Exception as e:
-            logger.exception("LLM inspect failed: %s", e)
-            return None
-
-    def _fallback_inspect(self, name: str, segment: dict | None) -> str:
+    def _lookup_inspect(self, name: str, segment: dict | None) -> str:
+        """Check if the person is in the LLM-evaluated segment member list."""
         from modules.synthetic_data import get_enriched_profile
+
+        self._ensure_evaluated_members(segment)
+        evaluated = (segment or {}).get("evaluated_members", [])
+        found = any(n.lower() == name.lower() for n in evaluated)
         seg_name = segment["name"] if segment else "N/A"
+
         individual_id = name.strip().lower().replace(" ", "_")
         p = get_enriched_profile(individual_id)
         ai = p["ai_insights"]
@@ -437,18 +388,28 @@ class SegmentationActivationAgent(BaseAgent):
         ca = p["channel_affinity"]
         ba = p["brand_affinity"]
         cs = p["clickstream"]
-        return (
-            f"✅ *{name}* exists in segment *{seg_name}*\n\n"
-            f"*Why they qualify:*\n"
-            f"• Purchase Propensity: `{ai['purchase_propensity_label']}` ({ai['purchase_propensity_score']:.0%})\n"
-            f"• CLV: `${ai['customer_lifetime_value']:,.0f}` ({ai['clv_segment']} segment)\n"
-            f"• Churn Risk: `{ai['churn_risk_label']}` ({ai['churn_prediction_score']:.0%})\n"
+
+        profile_lines = (
             f"• Lifestyle: `{ps['lifestyle_segment']}`\n"
+            f"• Purchase Propensity: `{ai['purchase_propensity_label']}` ({ai['purchase_propensity_score']:.0%})\n"
+            f"• CLV: `${ai['customer_lifetime_value']:,.0f}` ({ai['clv_segment']})\n"
+            f"• Churn Risk: `{ai['churn_risk_label']}` ({ai['churn_prediction_score']:.0%})\n"
+            f"• Sentiment: `{ai['sentiment_label']}` | Trend: `{ai['engagement_trend']}`\n"
             f"• Preferred Channel: `{ca['preferred_channel']}` | Best Time: {ca['best_contact_time']}\n"
             f"• Top Brands: `{', '.join(list(ba['top_brands'].keys())[:3])}`\n"
-            f"• Sentiment: `{ai['sentiment_label']}` | Engagement Trend: `{ai['engagement_trend']}`\n"
             f"• Sessions (30d): `{cs['sessions_last_30d']}` | Pages: `{cs['total_page_views_30d']}`"
         )
+
+        if found:
+            return (
+                f"✅ *{name}* is present in segment *{seg_name}*\n\n"
+                f"*Profile summary:*\n{profile_lines}"
+            )
+        else:
+            return (
+                f"❌ *{name}* is not present in segment *{seg_name}*\n\n"
+                f"*Profile summary:*\n{profile_lines}"
+            )
 
     # ------------------------------------------------------------------
     # Analyse — grounded in Data Cloud pivots
@@ -615,10 +576,13 @@ class SegmentationActivationAgent(BaseAgent):
         parts = value.split("|")
         segment_id, pivot, slice_label = parts[0], parts[1], parts[2]
 
+        segment = self.state.find_segment(segment_id) if segment_id else None
+        self._ensure_evaluated_members(segment)
+
         members = self._dc_sample_for_slice(pivot, slice_label)
 
         if not members:
-            members = self._enriched_sample_for_slice(pivot, slice_label)
+            members = self._enriched_sample_for_slice(pivot, slice_label, segment)
 
         member_list = "\n".join(f"• {m}" for m in members[:10])
 
@@ -656,10 +620,39 @@ class SegmentationActivationAgent(BaseAgent):
             logger.warning("DC sample for slice failed: %s", e)
         return None
 
-    def _enriched_sample_for_slice(self, pivot: str, slice_label: str) -> list[str]:
+    def _ensure_evaluated_members(self, segment: dict | None):
+        """If the segment has no evaluated_members, run LLM evaluation now."""
+        if not segment:
+            return
+        if segment.get("evaluated_members"):
+            return
+        rules = segment.get("rules", {}).get("inclusion", [])
+        if not rules:
+            from modules.synthetic_data import SEGMENT_MEMBER_NAMES
+            segment["evaluated_members"] = list(SEGMENT_MEMBER_NAMES)
+            self.state.save_segment(segment)
+            return
+        try:
+            import requests as _req
+            app_url = self.app_url or ""
+            if app_url:
+                resp = _req.post(f"{app_url}/api/segment/{segment['id']}/evaluate_members", json={}, timeout=30)
+                if resp.ok:
+                    data = resp.json()
+                    segment["evaluated_members"] = data.get("members", [])
+                    self.state.save_segment(segment)
+                    return
+        except Exception as e:
+            logger.warning("Evaluate members call failed: %s", e)
+        from modules.synthetic_data import SEGMENT_MEMBER_NAMES
+        segment["evaluated_members"] = list(SEGMENT_MEMBER_NAMES)
+        self.state.save_segment(segment)
+
+    def _enriched_sample_for_slice(self, pivot: str, slice_label: str, segment: dict | None = None) -> list[str]:
         """Generate 10 enriched sample members for a given pivot/slice using synthetic data."""
         from modules.synthetic_data import get_enriched_profile, SEGMENT_MEMBER_NAMES
-        names = SEGMENT_MEMBER_NAMES
+        evaluated = (segment or {}).get("evaluated_members", [])
+        names = [n for n in SEGMENT_MEMBER_NAMES if n in evaluated] if evaluated else SEGMENT_MEMBER_NAMES
         field_map = {
             "Lifestyle Segment": lambda p: p["psychographics"]["lifestyle_segment"],
             "Purchase Propensity": lambda p: p["ai_insights"]["purchase_propensity_label"],
