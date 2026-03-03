@@ -136,11 +136,15 @@ def _build_enriched_profiles(names: list, get_enriched_profile) -> list[dict]:
         profiles.append({
             "name": n,
             "lifestyle": p["psychographics"]["lifestyle_segment"],
+            "lifestyleQuotient": p["psychographics"]["lifestyle_quotient"],
             "purchasePropensity": p["ai_insights"]["purchase_propensity_label"],
             "churnRisk": p["ai_insights"]["churn_risk_label"],
             "clv": round(p["ai_insights"]["customer_lifetime_value"]),
             "clvSegment": p["ai_insights"]["clv_segment"],
-            "sentiment": p["ai_insights"]["sentiment_label"],
+            "ltvScore": p["ai_insights"]["ltv_score"],
+            "sentimentEmotion": p["ai_insights"]["sentiment_emotion"],
+            "sentimentPolarity": p["ai_insights"]["sentiment_polarity"],
+            "sentiment": p["ai_insights"]["sentiment_emotion"],
             "channel": p["channel_affinity"]["preferred_channel"],
             "priceSensitivity": p["psychographics"]["price_sensitivity"],
             "innovationAdoption": p["psychographics"]["innovation_adoption"],
@@ -148,8 +152,12 @@ def _build_enriched_profiles(names: list, get_enriched_profile) -> list[dict]:
             "socialActivity": p["psychographics"]["social_activity_level"],
             "engagementTrend": p["ai_insights"]["engagement_trend"],
             "discountSensitivity": p["ai_insights"]["discount_sensitivity"],
+            "urgencyLevel": p["psychographics"]["urgency_level"],
+            "productComparisonStyle": p["psychographics"]["product_comparison_style"],
             "topBrands": ", ".join(list(p["brand_affinity"]["top_brands"].keys())[:3]),
+            "topCategories": ", ".join(list(p["brand_affinity"]["top_product_categories"].keys())[:3]),
             "interests": ", ".join(p["psychographics"]["interests"][:3]),
+            "hobbies": ", ".join(p["psychographics"]["hobbies"][:2]),
             "sessions30d": p["clickstream"]["sessions_last_30d"],
             "cartAbandonment": round(p["clickstream"]["cart_abandonment_rate_pct"]),
         })
@@ -161,13 +169,16 @@ _PIVOT_FIELD_MAP = {
     "Purchase Propensity": "purchasePropensity",
     "Churn Risk": "churnRisk",
     "CLV Segment": "clvSegment",
-    "Sentiment": "sentiment",
+    "Sentiment Emotion": "sentimentEmotion",
+    "Sentiment Polarity": "sentimentPolarity",
     "Engagement Trend": "engagementTrend",
     "Channel Preference": "channel",
     "Price Sensitivity": "priceSensitivity",
     "Innovation Adoption": "innovationAdoption",
     "Decision Style": "decisionStyle",
     "Social Activity": "socialActivity",
+    "Urgency Level": "urgencyLevel",
+    "Product Comparison Style": "productComparisonStyle",
 }
 
 
@@ -803,28 +814,40 @@ def api_segment_inspect():
     profile_data = {
         "name": name,
         "lifestyle": ps["lifestyle_segment"],
+        "lifestyle_quotient": ps["lifestyle_quotient"],
         "clv": round(ai["customer_lifetime_value"]),
         "clv_segment": ai["clv_segment"],
-        "sentiment": ai["sentiment_label"],
+        "ltv_score": ai["ltv_score"],
+        "sentiment_emotion": ai["sentiment_emotion"],
+        "sentiment_polarity": ai["sentiment_polarity"],
         "purchase_propensity": ai["purchase_propensity_label"],
         "churn_risk": ai["churn_risk_label"],
         "preferred_channel": ca["preferred_channel"],
         "top_brands": ", ".join(list(ba["top_brands"].keys())[:3]),
+        "top_categories": ", ".join(list(ba["top_product_categories"].keys())[:3]),
         "interests": ", ".join(ps["interests"][:3]),
+        "hobbies": ", ".join(ps["hobbies"][:2]),
         "engagement_trend": ai["engagement_trend"],
+        "urgency_level": ps["urgency_level"],
+        "product_comparison_style": ps["product_comparison_style"],
+        "price_sensitivity": ps["price_sensitivity"],
     }
 
     evaluated = (segment or {}).get("evaluated_members", [])
     found = any(n.lower() == name.lower() for n in evaluated)
 
     reasons = [
-        {"attribute": "Lifestyle Segment", "value": ps["lifestyle_segment"]},
-        {"attribute": "CLV", "value": f"${ai['customer_lifetime_value']:,.0f} ({ai['clv_segment']})"},
+        {"attribute": "Lifestyle Segment", "value": f"{ps['lifestyle_segment']} (quotient: {ps['lifestyle_quotient']}/100)"},
+        {"attribute": "CLV", "value": f"${ai['customer_lifetime_value']:,.0f} ({ai['clv_segment']})  |  LTV Score: {ai['ltv_score']}/100"},
         {"attribute": "Purchase Propensity", "value": f"{ai['purchase_propensity_label']} ({ai['purchase_propensity_score']:.0%})"},
         {"attribute": "Churn Risk", "value": f"{ai['churn_risk_label']} ({ai['churn_prediction_score']:.0%})"},
-        {"attribute": "Sentiment", "value": ai["sentiment_label"]},
+        {"attribute": "Sentiment", "value": f"{ai['sentiment_emotion']} ({ai['sentiment_polarity']})"},
         {"attribute": "Preferred Channel", "value": ca["preferred_channel"]},
         {"attribute": "Top Brands", "value": ", ".join(list(ba["top_brands"].keys())[:3])},
+        {"attribute": "Top Categories", "value": ", ".join(list(ba["top_product_categories"].keys())[:3])},
+        {"attribute": "Hobbies", "value": ", ".join(ps["hobbies"][:3])},
+        {"attribute": "Urgency", "value": ps["urgency_level"]},
+        {"attribute": "Price Sensitivity", "value": ps["price_sensitivity"]},
         {"attribute": "Engagement Trend", "value": ai["engagement_trend"]},
     ]
 

@@ -393,13 +393,15 @@ class SegmentationActivationAgent(BaseAgent):
         cs = p["clickstream"]
 
         profile_lines = (
-            f"• Lifestyle: `{ps['lifestyle_segment']}`\n"
+            f"• Lifestyle: `{ps['lifestyle_segment']}` (quotient: {ps['lifestyle_quotient']}/100)\n"
             f"• Purchase Propensity: `{ai['purchase_propensity_label']}` ({ai['purchase_propensity_score']:.0%})\n"
-            f"• CLV: `${ai['customer_lifetime_value']:,.0f}` ({ai['clv_segment']})\n"
+            f"• CLV: `${ai['customer_lifetime_value']:,.0f}` ({ai['clv_segment']}) | LTV Score: {ai['ltv_score']}/100\n"
             f"• Churn Risk: `{ai['churn_risk_label']}` ({ai['churn_prediction_score']:.0%})\n"
-            f"• Sentiment: `{ai['sentiment_label']}` | Trend: `{ai['engagement_trend']}`\n"
+            f"• Sentiment: `{ai['sentiment_emotion']}` ({ai['sentiment_polarity']}) | Trend: `{ai['engagement_trend']}`\n"
             f"• Preferred Channel: `{ca['preferred_channel']}` | Best Time: {ca['best_contact_time']}\n"
             f"• Top Brands: `{', '.join(list(ba['top_brands'].keys())[:3])}`\n"
+            f"• Hobbies: `{', '.join(ps['hobbies'][:3])}`\n"
+            f"• Urgency: `{ps['urgency_level']}` | Price Sensitivity: `{ps['price_sensitivity']}`\n"
             f"• Sessions (30d): `{cs['sessions_last_30d']}` | Pages: `{cs['total_page_views_30d']}`"
         )
 
@@ -510,13 +512,16 @@ class SegmentationActivationAgent(BaseAgent):
             "Purchase Propensity": lambda p: p["ai_insights"]["purchase_propensity_label"],
             "Churn Risk": lambda p: p["ai_insights"]["churn_risk_label"],
             "CLV Segment": lambda p: p["ai_insights"]["clv_segment"],
-            "Sentiment": lambda p: p["ai_insights"]["sentiment_label"],
+            "Sentiment Emotion": lambda p: p["ai_insights"]["sentiment_emotion"],
+            "Sentiment Polarity": lambda p: p["ai_insights"]["sentiment_polarity"],
             "Engagement Trend": lambda p: p["ai_insights"]["engagement_trend"],
             "Channel Preference": lambda p: p["channel_affinity"]["preferred_channel"],
             "Price Sensitivity": lambda p: p["psychographics"]["price_sensitivity"],
             "Innovation Adoption": lambda p: p["psychographics"]["innovation_adoption"],
             "Decision Style": lambda p: p["psychographics"]["decision_style"],
             "Social Activity": lambda p: p["psychographics"]["social_activity_level"],
+            "Urgency Level": lambda p: p["psychographics"]["urgency_level"],
+            "Product Comparison Style": lambda p: p["psychographics"]["product_comparison_style"],
         }
         member_pivots = {}
         for label, getter in field_map.items():
@@ -655,13 +660,17 @@ class SegmentationActivationAgent(BaseAgent):
             "Purchase Propensity": lambda p: p["ai_insights"]["purchase_propensity_label"],
             "Churn Risk": lambda p: p["ai_insights"]["churn_risk_label"],
             "CLV Segment": lambda p: p["ai_insights"]["clv_segment"],
-            "Sentiment": lambda p: p["ai_insights"]["sentiment_label"],
+            "Sentiment Emotion": lambda p: p["ai_insights"]["sentiment_emotion"],
+            "Sentiment Polarity": lambda p: p["ai_insights"]["sentiment_polarity"],
+            "Sentiment": lambda p: p["ai_insights"]["sentiment_emotion"],
             "Engagement Trend": lambda p: p["ai_insights"]["engagement_trend"],
             "Channel Preference": lambda p: p["channel_affinity"]["preferred_channel"],
             "Price Sensitivity": lambda p: p["psychographics"]["price_sensitivity"],
             "Innovation Adoption": lambda p: p["psychographics"]["innovation_adoption"],
             "Decision Style": lambda p: p["psychographics"]["decision_style"],
             "Social Activity": lambda p: p["psychographics"]["social_activity_level"],
+            "Urgency Level": lambda p: p["psychographics"]["urgency_level"],
+            "Product Comparison Style": lambda p: p["psychographics"]["product_comparison_style"],
             "Engagement Category": lambda p: p["ai_insights"]["clv_segment"],
         }
         getter = field_map.get(pivot)
@@ -1210,11 +1219,13 @@ class SegmentationActivationAgent(BaseAgent):
         "status", "country", "state", "city", "age group", "gender",
         "income range", "occupation", "industry", "product category",
         "case status",
-        "lifestyle segment", "purchase propensity", "clv segment",
+        "lifestyle segment", "purchase propensity", "clv segment", "ltv score",
         "brand loyalty score", "cross-sell propensity", "preferred channel",
-        "price sensitivity", "innovation adoption", "sentiment label",
+        "price sensitivity", "innovation adoption",
+        "sentiment emotion", "sentiment polarity", "sentiment label",
         "engagement trend", "discount sensitivity", "decision style",
         "social activity level", "sessions last 30 days", "cart abandonment rate",
+        "urgency level", "product comparison style", "lifestyle quotient",
     }
 
     def _llm_recommend_rules(self, brief: str) -> dict | None:

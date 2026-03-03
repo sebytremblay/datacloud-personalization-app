@@ -233,8 +233,11 @@ function showSliceMembers(pivot, label, pct) {
     const pivotFieldMap = {
         'Lifestyle Segment': 'lifestyle', 'Purchase Propensity': 'purchasePropensity',
         'Churn Risk': 'churnRisk', 'CLV Segment': 'clvSegment',
-        'Sentiment': 'sentiment', 'Engagement Trend': 'engagementTrend',
-        'Channel Preference': 'channel', 'Price Sensitivity': 'priceSensitivity',
+        'Sentiment Emotion': 'sentimentEmotion', 'Sentiment Polarity': 'sentimentPolarity',
+        'Engagement Trend': 'engagementTrend', 'Channel Preference': 'channel',
+        'Price Sensitivity': 'priceSensitivity', 'Innovation Adoption': 'innovationAdoption',
+        'Decision Style': 'decisionStyle', 'Social Activity': 'socialActivity',
+        'Urgency Level': 'urgencyLevel', 'Product Comparison Style': 'productComparisonStyle',
     };
     const field = pivotFieldMap[pivot];
     let filtered;
@@ -245,9 +248,9 @@ function showSliceMembers(pivot, label, pct) {
     filtered = filtered.slice(0, 10);
     const sec = document.getElementById('slice-members'); sec.style.display = 'block';
     document.getElementById('slice-title').textContent = `👥 ${filtered.length} members — ${pivot}: ${label} (${pct}%)`;
-    let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="background:var(--sf-gray-1);"><th style="padding:6px;text-align:left;">Name</th><th>Lifestyle</th><th>CLV</th><th>Sentiment</th><th>Channel</th><th>Churn</th></tr>';
+    let h = '<table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="background:var(--sf-gray-1);"><th style="padding:5px;text-align:left;">Name</th><th>Lifestyle</th><th>CLV</th><th>LTV</th><th>Sentiment</th><th>Channel</th><th>Urgency</th><th>Hobbies</th></tr>';
     filtered.forEach(p => {
-        h += `<tr style="border-bottom:1px solid var(--sf-gray-2);"><td style="padding:6px;font-weight:600;">${p.name}</td><td>${p.lifestyle||''}</td><td>$${(p.clv||0).toLocaleString()}</td><td>${p.sentiment||''}</td><td>${p.channel||''}</td><td>${p.churnRisk||''}</td></tr>`;
+        h += `<tr style="border-bottom:1px solid var(--sf-gray-2);"><td style="padding:5px;font-weight:600;">${p.name}</td><td>${p.lifestyle||''}</td><td>$${(p.clv||0).toLocaleString()}</td><td>${p.ltvScore||''}</td><td>${p.sentimentEmotion||p.sentiment||''}</td><td>${p.channel||''}</td><td>${p.urgencyLevel||''}</td><td style="font-size:11px;">${p.hobbies||''}</td></tr>`;
     });
     document.getElementById('slice-content').innerHTML = h + '</table>';
     sec.scrollIntoView({behavior: 'smooth'});

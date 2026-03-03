@@ -36,14 +36,18 @@
 
 <script>
 const insightMap = {
-    'sentiment': {category:'Unstructured', field:'Sentiment', values:'Happy, Elated, Satisfied, Pleased, Neutral'},
-    'hobbies': {category:'Unstructured', field:'Hobbies', values:'Sports, Music, Travel, Reading, Cooking, Gaming'},
-    'purchase intent': {category:'Unstructured', field:'Purchase Intent', values:'High, Medium, Low'},
-    'lifestyle': {category:'Unstructured', field:'Lifestyle Quotient', values:'Premium, Standard, Budget'},
-    'favourite brands': {category:'Unstructured', field:'Favourite Brands', values:'Nike, Adidas, Samsung, Apple, Zara'},
+    'sentiment': {category:'Unstructured', field:'Sentiment', values:'Ecstatic, Elated, Delighted, Happy, Pleased, Content, Satisfied, Neutral, Frustrated, Irritated, Sad, Angry'},
+    'hobbies': {category:'Psychographic', field:'Hobbies', values:'Marathon Running, Yoga & Pilates, Landscape Photography, Guitar, Gardening, Chess'},
+    'purchase intent': {category:'Unstructured', field:'Purchase Intent', values:'Very High, High, Medium, Low'},
+    'lifestyle': {category:'Psychographic', field:'Lifestyle Quotient', values:'15–98 (numeric score)'},
+    'urgency': {category:'Psychographic', field:'Urgency Level', values:'Impulsive, Time-Sensitive, Moderate, Patient, Deliberate'},
+    'urgency level': {category:'Psychographic', field:'Urgency Level', values:'Impulsive, Time-Sensitive, Moderate, Patient, Deliberate'},
+    'product comparison': {category:'Psychographic', field:'Product Comparison Style', values:'Heavy Researcher, Quick Scanner, Brand Loyalist, Price Comparator'},
+    'favourite brands': {category:'Unstructured', field:'Favourite Brands', values:'Nike, Adidas, Samsung, Apple, Zara, Chanel, Dior'},
     'favourite destinations': {category:'Unstructured', field:'Favourite Destinations', values:'Paris, Tokyo, New York, London, Dubai'},
-    'ltv': {category:'Structured', field:'LTV', values:'$0 – $2,000+'},
-    'lifetime value': {category:'Structured', field:'LTV', values:'$0 – $2,000+'},
+    'ltv': {category:'Structured', field:'LTV Score', values:'5–100 (numeric score)'},
+    'ltv score': {category:'Structured', field:'LTV Score', values:'5–100 (numeric score)'},
+    'lifetime value': {category:'Structured', field:'LTV Score', values:'5–100 (numeric score)'},
     'rfm': {category:'Structured', field:'RFM Score', values:'1–5 scale'},
     'total order value': {category:'Structured', field:'Total Order Value', values:'$0 – $10,000+'},
     'loyalty balance': {category:'Structured', field:'Loyalty Balance', values:'0 – 50,000 points'},
@@ -118,7 +122,7 @@ function showAgentButtons() {
 }
 
 function agentAddInsights() {
-    addBotMsg("Type the insights you want to add, separated by commas.<br>Examples: <em>Sentiment, LTV, Favourite Brands</em>, <em>Hobbies, Purchase Intent</em><br><br>Available:<br>• <strong>Attributes:</strong> Name, Gender, Country, Loyalty Tier, Age Group, Email, Phone<br>• <strong>Structured:</strong> LTV, RFM, Total Order Value, Loyalty Balance, Preferred Channel<br>• <strong>Unstructured:</strong> Sentiment, Hobbies, Purchase Intent, Lifestyle, Favourite Brands, Favourite Destinations");
+    addBotMsg("Type the insights you want to add, separated by commas.<br>Examples: <em>Sentiment, LTV Score, Hobbies</em>, <em>Urgency, Product Comparison</em><br><br>Available:<br>• <strong>Attributes:</strong> Name, Gender, Country, Loyalty Tier, Age Group, Email, Phone<br>• <strong>Structured:</strong> LTV Score, RFM, Total Order Value, Loyalty Balance, Preferred Channel<br>• <strong>Unstructured:</strong> Sentiment, Purchase Intent, Favourite Brands<br>• <strong>Psychographic:</strong> Hobbies, Urgency Level, Product Comparison, Lifestyle Quotient");
 }
 
 function agentEditConsent() {
@@ -183,11 +187,13 @@ function sendActivationMsg() {
                         cb = label.querySelector('input');
                         if (typeof fieldMap !== 'undefined') {
                             const dataKeys = {
-                                'Hobbies': function(c) { return c.interests || info.values; },
+                                'Hobbies': function(c) { return c.hobbies || c.interests || info.values; },
                                 'Favourite Brands': function(c) { return c.top_brands || info.values; },
                                 'Favourite Destinations': function(c) { return info.values; },
-                                'Lifestyle Quotient': function(c) { return c.lifestyle || info.values; },
-                                'LTV': function(c) { return c.clv || info.values; },
+                                'Lifestyle Quotient': function(c) { return c.lifestyle_quotient ? c.lifestyle_quotient + '/100' : (c.lifestyle || info.values); },
+                                'LTV Score': function(c) { return c.ltv_score ? c.ltv_score + '/100' : (c.clv || info.values); },
+                                'Urgency Level': function(c) { return c.urgency_level || info.values; },
+                                'Product Comparison Style': function(c) { return c.product_comparison_style || info.values; },
                                 'RFM Score': function(c) { return '3.8'; },
                                 'Total Order Value': function(c) { return c.clv || info.values; },
                                 'Loyalty Balance': function(c) { return '12,500 pts'; },

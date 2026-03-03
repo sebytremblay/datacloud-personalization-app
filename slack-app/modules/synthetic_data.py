@@ -16,34 +16,89 @@ from typing import Any
 # ══════════════════════════════════════════════════════════════════════════════
 
 BRAND_CATALOG = [
-    "Nike", "Adidas", "Apple", "Samsung", "Zara", "H&M", "Ralph Lauren",
-    "Hugo Boss", "Sephora", "L'Oreal", "Sony", "Bose", "Lululemon",
-    "Patagonia", "The North Face", "Levi's", "Uniqlo", "Burberry",
-    "Gucci", "Prada", "Rolex", "Omega", "Tesla", "BMW",
+    # Unisex / Multi-category
+    "Nike", "Adidas", "Apple", "Samsung", "Zara", "H&M", "Uniqlo",
+    "Levi's", "Patagonia", "The North Face", "Lululemon", "Sony", "Bose",
+    "Tesla", "BMW", "Dyson",
+    # Men's-leaning
+    "Ralph Lauren", "Hugo Boss", "Rolex", "Omega", "Tommy Hilfiger",
+    "Brooks Brothers", "Under Armour", "Jack & Jones", "Timberland", "Herschel",
+    # Women's-leaning
+    "Sephora", "L'Oreal", "Gucci", "Prada", "Burberry", "Chanel",
+    "Dior", "Estée Lauder", "Tory Burch", "Kate Spade", "Fenty Beauty",
+    "Glossier", "Victoria's Secret", "Anthropologie", "Free People",
 ]
 
 PRODUCT_CATEGORIES = [
-    "Electronics", "Fashion & Apparel", "Sports & Outdoors", "Beauty & Skincare",
-    "Home & Living", "Travel & Luggage", "Food & Beverages", "Health & Wellness",
-    "Automotive", "Books & Media", "Jewellery & Watches", "Toys & Games",
+    "Electronics & Gadgets", "Men's Fashion & Apparel", "Women's Fashion & Apparel",
+    "Unisex Streetwear", "Sports & Outdoors", "Beauty & Skincare",
+    "Fragrances & Grooming", "Home & Living", "Travel & Luggage",
+    "Food & Beverages", "Health & Wellness", "Automotive & Mobility",
+    "Books & Media", "Jewellery & Watches", "Toys & Games",
+    "Women's Activewear", "Men's Formal Wear", "Handbags & Accessories",
+    "Kids & Family", "Sustainable & Ethical Products",
 ]
 
 LIFESTYLE_SEGMENTS = [
     "Premium Urban Professional", "Digital Native Explorer", "Eco-Conscious Minimalist",
     "Luxury Lifestyle Enthusiast", "Active Wellness Seeker", "Budget-Smart Shopper",
     "Tech-Forward Innovator", "Family-First Planner", "Social Trendsetter",
-    "Culturally Curious Traveler",
+    "Culturally Curious Traveler", "Fitness & Outdoor Enthusiast",
+    "Fashion-Forward Curator", "Home & Comfort Nester",
 ]
 
 PERSONALITY_TRAITS = [
     "Adventurous", "Analytical", "Creative", "Detail-Oriented", "Empathetic",
     "Optimistic", "Pragmatic", "Social", "Ambitious", "Spontaneous",
+    "Resilient", "Nurturing", "Methodical", "Visionary",
 ]
 
 INTERESTS = [
     "Travel", "Cooking", "Fitness", "Reading", "Photography", "Gaming",
     "Music", "Art", "Technology", "Fashion", "Sustainability", "Sports",
     "Gardening", "Investing", "Yoga", "Hiking", "Dancing", "Film",
+    "Baking", "DIY & Crafts", "Pet Care", "Meditation", "Wine & Spirits",
+    "Board Games", "Cycling", "Running", "Swimming", "Camping",
+    "Interior Design", "Volunteering",
+]
+
+HOBBIES = [
+    "Marathon Running", "Trail Hiking", "Yoga & Pilates", "CrossFit",
+    "Cooking Gourmet Meals", "Baking Artisan Bread", "Landscape Photography",
+    "Street Photography", "Watercolour Painting", "Pottery & Ceramics",
+    "Guitar / Piano", "DJing & Music Production", "Gardening & Botany",
+    "Bird Watching", "Scuba Diving", "Rock Climbing", "Skiing & Snowboarding",
+    "Surfing", "Cycling Touring", "Chess & Strategy Games",
+    "Book Club & Literary Fiction", "Journaling & Creative Writing",
+    "Wine Tasting", "Craft Beer Brewing", "DIY Home Renovation",
+    "Knitting & Crochet", "Calligraphy", "3D Printing & Maker Projects",
+    "Drone Racing", "Volunteering & Community Service", "Travel Vlogging",
+    "Stand-Up Comedy", "Theatre & Improv", "Salsa & Ballroom Dancing",
+    "Martial Arts", "Fishing", "Stargazing & Astronomy",
+]
+
+SENTIMENT_EMOTIONS = [
+    "Ecstatic", "Elated", "Delighted", "Happy", "Pleased", "Content",
+    "Satisfied", "Hopeful", "Neutral", "Indifferent",
+    "Frustrated", "Irritated", "Disappointed", "Sad", "Angry",
+]
+
+SENTIMENT_POLARITY = {
+    "Ecstatic": "Very Positive", "Elated": "Very Positive",
+    "Delighted": "Positive", "Happy": "Positive", "Pleased": "Positive",
+    "Content": "Positive", "Satisfied": "Positive", "Hopeful": "Positive",
+    "Neutral": "Neutral", "Indifferent": "Neutral",
+    "Frustrated": "Negative", "Irritated": "Negative",
+    "Disappointed": "Negative", "Sad": "Negative", "Angry": "Very Negative",
+}
+
+URGENCY_LEVELS = [
+    "Impulsive", "Time-Sensitive", "Moderate", "Patient", "Deliberate",
+]
+
+PRODUCT_COMPARISON_STYLES = [
+    "Heavy Researcher", "Quick Scanner", "Brand Loyalist", "Review Dependent",
+    "Price Comparator", "Feature Focused", "Peer Influenced", "Minimal Research",
 ]
 
 MEDIA_PREFERENCES = [
@@ -145,14 +200,16 @@ def generate_psychographics(individual_id: str) -> dict[str, Any]:
         "lifestyle_segment": _pick(rng, LIFESTYLE_SEGMENTS, 1)[0],
         "personality_traits": _pick(rng, PERSONALITY_TRAITS, 3),
         "interests": _pick(rng, INTERESTS, rng.randint(3, 6)),
+        "hobbies": _pick(rng, HOBBIES, rng.randint(2, 4)),
         "values": _pick(rng, [
             "Quality over quantity", "Sustainability", "Innovation",
             "Family & community", "Personal growth", "Status & prestige",
             "Value for money", "Convenience", "Health & wellness",
-        ], 2),
+            "Ethical sourcing", "Self-expression", "Security & stability",
+        ], rng.randint(2, 4)),
         "media_preferences": _pick(rng, MEDIA_PREFERENCES, 3),
         "social_activity_level": rng.choice(["Low", "Medium", "High", "Very High"]),
-        "price_sensitivity": rng.choice(["Low", "Medium", "High"]),
+        "price_sensitivity": rng.choice(["Very Low", "Low", "Medium", "High", "Very High"]),
         "brand_loyalty_index": _score(rng, 0.2, 0.95),
         "innovation_adoption": rng.choice([
             "Innovator", "Early Adopter", "Early Majority", "Late Majority",
@@ -161,6 +218,9 @@ def generate_psychographics(individual_id: str) -> dict[str, Any]:
             "Research-Heavy", "Impulse Buyer", "Deal Seeker",
             "Brand Loyal", "Peer Influenced",
         ]),
+        "lifestyle_quotient": rng.randint(15, 98),
+        "urgency_level": rng.choice(URGENCY_LEVELS),
+        "product_comparison_style": rng.choice(PRODUCT_COMPARISON_STYLES),
     }
 
 
@@ -241,18 +301,33 @@ def generate_ai_insights(individual_id: str) -> dict[str, Any]:
     """Generate ML/AI-powered structured insights for a Data Cloud individual."""
     rng = _seed(f"ai_{individual_id}")
 
+    sentiment_emotion = rng.choice(SENTIMENT_EMOTIONS)
+    sentiment_polarity = SENTIMENT_POLARITY.get(sentiment_emotion, "Neutral")
+    clv_raw = round(rng.uniform(200, 15000), 2)
+
+    clv_seg = (
+        "Premium" if clv_raw >= 10000 else
+        "High" if clv_raw >= 5000 else
+        "Medium" if clv_raw >= 1500 else "Low"
+    )
+
+    ltv_score = round(rng.uniform(5, 100), 1)
+
     return {
         "purchase_propensity_score": _score(rng, 0.1, 0.95),
         "purchase_propensity_label": rng.choice(["Very High", "High", "Medium", "Low"]),
         "churn_prediction_score": _score(rng, 0.02, 0.85),
         "churn_risk_label": rng.choice(["High", "Medium", "Low"]),
-        "customer_lifetime_value": round(rng.uniform(200, 15000), 2),
-        "clv_segment": rng.choice(["Premium", "High", "Medium", "Low"]),
+        "customer_lifetime_value": clv_raw,
+        "clv_segment": clv_seg,
+        "ltv_score": ltv_score,
         "next_best_action": _pick(rng, NEXT_BEST_ACTIONS, 1)[0],
         "next_best_product": _pick(rng, PRODUCT_CATEGORIES, 1)[0],
         "next_purchase_prediction_days": rng.randint(3, 45),
         "sentiment_score": _score(rng, -1.0, 1.0),
-        "sentiment_label": rng.choice(["Very Positive", "Positive", "Neutral", "Negative"]),
+        "sentiment_emotion": sentiment_emotion,
+        "sentiment_polarity": sentiment_polarity,
+        "sentiment_label": sentiment_polarity,
         "engagement_trend": rng.choice(["Rising", "Stable", "Declining"]),
         "win_back_probability": _score(rng, 0.1, 0.9),
         "discount_sensitivity": rng.choice(["High", "Medium", "Low"]),
@@ -266,15 +341,17 @@ def generate_ai_insights(individual_id: str) -> dict[str, Any]:
 
 POPULATION_PSYCHOGRAPHIC_DISTRIBUTION = {
     "Lifestyle Segment": {
-        "Premium Urban Professional": 18,
-        "Digital Native Explorer": 22,
-        "Eco-Conscious Minimalist": 12,
-        "Luxury Lifestyle Enthusiast": 8,
-        "Active Wellness Seeker": 15,
-        "Budget-Smart Shopper": 10,
-        "Tech-Forward Innovator": 15,
+        "Premium Urban Professional": 14, "Digital Native Explorer": 16,
+        "Eco-Conscious Minimalist": 10, "Luxury Lifestyle Enthusiast": 7,
+        "Active Wellness Seeker": 12, "Budget-Smart Shopper": 9,
+        "Tech-Forward Innovator": 11, "Family-First Planner": 6,
+        "Social Trendsetter": 5, "Culturally Curious Traveler": 4,
+        "Fitness & Outdoor Enthusiast": 3, "Fashion-Forward Curator": 2,
+        "Home & Comfort Nester": 1,
     },
-    "Price Sensitivity": {"Low": 25, "Medium": 45, "High": 30},
+    "Price Sensitivity": {
+        "Very Low": 10, "Low": 20, "Medium": 35, "High": 25, "Very High": 10,
+    },
     "Social Activity": {"Low": 15, "Medium": 35, "High": 35, "Very High": 15},
     "Innovation Adoption": {
         "Innovator": 8, "Early Adopter": 22, "Early Majority": 42, "Late Majority": 28,
@@ -283,18 +360,28 @@ POPULATION_PSYCHOGRAPHIC_DISTRIBUTION = {
         "Research-Heavy": 28, "Impulse Buyer": 15, "Deal Seeker": 22,
         "Brand Loyal": 20, "Peer Influenced": 15,
     },
+    "Urgency Level": {
+        "Impulsive": 12, "Time-Sensitive": 20, "Moderate": 35,
+        "Patient": 22, "Deliberate": 11,
+    },
+    "Product Comparison Style": {
+        "Heavy Researcher": 18, "Quick Scanner": 15, "Brand Loyalist": 14,
+        "Review Dependent": 16, "Price Comparator": 14,
+        "Feature Focused": 10, "Peer Influenced": 8, "Minimal Research": 5,
+    },
 }
 
 POPULATION_BRAND_AFFINITY = {
     "Top Brands by Affinity": {
         "Nike": 0.82, "Apple": 0.79, "Samsung": 0.76, "Zara": 0.74,
         "Adidas": 0.72, "Sephora": 0.70, "Lululemon": 0.68,
-        "The North Face": 0.65, "Bose": 0.63, "Ralph Lauren": 0.61,
+        "Chanel": 0.66, "Dior": 0.65, "The North Face": 0.64,
     },
     "Top Product Categories": {
-        "Electronics": 0.78, "Fashion & Apparel": 0.75,
-        "Beauty & Skincare": 0.71, "Sports & Outdoors": 0.68,
-        "Health & Wellness": 0.65, "Home & Living": 0.62,
+        "Electronics & Gadgets": 0.78, "Women's Fashion & Apparel": 0.76,
+        "Men's Fashion & Apparel": 0.74, "Beauty & Skincare": 0.71,
+        "Sports & Outdoors": 0.68, "Health & Wellness": 0.65,
+        "Handbags & Accessories": 0.62, "Unisex Streetwear": 0.60,
     },
     "Cross-Sell Propensity": {"High": 22, "Medium": 48, "Low": 30},
     "Brand Loyalty": {"Very Loyal": 18, "Loyal": 35, "Moderate": 32, "Low": 15},
@@ -319,7 +406,16 @@ POPULATION_AI_INSIGHTS = {
     "Purchase Propensity": {"Very High": 12, "High": 28, "Medium": 38, "Low": 22},
     "Churn Risk": {"High": 15, "Medium": 30, "Low": 55},
     "CLV Segment": {"Premium": 10, "High": 25, "Medium": 40, "Low": 25},
-    "Sentiment": {"Very Positive": 20, "Positive": 40, "Neutral": 25, "Negative": 15},
+    "Sentiment Emotion": {
+        "Ecstatic": 4, "Elated": 6, "Delighted": 10, "Happy": 12,
+        "Pleased": 10, "Content": 10, "Satisfied": 8, "Hopeful": 5,
+        "Neutral": 8, "Indifferent": 5, "Frustrated": 6, "Irritated": 5,
+        "Disappointed": 5, "Sad": 3, "Angry": 3,
+    },
+    "Sentiment Polarity": {
+        "Very Positive": 10, "Positive": 45, "Neutral": 13,
+        "Negative": 19, "Very Negative": 3,
+    },
     "Engagement Trend": {"Rising": 30, "Stable": 45, "Declining": 25},
 }
 
@@ -359,12 +455,14 @@ def format_enriched_context_for_llm(individual_id: str) -> str:
         f"  Categories Browsed: {', '.join(cs['categories_browsed'])}",
         "",
         "-- Psychographics --",
-        f"  Lifestyle: {ps['lifestyle_segment']}",
+        f"  Lifestyle: {ps['lifestyle_segment']}  |  Lifestyle Quotient: {ps['lifestyle_quotient']}/100",
         f"  Traits: {', '.join(ps['personality_traits'])}",
         f"  Interests: {', '.join(ps['interests'])}",
+        f"  Hobbies: {', '.join(ps['hobbies'])}",
         f"  Values: {', '.join(ps['values'])}",
         f"  Price Sensitivity: {ps['price_sensitivity']}  |  Brand Loyalty: {ps['brand_loyalty_index']}",
         f"  Innovation Adoption: {ps['innovation_adoption']}  |  Decision Style: {ps['decision_style']}",
+        f"  Urgency: {ps['urgency_level']}  |  Product Comparison: {ps['product_comparison_style']}",
         "",
         "-- Brand & Product Affinity --",
         f"  Top Brands: {', '.join(f'{b} ({s:.0%})' for b, s in list(ba['top_brands'].items())[:5])}",
@@ -380,8 +478,8 @@ def format_enriched_context_for_llm(individual_id: str) -> str:
         "-- AI Insights --",
         f"  Purchase Propensity: {ai['purchase_propensity_label']} ({ai['purchase_propensity_score']:.0%})",
         f"  Churn Risk: {ai['churn_risk_label']} ({ai['churn_prediction_score']:.0%})",
-        f"  CLV: ${ai['customer_lifetime_value']:,.0f} ({ai['clv_segment']})",
-        f"  Sentiment: {ai['sentiment_label']} ({ai['sentiment_score']:.2f})",
+        f"  CLV: ${ai['customer_lifetime_value']:,.0f} ({ai['clv_segment']})  |  LTV Score: {ai['ltv_score']}/100",
+        f"  Sentiment: {ai['sentiment_emotion']} ({ai['sentiment_polarity']}, score: {ai['sentiment_score']:.2f})",
         f"  Next Best Action: {ai['next_best_action']}",
         f"  Engagement Trend: {ai['engagement_trend']}",
         f"  Discount Sensitivity: {ai['discount_sensitivity']} (optimal {ai['optimal_discount_pct']}%)",
@@ -420,79 +518,64 @@ def format_population_insights_for_llm() -> str:
 
 ENRICHMENT_FIELDS = {
     "Lifestyle Segment": {
-        "type": "select",
-        "values": LIFESTYLE_SEGMENTS,
-        "source": "psychographics",
+        "type": "select", "values": LIFESTYLE_SEGMENTS, "source": "psychographics",
     },
     "Purchase Propensity": {
-        "type": "select",
-        "values": ["Very High", "High", "Medium", "Low"],
-        "source": "ai_insights",
+        "type": "select", "values": ["Very High", "High", "Medium", "Low"], "source": "ai_insights",
     },
     "CLV Segment": {
-        "type": "select",
-        "values": ["Premium", "High", "Medium", "Low"],
-        "source": "ai_insights",
+        "type": "select", "values": ["Premium", "High", "Medium", "Low"], "source": "ai_insights",
+    },
+    "LTV Score": {
+        "type": "slider", "min": 0, "max": 100, "step": 5, "source": "ai_insights",
     },
     "Brand Loyalty Score": {
-        "type": "slider",
-        "min": 0, "max": 1, "step": 0.05,
-        "source": "brand_affinity",
+        "type": "slider", "min": 0, "max": 1, "step": 0.05, "source": "brand_affinity",
     },
     "Cross-Sell Propensity": {
-        "type": "slider",
-        "min": 0, "max": 1, "step": 0.05,
-        "source": "brand_affinity",
+        "type": "slider", "min": 0, "max": 1, "step": 0.05, "source": "brand_affinity",
     },
     "Preferred Channel": {
-        "type": "select",
-        "values": CHANNEL_PREFERENCES,
-        "source": "channel_affinity",
+        "type": "select", "values": CHANNEL_PREFERENCES, "source": "channel_affinity",
     },
     "Price Sensitivity": {
-        "type": "select",
-        "values": ["Low", "Medium", "High"],
-        "source": "psychographics",
+        "type": "select", "values": ["Very Low", "Low", "Medium", "High", "Very High"], "source": "psychographics",
     },
     "Innovation Adoption": {
-        "type": "select",
-        "values": ["Innovator", "Early Adopter", "Early Majority", "Late Majority"],
-        "source": "psychographics",
+        "type": "select", "values": ["Innovator", "Early Adopter", "Early Majority", "Late Majority"], "source": "psychographics",
     },
-    "Sentiment Label": {
-        "type": "select",
-        "values": ["Very Positive", "Positive", "Neutral", "Negative"],
-        "source": "ai_insights",
+    "Sentiment Emotion": {
+        "type": "select", "values": SENTIMENT_EMOTIONS, "source": "ai_insights",
+    },
+    "Sentiment Polarity": {
+        "type": "select", "values": ["Very Positive", "Positive", "Neutral", "Negative", "Very Negative"], "source": "ai_insights",
     },
     "Engagement Trend": {
-        "type": "select",
-        "values": ["Rising", "Stable", "Declining"],
-        "source": "ai_insights",
+        "type": "select", "values": ["Rising", "Stable", "Declining"], "source": "ai_insights",
     },
     "Discount Sensitivity": {
-        "type": "select",
-        "values": ["High", "Medium", "Low"],
-        "source": "ai_insights",
+        "type": "select", "values": ["High", "Medium", "Low"], "source": "ai_insights",
     },
     "Decision Style": {
-        "type": "select",
-        "values": ["Research-Heavy", "Impulse Buyer", "Deal Seeker", "Brand Loyal", "Peer Influenced"],
-        "source": "psychographics",
+        "type": "select", "values": ["Research-Heavy", "Impulse Buyer", "Deal Seeker", "Brand Loyal", "Peer Influenced"], "source": "psychographics",
     },
     "Social Activity Level": {
-        "type": "select",
-        "values": ["Low", "Medium", "High", "Very High"],
-        "source": "psychographics",
+        "type": "select", "values": ["Low", "Medium", "High", "Very High"], "source": "psychographics",
+    },
+    "Urgency Level": {
+        "type": "select", "values": URGENCY_LEVELS, "source": "psychographics",
+    },
+    "Product Comparison Style": {
+        "type": "select", "values": PRODUCT_COMPARISON_STYLES, "source": "psychographics",
+    },
+    "Lifestyle Quotient": {
+        "type": "slider", "min": 0, "max": 100, "step": 5, "source": "psychographics",
     },
     "Sessions Last 30 Days": {
-        "type": "slider",
-        "min": 0, "max": 60, "step": 1,
-        "source": "clickstream",
+        "type": "slider", "min": 0, "max": 60, "step": 1, "source": "clickstream",
     },
     "Cart Abandonment Rate": {
-        "type": "slider",
-        "min": 0, "max": 100, "step": 5, "unit": "%",
-        "source": "clickstream",
+        "type": "slider", "min": 0, "max": 100, "step": 5, "unit": "%", "source": "clickstream",
     },
 }
 
@@ -584,6 +667,8 @@ def _extract_profile_field(profile: dict, field: str):
         "lifestyle segment": ps["lifestyle_segment"],
         "purchase propensity": ai["purchase_propensity_label"],
         "clv segment": ai["clv_segment"],
+        "ltv score": ai["ltv_score"],
+        "ltv": ai["ltv_score"],
         "brand loyalty score": ba["brand_loyalty_score"],
         "cross-sell propensity": ba["cross_sell_propensity"],
         "preferred channel": ca["preferred_channel"],
@@ -591,6 +676,8 @@ def _extract_profile_field(profile: dict, field: str):
         "innovation adoption": ps["innovation_adoption"],
         "sentiment label": ai["sentiment_label"],
         "sentiment": ai["sentiment_label"],
+        "sentiment emotion": ai["sentiment_emotion"],
+        "sentiment polarity": ai["sentiment_polarity"],
         "engagement trend": ai["engagement_trend"],
         "discount sensitivity": ai["discount_sensitivity"],
         "decision style": ps["decision_style"],
@@ -608,15 +695,23 @@ def _extract_profile_field(profile: dict, field: str):
         "last purchase days": cs["last_visit_days_ago"],
         "products browsed": cs["products_browsed_30d"],
         "bounce rate": cs["bounce_rate_pct"],
+        "lifestyle quotient": ps["lifestyle_quotient"],
+        "urgency level": ps["urgency_level"],
+        "urgency": ps["urgency_level"],
+        "product comparison style": ps["product_comparison_style"],
     }
     return mapping.get(field.lower().strip())
 
 
 _ORDINAL_RANKS = {
-    "very high": 4, "high": 3, "medium": 2, "low": 1,
+    "very high": 5, "high": 4, "medium": 3, "low": 2, "very low": 1,
     "premium": 4, "rising": 3, "stable": 2, "declining": 1,
-    "very positive": 4, "positive": 3, "neutral": 2, "negative": 1,
+    "very positive": 5, "positive": 4, "neutral": 3, "negative": 2, "very negative": 1,
+    "ecstatic": 7, "elated": 6, "delighted": 5, "happy": 5, "pleased": 4,
+    "content": 4, "satisfied": 4, "hopeful": 4, "indifferent": 3,
+    "frustrated": 2, "irritated": 2, "disappointed": 2, "sad": 1, "angry": 1,
     "innovator": 4, "early adopter": 3, "early majority": 2, "late majority": 1,
+    "impulsive": 5, "time-sensitive": 4, "moderate": 3, "patient": 2, "deliberate": 1,
 }
 
 
@@ -709,18 +804,25 @@ def build_enriched_member_list(count: int = 10, names: list[str] | None = None) 
             "email": f"{name.split()[0].lower()}@example.com",
             "tier": ai["clv_segment"],
             "purchase_intent": ai["purchase_propensity_label"],
-            "sentiment": ai["sentiment_label"],
+            "sentiment": ai["sentiment_emotion"],
+            "sentiment_polarity": ai["sentiment_polarity"],
             "preferred_channel": ca["preferred_channel"],
             "channel": ca["preferred_channel"],
             "lifestyle": ps["lifestyle_segment"],
+            "lifestyle_quotient": ps["lifestyle_quotient"],
             "interests": ", ".join(ps["interests"][:3]),
+            "hobbies": ", ".join(ps["hobbies"][:2]),
             "top_brands": ", ".join(list(ba["top_brands"].keys())[:3]),
+            "top_categories": ", ".join(list(ba["top_product_categories"].keys())[:3]),
             "clv": f"${ai['customer_lifetime_value']:,.0f}",
             "clv_segment": ai["clv_segment"],
+            "ltv_score": ai["ltv_score"],
             "next_best_action": ai["next_best_action"],
             "personality": ", ".join(ps["personality_traits"][:2]),
             "decision_style": ps["decision_style"],
             "price_sensitivity": ps["price_sensitivity"],
+            "urgency_level": ps["urgency_level"],
+            "product_comparison_style": ps["product_comparison_style"],
             "sessions_30d": cs["sessions_last_30d"],
             "categories_browsed": ", ".join(cs["categories_browsed"][:3]),
             "churn_risk": ai["churn_risk_label"],

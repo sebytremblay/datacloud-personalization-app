@@ -64,6 +64,7 @@
         <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">🏷️ Brand & Product Affinity</summary>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
             <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="brand" data-field="Top Brands" onchange="updateEnrichment()"> Top Brands</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="brand" data-field="Top Categories" onchange="updateEnrichment()"> Top Categories</label>
             <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="brand" data-field="Categories Browsed" onchange="updateEnrichment()"> Categories Browsed</label>
             <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="brand" data-field="Sessions 30d" onchange="updateEnrichment()"> Clickstream Sessions (30d)</label>
         </div>
@@ -72,8 +73,19 @@
     <details open style="margin-bottom:16px;">
         <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">💬 Sentiment & Engagement</summary>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
-            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Sentiment" checked onchange="updateEnrichment()"> Sentiment</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Sentiment" checked onchange="updateEnrichment()"> Sentiment Emotion</label>
             <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="Purchase Intent" checked onchange="updateEnrichment()"> Purchase Intent</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="unstructured" data-field="LTV Score" onchange="updateEnrichment()"> LTV Score</label>
+        </div>
+    </details>
+
+    <details open style="margin-bottom:16px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;">🧠 Psychographic Insights</summary>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0;">
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Hobbies" onchange="updateEnrichment()"> Hobbies</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Urgency Level" onchange="updateEnrichment()"> Urgency Level</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Product Comparison Style" onchange="updateEnrichment()"> Product Comparison Style</label>
+            <label class="enrich-check"><input type="checkbox" class="enrich-field" data-category="psychographic" data-field="Lifestyle Quotient" onchange="updateEnrichment()"> Lifestyle Quotient</label>
         </div>
     </details>
 </div>
@@ -205,10 +217,15 @@ var fieldMap = {
     'Top Brands': function(c) { return c.top_brands || 'N/A'; },
     'Categories Browsed': function(c) { return c.categories_browsed || 'N/A'; },
     'Sessions 30d': function(c) { return c.sessions_30d || 'N/A'; },
-    'Sentiment': function(c) { return c.sentiment || 'N/A'; },
+    'Sentiment': function(c) { return (c.sentiment || '') + (c.sentiment_polarity ? ' (' + c.sentiment_polarity + ')' : ''); },
     'Purchase Intent': function(c) { return c.purchase_intent || c.intent || 'N/A'; },
     'Last 5 Purchases': function(c) { return c.last_purchases || 'N/A'; },
-    'Hobbies': function(c) { return c.interests || 'N/A'; }
+    'Hobbies': function(c) { return c.hobbies || c.interests || 'N/A'; },
+    'LTV Score': function(c) { return c.ltv_score ? c.ltv_score + '/100' : 'N/A'; },
+    'Top Categories': function(c) { return c.top_categories || 'N/A'; },
+    'Urgency Level': function(c) { return c.urgency_level || 'N/A'; },
+    'Product Comparison Style': function(c) { return c.product_comparison_style || 'N/A'; },
+    'Lifestyle Quotient': function(c) { return c.lifestyle_quotient ? c.lifestyle_quotient + '/100' : 'N/A'; }
 };
 
 function getSelectedFields() {
