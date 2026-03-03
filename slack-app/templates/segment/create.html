@@ -476,11 +476,13 @@ function inspectPerson(name) {
     .then(data => {
         if (data.error) { addBotMsg(`❌ ${data.error}`); showActionButtons(); return; }
         const p = data.profile || {};
+        let scoreHtml = data.match_score ? ` <em>(${data.match_score})</em>` : '';
         let html = data.found
-            ? `✅ <strong>${name}</strong> found in segment!\n\n<strong>Why they qualify:</strong>\n`
-            : `❌ <strong>${name}</strong> does not match this segment.\n\n<strong>Profile details:</strong>\n`;
+            ? `✅ <strong>${name}</strong> qualifies for this segment!${scoreHtml}\n\n<strong>Rule evaluation:</strong>\n`
+            : `❌ <strong>${name}</strong> does not qualify for this segment.${scoreHtml}\n\n<strong>Rule evaluation:</strong>\n`;
         (data.reasons || []).forEach(r => {
-            html += `• <strong>${r.attribute}</strong>: <code>${r.value}</code> <em>(${r.rule_summary})</em>\n`;
+            const icon = r.rule_summary.includes('matches') && !r.rule_summary.includes('NOT match') ? '✅' : '❌';
+            html += `${icon} <strong>${r.attribute}</strong>: <code>${r.value}</code> <em>(${r.rule_summary})</em>\n`;
         });
         addBotMsg(html);
         showActionButtons();

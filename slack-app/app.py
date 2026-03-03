@@ -785,8 +785,9 @@ def api_segment_inspect():
         "recent_searches": cs["recent_search_queries"][:3],
         "categories_browsed": cs["categories_browsed"][:3],
     }
-    qualifies = True
     reasons = []
+    match_count = 0
+    total_rules = 0
     if segment and segment.get("rules", {}).get("inclusion"):
         for rule in segment["rules"]["inclusion"]:
             field = rule.get("field", "").lower().strip()
@@ -794,13 +795,15 @@ def api_segment_inspect():
             rule_op = rule.get("operator", ">=")
             rule_val = rule.get("value", "")
             matches = _evaluate_rule(field, rule_op, rule_val, profile_data, p)
-            if not matches:
-                qualifies = False
+            total_rules += 1
+            if matches:
+                match_count += 1
             reasons.append({
                 "attribute": rule.get("field", ""),
                 "value": profile_val,
                 "rule_summary": f"{rule.get('field','')} {rule_op} {rule_val}" + (" — matches" if matches else " — does NOT match"),
             })
+        qualifies = match_count >= max(1, (total_rules + 1) // 2) if total_rules > 0 else True
     else:
         reasons = [
             {"attribute": "Purchase Propensity", "value": f"{ai['purchase_propensity_label']} ({ai['purchase_propensity_score']:.0%})", "rule_summary": "AI-derived propensity score"},
@@ -812,7 +815,10 @@ def api_segment_inspect():
             {"attribute": "Sentiment", "value": f"{ai['sentiment_label']} | Trend: {ai['engagement_trend']}", "rule_summary": "AI-derived sentiment analysis"},
             {"attribute": "Clickstream", "value": f"{cs['sessions_last_30d']} sessions, {cs['total_page_views_30d']} pages (30d)", "rule_summary": "Recent browsing activity"},
         ]
-    return jsonify({"found": qualifies, "reasons": reasons, "profile": profile_data})
+    result = {"found": qualifies, "reasons": reasons, "profile": profile_data}
+    if total_rules > 0:
+        result["match_score"] = f"{match_count}/{total_rules} rules matched"
+    return jsonify(result)
 
 
 def _evaluate_rule(field: str, operator: str, rule_value: str, profile: dict, enrichment: dict) -> bool:
@@ -899,6 +905,10 @@ def _inspect_field_value(field: str, profile: dict, enrichment: dict) -> str:
         "age group": "N/A",
         "income range": profile.get("price_sensitivity", "N/A"),
         "occupation": "N/A",
+        "product category": ", ".join(profile.get("top_categories", [])) or "N/A",
+        "last purchase": f"{enrichment['clickstream'].get('last_visit_days_ago', 'N/A')} days ago",
+        "case status": "Closed",
+        "status": "Active",
     }
     return mapping.get(field, "N/A")
 
