@@ -18,16 +18,30 @@ from a2a import a2a_bp, init_a2a, _extract_text, _parse_request
 def mock_state():
     _seg = {
         "id": "seg-1",
-        "name": "High-Value At-Risk",
+        "name": "High-Value At-Risk Customers",
         "description": "Customers with high LTV and churn risk",
         "member_count": 14592,
         "confidence": 92,
+        "status": "Active",
+        "audit_trail": [],
         "rules": {"inclusion": [], "exclusion": []},
+    }
+    _activation = {
+        "id": "act-1",
+        "segment_id": "seg-1",
+        "segment_name": "High-Value At-Risk",
+        "member_count": 14592,
+        "status": "Draft",
+        "audit_trail": [],
     }
     state = MagicMock()
     state.save_campaign.side_effect = lambda d: {**d, "id": d.get("id") or str(uuid.uuid4())}
-    state.get_current.return_value = None
+    state.save_segment.side_effect = lambda d: d
+    state.save_activation.side_effect = lambda d: d
+    state.save_orchestration.side_effect = lambda d: d
+    state.get_current.side_effect = lambda k: {"segment_id": "seg-1", "activation_id": "act-1"}.get(k)
     state.get_segment.return_value = _seg
+    state.get_activation.return_value = _activation
     state.find_segment.return_value = _seg
     state.find_segment_by_name.return_value = _seg
     state.get_campaign.return_value = {"brief": "Win back lapsed customers"}
@@ -53,6 +67,7 @@ def mock_agents():
 
     content = MagicMock()
     content._generate_content_for_contact.return_value = "Hi there! We miss you."
+    content._llm_consent.return_value = {"email": 90, "whatsapp": 82, "sms": 71, "push": 58}
 
     orch = MagicMock()
     orch._parse_strategy.return_value = {
@@ -242,6 +257,10 @@ class TestMarketingStrategy:
         assert len(data["result"]["artifacts"]) == 2
         mock_state.save_campaign.assert_called_once()
         mock_agents["marketing_strategy"]._find_matching_segments.assert_called_once()
+        # Verify state persistence
+        set_current_keys = [c.args[0] for c in mock_state.set_current.call_args_list]
+        assert "campaign_id" in set_current_keys
+        assert "segment_id" in set_current_keys
 
     def test_custom_task_id(self, client):
         resp = client.post("/a2a/marketing-strategy", json=_a2a_message("test", task_id="my-id-123"))
@@ -288,11 +307,13 @@ class TestSegmentation:
 # ---------------------------------------------------------------------------
 
 class TestApproval:
-    def test_success(self, client, mock_agents):
+    def test_success(self, client, mock_agents, mock_state):
         resp = client.post("/a2a/segment-approval", json=_a2a_message("seg-1"))
         assert resp.status_code == 200
         data = resp.get_json()
         assert "well-targeted" in data["result"]["status"]["message"]["parts"][0]["text"]
+        # Verify state persistence
+        assert mock_state.save_segment.called
 
     def test_no_segment_found(self, client, mock_state):
         mock_state.get_segment.return_value = None
@@ -312,7 +333,7 @@ class TestApproval:
 # ---------------------------------------------------------------------------
 
 class TestContent:
-    def test_success(self, client, mock_agents, monkeypatch):
+    def test_success(self, client, mock_agents, mock_state, monkeypatch):
         fake_contacts = [
             {"name": "Alice Smith", "id": "alice_smith"},
             {"name": "Bob Jones", "id": "bob_jones"},
@@ -329,6 +350,10 @@ class TestContent:
         assert len(data["result"]["artifacts"]) == 3
         assert "Alice Smith" in data["result"]["status"]["message"]["parts"][0]["text"]
         assert mock_agents["content_approval"]._generate_content_for_contact.call_count == 3
+        # Verify state persistence
+        assert mock_state.save_activation.called
+        set_current_keys = [c.args[0] for c in mock_state.set_current.call_args_list]
+        assert "activation_id" in set_current_keys
 
     def test_bad_request(self, client):
         resp = client.post("/a2a/content-approval", json={"message": {"parts": []}})
@@ -340,7 +365,7 @@ class TestContent:
 # ---------------------------------------------------------------------------
 
 class TestOrchestration:
-    def test_success(self, client, mock_agents):
+    def test_success(self, client, mock_agents, mock_state):
         resp = client.post("/a2a/orchestration-strategy", json=_a2a_message("Split on engagement, send email"))
         assert resp.status_code == 200
         data = resp.get_json()
@@ -351,9 +376,11 @@ class TestOrchestration:
         mock_agents["orchestration_strategy"]._parse_strategy.assert_called_once_with(
             "Split on engagement, send email", 14592
         )
+        # Verify state persistence
+        assert mock_state.save_orchestration.called
 
     def test_uses_segment_member_count(self, client, mock_state, mock_agents):
-        mock_state.get_current.return_value = "seg-1"
+        mock_state.get_current.side_effect = lambda k: {"segment_id": "seg-1", "activation_id": "act-1"}.get(k)
         mock_state.find_segment.return_value = {"id": "seg-1", "member_count": 5000}
         mock_state.get_segment.return_value = {"id": "seg-1", "member_count": 5000}
         resp = client.post("/a2a/orchestration-strategy", json=_a2a_message("send email"))
