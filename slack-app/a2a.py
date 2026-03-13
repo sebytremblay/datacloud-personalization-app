@@ -97,28 +97,28 @@ _SKILLS = [
         "endpoint": "/a2a/marketing-strategy",
     },
     {
-        "id": "segmentation",
+        "id": "segmentation-activation",
         "name": "Segmentation & Activation Agent",
         "description": "Recommends segment rules and inspects segment populations",
-        "endpoint": "/a2a/segmentation",
+        "endpoint": "/a2a/segmentation-activation",
     },
     {
-        "id": "approval",
+        "id": "segment-approval",
         "name": "Segment Approval Agent",
         "description": "Validates segments against campaign briefs with Data Cloud grounding",
-        "endpoint": "/a2a/approval",
+        "endpoint": "/a2a/segment-approval",
     },
     {
-        "id": "content",
+        "id": "content-approval",
         "name": "Content Approval Agent",
         "description": "Generates personalized marketing content and analyzes consent",
-        "endpoint": "/a2a/content",
+        "endpoint": "/a2a/content-approval",
     },
     {
-        "id": "orchestration",
+        "id": "orchestration-strategy",
         "name": "Orchestration Strategy Agent",
         "description": "Generates multi-channel journey orchestration flows",
-        "endpoint": "/a2a/orchestration",
+        "endpoint": "/a2a/orchestration-strategy",
     },
 ]
 
@@ -211,15 +211,15 @@ def marketing_strategy():
 
 
 # ---------------------------------------------------------------------------
-# POST /a2a/segmentation
+# POST /a2a/segmentation-activation
 # ---------------------------------------------------------------------------
 
-@a2a_bp.route("/a2a/segmentation", methods=["POST"])
+@a2a_bp.route("/a2a/segmentation-activation", methods=["POST"])
 def segmentation():
     data = request.get_json(silent=True) or {}
     tid = _task_id(data)
     text = _extract_text(data)
-    logger.info("A2A request", extra={"endpoint": "segmentation", "task_id": tid, "input_len": len(text)})
+    logger.info("A2A request", extra={"endpoint": "segmentation-activation", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(tid)
 
@@ -245,24 +245,24 @@ def segmentation():
         summary = "Recommended rules: " + "; ".join(summary_parts) if summary_parts else "No rules recommended."
 
         artifacts = [{"type": "application/json", "title": "Recommended Rules", "data": rules}]
-        logger.info("A2A success", extra={"endpoint": "segmentation", "task_id": tid, "summary_len": len(summary)})
+        logger.info("A2A success", extra={"endpoint": "segmentation-activation", "task_id": tid, "summary_len": len(summary)})
         return _success(tid, summary, artifacts)
 
     except Exception as e:
-        logger.exception("segmentation failed: %s", e)
+        logger.exception("segmentation-activation failed: %s", e)
         return _error(tid, str(e))
 
 
 # ---------------------------------------------------------------------------
-# POST /a2a/approval
+# POST /a2a/segment-approval
 # ---------------------------------------------------------------------------
 
-@a2a_bp.route("/a2a/approval", methods=["POST"])
+@a2a_bp.route("/a2a/segment-approval", methods=["POST"])
 def approval():
     data = request.get_json(silent=True) or {}
     tid = _task_id(data)
     text = _extract_text(data)
-    logger.info("A2A request", extra={"endpoint": "approval", "task_id": tid, "input_len": len(text)})
+    logger.info("A2A request", extra={"endpoint": "segment-approval", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(tid)
 
@@ -280,24 +280,24 @@ def approval():
         artifacts = [
             {"type": "application/json", "title": "Segment", "data": segment},
         ]
-        logger.info("A2A success", extra={"endpoint": "approval", "task_id": tid, "summary_len": len(summary)})
+        logger.info("A2A success", extra={"endpoint": "segment-approval", "task_id": tid, "summary_len": len(summary)})
         return _success(tid, summary, artifacts)
 
     except Exception as e:
-        logger.exception("approval failed: %s", e)
+        logger.exception("segment-approval failed: %s", e)
         return _error(tid, str(e))
 
 
 # ---------------------------------------------------------------------------
-# POST /a2a/content
+# POST /a2a/content-approval
 # ---------------------------------------------------------------------------
 
-@a2a_bp.route("/a2a/content", methods=["POST"])
+@a2a_bp.route("/a2a/content-approval", methods=["POST"])
 def content():
     data = request.get_json(silent=True) or {}
     tid = _task_id(data)
     text = _extract_text(data)
-    logger.info("A2A request", extra={"endpoint": "content", "task_id": tid, "input_len": len(text)})
+    logger.info("A2A request", extra={"endpoint": "content-approval", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(tid)
 
@@ -318,24 +318,24 @@ def content():
             names.append(contact["name"])
 
         summary = f"Generated personalized content for {len(contacts)} contacts: {', '.join(names)}"
-        logger.info("A2A success", extra={"endpoint": "content", "task_id": tid, "summary_len": len(summary)})
+        logger.info("A2A success", extra={"endpoint": "content-approval", "task_id": tid, "summary_len": len(summary)})
         return _success(tid, summary, artifacts)
 
     except Exception as e:
-        logger.exception("content failed: %s", e)
+        logger.exception("content-approval failed: %s", e)
         return _error(tid, str(e))
 
 
 # ---------------------------------------------------------------------------
-# POST /a2a/orchestration
+# POST /a2a/orchestration-strategy
 # ---------------------------------------------------------------------------
 
-@a2a_bp.route("/a2a/orchestration", methods=["POST"])
+@a2a_bp.route("/a2a/orchestration-strategy", methods=["POST"])
 def orchestration():
     data = request.get_json(silent=True) or {}
     tid = _task_id(data)
     text = _extract_text(data)
-    logger.info("A2A request", extra={"endpoint": "orchestration", "task_id": tid, "input_len": len(text)})
+    logger.info("A2A request", extra={"endpoint": "orchestration-strategy", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(tid)
 
@@ -355,9 +355,9 @@ def orchestration():
         summary = f"Generated orchestration flow with {len(steps)} step(s): " + "; ".join(step_labels)
 
         artifacts = [{"type": "application/json", "title": "Orchestration Flow", "data": flow}]
-        logger.info("A2A success", extra={"endpoint": "orchestration", "task_id": tid, "summary_len": len(summary)})
+        logger.info("A2A success", extra={"endpoint": "orchestration-strategy", "task_id": tid, "summary_len": len(summary)})
         return _success(tid, summary, artifacts)
 
     except Exception as e:
-        logger.exception("orchestration failed: %s", e)
+        logger.exception("orchestration-strategy failed: %s", e)
         return _error(tid, str(e))

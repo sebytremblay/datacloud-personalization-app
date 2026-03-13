@@ -158,15 +158,15 @@ class TestAgentCard:
     def test_skill_ids(self, client):
         data = client.get("/.well-known/agent.json").get_json()
         ids = [s["id"] for s in data["skills"]]
-        assert ids == ["marketing-strategy", "segmentation", "approval", "content", "orchestration"]
+        assert ids == ["marketing-strategy", "segmentation-activation", "segment-approval", "content-approval", "orchestration-strategy"]
 
     def test_per_agent_card(self, client):
-        resp = client.get("/a2a/orchestration/.well-known/agent-card.json")
+        resp = client.get("/a2a/orchestration-strategy/.well-known/agent-card.json")
         assert resp.status_code == 200
         data = resp.get_json()
         assert data["name"] == "Orchestration Strategy Agent"
         assert len(data["skills"]) == 1
-        assert data["skills"][0]["id"] == "orchestration"
+        assert data["skills"][0]["id"] == "orchestration-strategy"
 
     def test_per_agent_card_agent_json(self, client):
         resp = client.get("/a2a/marketing-strategy/.well-known/agent.json")
@@ -215,12 +215,12 @@ class TestMarketingStrategy:
 
 
 # ---------------------------------------------------------------------------
-# Segmentation endpoint
+# Segmentation-activation endpoint
 # ---------------------------------------------------------------------------
 
 class TestSegmentation:
     def test_success(self, client, mock_agents):
-        resp = client.post("/a2a/segmentation", json=_a2a_message("Win back lapsed customers"))
+        resp = client.post("/a2a/segmentation-activation", json=_a2a_message("Win back lapsed customers"))
         assert resp.status_code == 200
         data = resp.get_json()
         assert data["status"] == "completed"
@@ -228,35 +228,35 @@ class TestSegmentation:
         assert data["artifacts"][0]["title"] == "Recommended Rules"
 
     def test_bad_request(self, client):
-        resp = client.post("/a2a/segmentation", json={})
+        resp = client.post("/a2a/segmentation-activation", json={})
         assert resp.status_code == 400
 
 
 # ---------------------------------------------------------------------------
-# Approval endpoint
+# Segment-approval endpoint
 # ---------------------------------------------------------------------------
 
 class TestApproval:
     def test_success(self, client, mock_agents):
-        resp = client.post("/a2a/approval", json=_a2a_message("seg-1"))
+        resp = client.post("/a2a/segment-approval", json=_a2a_message("seg-1"))
         assert resp.status_code == 200
         data = resp.get_json()
         assert "well-targeted" in data["result"]["parts"][0]["text"]
 
     def test_no_segment_found(self, client, mock_state):
         mock_state.find_segment.return_value = None
-        resp = client.post("/a2a/approval", json=_a2a_message("nonexistent-id"))
+        resp = client.post("/a2a/segment-approval", json=_a2a_message("nonexistent-id"))
         assert resp.status_code == 404
 
     def test_fallback_validation(self, client, mock_agents):
         mock_agents["approval"]._llm_validate.return_value = None
-        resp = client.post("/a2a/approval", json=_a2a_message("seg-1"))
+        resp = client.post("/a2a/segment-approval", json=_a2a_message("seg-1"))
         data = resp.get_json()
         assert "recommended Approval" in data["result"]["parts"][0]["text"]
 
 
 # ---------------------------------------------------------------------------
-# Content endpoint
+# Content-approval endpoint
 # ---------------------------------------------------------------------------
 
 class TestContent:
@@ -271,7 +271,7 @@ class TestContent:
         fake_module.build_enriched_member_list = lambda count=10: fake_contacts[:count]
         monkeypatch.setitem(__import__("sys").modules, "modules.synthetic_data", fake_module)
 
-        resp = client.post("/a2a/content", json=_a2a_message("Win back campaign"))
+        resp = client.post("/a2a/content-approval", json=_a2a_message("Win back campaign"))
         assert resp.status_code == 200
         data = resp.get_json()
         assert len(data["artifacts"]) == 3
@@ -279,17 +279,17 @@ class TestContent:
         assert mock_agents["content_approval"]._generate_content_for_contact.call_count == 3
 
     def test_bad_request(self, client):
-        resp = client.post("/a2a/content", json={"message": {"parts": []}})
+        resp = client.post("/a2a/content-approval", json={"message": {"parts": []}})
         assert resp.status_code == 400
 
 
 # ---------------------------------------------------------------------------
-# Orchestration endpoint
+# Orchestration-strategy endpoint
 # ---------------------------------------------------------------------------
 
 class TestOrchestration:
     def test_success(self, client, mock_agents):
-        resp = client.post("/a2a/orchestration", json=_a2a_message("Split on engagement, send email"))
+        resp = client.post("/a2a/orchestration-strategy", json=_a2a_message("Split on engagement, send email"))
         assert resp.status_code == 200
         data = resp.get_json()
         assert data["status"] == "completed"
@@ -302,10 +302,10 @@ class TestOrchestration:
     def test_uses_segment_member_count(self, client, mock_state, mock_agents):
         mock_state.get_current.return_value = "seg-1"
         mock_state.find_segment.return_value = {"id": "seg-1", "member_count": 5000}
-        resp = client.post("/a2a/orchestration", json=_a2a_message("send email"))
+        resp = client.post("/a2a/orchestration-strategy", json=_a2a_message("send email"))
         assert resp.status_code == 200
         mock_agents["orchestration_strategy"]._parse_strategy.assert_called_with("send email", 5000)
 
     def test_bad_request(self, client):
-        resp = client.post("/a2a/orchestration", json={"id": "t1"})
+        resp = client.post("/a2a/orchestration-strategy", json={"id": "t1"})
         assert resp.status_code == 400
