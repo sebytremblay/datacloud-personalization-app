@@ -72,6 +72,7 @@ def _success(task_id: str, summary: str, artifacts: list | None = None) -> tuple
 
 
 def _error(task_id: str, message: str, status_code: int = 500) -> tuple:
+    logger.warning("A2A error", extra={"task_id": task_id, "status_code": status_code, "error": message[:200]})
     return jsonify({
         "id": task_id,
         "status": "failed",
@@ -80,6 +81,7 @@ def _error(task_id: str, message: str, status_code: int = 500) -> tuple:
 
 
 def _bad_request(task_id: str, message: str = "Missing or empty message text") -> tuple:
+    logger.warning("A2A bad request", extra={"task_id": task_id, "reason": message})
     return _error(task_id, message, 400)
 
 
@@ -89,6 +91,7 @@ def _bad_request(task_id: str, message: str = "Missing or empty message text") -
 
 @a2a_bp.route("/.well-known/agent.json", methods=["GET"])
 def agent_card():
+    logger.info("A2A agent card requested")
     app_url = os.environ.get("APP_URL", request.host_url.rstrip("/"))
     return jsonify({
         "name": "Multi-Agent Marketing Platform",
@@ -143,6 +146,7 @@ def marketing_strategy():
     data = request.get_json(silent=True) or {}
     tid = _task_id(data)
     text = _extract_text(data)
+    logger.info("A2A request", extra={"endpoint": "marketing-strategy", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(tid)
 
@@ -165,6 +169,7 @@ def marketing_strategy():
             }
             for s in segments
         ]
+        logger.info("A2A success", extra={"endpoint": "marketing-strategy", "task_id": tid, "summary_len": len(summary)})
         return _success(tid, summary, artifacts)
 
     except Exception as e:
@@ -181,6 +186,7 @@ def segmentation():
     data = request.get_json(silent=True) or {}
     tid = _task_id(data)
     text = _extract_text(data)
+    logger.info("A2A request", extra={"endpoint": "segmentation", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(tid)
 
@@ -206,6 +212,7 @@ def segmentation():
         summary = "Recommended rules: " + "; ".join(summary_parts) if summary_parts else "No rules recommended."
 
         artifacts = [{"type": "application/json", "title": "Recommended Rules", "data": rules}]
+        logger.info("A2A success", extra={"endpoint": "segmentation", "task_id": tid, "summary_len": len(summary)})
         return _success(tid, summary, artifacts)
 
     except Exception as e:
@@ -222,6 +229,7 @@ def approval():
     data = request.get_json(silent=True) or {}
     tid = _task_id(data)
     text = _extract_text(data)
+    logger.info("A2A request", extra={"endpoint": "approval", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(tid)
 
@@ -239,6 +247,7 @@ def approval():
         artifacts = [
             {"type": "application/json", "title": "Segment", "data": segment},
         ]
+        logger.info("A2A success", extra={"endpoint": "approval", "task_id": tid, "summary_len": len(summary)})
         return _success(tid, summary, artifacts)
 
     except Exception as e:
@@ -255,6 +264,7 @@ def content():
     data = request.get_json(silent=True) or {}
     tid = _task_id(data)
     text = _extract_text(data)
+    logger.info("A2A request", extra={"endpoint": "content", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(tid)
 
@@ -275,6 +285,7 @@ def content():
             names.append(contact["name"])
 
         summary = f"Generated personalized content for {len(contacts)} contacts: {', '.join(names)}"
+        logger.info("A2A success", extra={"endpoint": "content", "task_id": tid, "summary_len": len(summary)})
         return _success(tid, summary, artifacts)
 
     except Exception as e:
@@ -291,6 +302,7 @@ def orchestration():
     data = request.get_json(silent=True) or {}
     tid = _task_id(data)
     text = _extract_text(data)
+    logger.info("A2A request", extra={"endpoint": "orchestration", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(tid)
 
@@ -310,6 +322,7 @@ def orchestration():
         summary = f"Generated orchestration flow with {len(steps)} step(s): " + "; ".join(step_labels)
 
         artifacts = [{"type": "application/json", "title": "Orchestration Flow", "data": flow}]
+        logger.info("A2A success", extra={"endpoint": "orchestration", "task_id": tid, "summary_len": len(summary)})
         return _success(tid, summary, artifacts)
 
     except Exception as e:

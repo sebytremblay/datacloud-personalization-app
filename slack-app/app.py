@@ -21,6 +21,7 @@ from modules.salesforce_client import SalesforceClient
 from modules.state_store import StateStore
 from modules.llm_client import LLMClient
 from modules.datacloud_client import DataCloudClient
+from modules.logging_config import configure_logging, RequestLogger
 from agents.marketing_strategy import MarketingStrategyAgent
 from agents.segmentation_activation import SegmentationActivationAgent
 from agents.approval import ApprovalAgent
@@ -30,7 +31,7 @@ from a2a import a2a_bp, init_a2a
 
 load_dotenv()
 
-logging.basicConfig(level=logging.INFO)
+configure_logging()
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
@@ -40,6 +41,7 @@ flask_app = Flask(__name__)
 flask_app.secret_key = os.environ.get("SECRET_KEY", os.urandom(32).hex())
 flask_app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
 CORS(flask_app)
+RequestLogger(flask_app)
 
 
 @flask_app.after_request

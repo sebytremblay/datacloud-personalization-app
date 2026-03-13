@@ -38,6 +38,12 @@ class BaseAgent:
 
     def post(self, channel: str, text: str = "", blocks: list | None = None, thread_ts: str | None = None):
         """Send a message with optional Block Kit blocks."""
+        logger.info("Agent posting to Slack", extra={
+            "agent": self.agent_name,
+            "channel": channel,
+            "text_preview": text[:120] if text else "",
+            "has_blocks": bool(blocks),
+        })
         kwargs = {"channel": channel, "text": text}
         if blocks:
             kwargs["blocks"] = blocks

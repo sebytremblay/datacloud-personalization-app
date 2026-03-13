@@ -7,6 +7,7 @@ or the request fails.
 import json
 import logging
 import os
+import time
 
 import anthropic
 
@@ -34,13 +35,18 @@ class LLMClient:
         if not self.client:
             return None
         try:
+            logger.info("LLM request", extra={"model": MODEL, "max_tokens": max_tokens, "prompt_len": len(user_prompt)})
+            start = time.perf_counter()
             resp = self.client.messages.create(
                 model=MODEL,
                 max_tokens=max_tokens,
                 system=system_prompt,
                 messages=[{"role": "user", "content": user_prompt}],
             )
-            return resp.content[0].text
+            end = time.perf_counter()
+            result = resp.content[0].text
+            logger.info("LLM response", extra={"model": MODEL, "duration_ms": round((end - start) * 1000), "response_len": len(result)})
+            return result
         except Exception as e:
             logger.exception("LLM generate error: %s", e)
             return None
@@ -73,7 +79,7 @@ class LLMClient:
             if arr_start >= 0 and arr_end > arr_start:
                 return json.loads(text[arr_start:arr_end])
         except json.JSONDecodeError:
-            logger.warning("LLM returned non-JSON: %.200s", text)
+            logger.warning("LLM returned non-JSON: %.200s", text, extra={"raw_len": len(text)})
         return None
 
     def generate_json_with_context(
