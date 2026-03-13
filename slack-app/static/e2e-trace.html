@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E2E Orchestration Trace — Campaign Pipeline</title>
+<style>
+/* ── Reset & Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: #f9f8f6;
+  color: #2d2d2d;
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* ── Header ── */
+.header {
+  text-align: center;
+  padding: 32px 20px 0;
+  max-width: 800px;
+  margin: 0 auto;
+}
+.header h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1a1a2e;
+  letter-spacing: -0.02em;
+}
+.header .subtitle {
+  font-size: 0.82rem;
+  color: #8a8a8a;
+  margin-top: 4px;
+  font-weight: 400;
+}
+.header .run-meta {
+  display: inline-flex;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 0.75rem;
+  color: #6b6b6b;
+}
+.header .run-meta span {
+  background: #eae7e1;
+  padding: 3px 10px;
+  border-radius: 100px;
+}
+
+/* ── Tab Nav ── */
+.tab-nav {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 24px auto 0;
+  max-width: 800px;
+  padding: 0 20px;
+}
+.tab-btn {
+  flex: 1;
+  max-width: 260px;
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #8a8a8a;
+  cursor: pointer;
+  border-radius: 12px 12px 0 0;
+  transition: all 0.2s ease;
+  border-bottom: 2px solid transparent;
+}
+.tab-btn:hover { color: #4a4a4a; background: rgba(0,0,0,0.02); }
+.tab-btn.active {
+  color: #1a1a2e;
+  background: #fff;
+  border-bottom: 2px solid #1a1a2e;
+}
+
+/* ── Chat Container ── */
+.chat-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 20px 120px;
+  background: #fff;
+  border-radius: 0 0 16px 16px;
+  min-height: 400px;
+}
+.chat-view { display: none; padding: 24px 0; }
+.chat-view.active { display: block; }
+
+/* ── Step Divider ── */
+.step-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 20px;
+  opacity: 0;
+  transform: translateY(8px);
+}
+.step-divider.visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: all 0.35s ease;
+}
+.step-divider::before,
+.step-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e8e5e0;
+}
+.step-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a0a0a0;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* ── Message Row ── */
+.msg-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  align-items: flex-start;
+  opacity: 0;
+  transform: translateY(12px);
+}
+.msg-row.visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.msg-row.right { flex-direction: row-reverse; }
+
+/* Avatar */
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+.avatar svg { width: 16px; height: 16px; }
+
+/* Bubble */
+.bubble {
+  max-width: 72%;
+  padding: 12px 16px;
+  border-radius: 18px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  position: relative;
+}
+.msg-row.left .bubble {
+  background: #f0ede8;
+  color: #2d2d2d;
+  border-bottom-left-radius: 6px;
+}
+.msg-row.right .bubble {
+  background: #1a1a2e;
+  color: #e8e8ec;
+  border-bottom-right-radius: 6px;
+}
+.msg-row.right .bubble strong { color: #fff; }
+
+.bubble .sender-name {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+  opacity: 0.6;
+}
+
+/* ── Metadata Badges ── */
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.msg-row.right .meta-row { justify-content: flex-end; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: rgba(0,0,0,0.05);
+  color: #6b6b6b;
+}
+.msg-row.right .badge {
+  background: rgba(255,255,255,0.08);
+  color: #a0a0b0;
+}
+.badge.dur-green { background: rgba(34,197,94,0.12); color: #15803d; }
+.badge.dur-amber { background: rgba(245,158,11,0.12); color: #b45309; }
+.badge.dur-red   { background: rgba(239,68,68,0.12); color: #dc2626; }
+.badge.status-ok { background: rgba(34,197,94,0.12); color: #15803d; }
+
+/* ── Typing Indicator ── */
+.typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding-left: 42px;
+  opacity: 0;
+  height: 0;
+  overflow: hidden;
+  transition: opacity 0.2s ease, height 0.2s ease;
+}
+.typing-indicator.right { padding-left: 0; padding-right: 42px; justify-content: flex-end; }
+.typing-indicator.show { opacity: 1; height: 36px; }
+.typing-dots {
+  display: flex;
+  gap: 4px;
+  background: #f0ede8;
+  padding: 10px 14px;
+  border-radius: 18px;
+}
+.typing-indicator.right .typing-dots { background: #1a1a2e; }
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a0a0a0;
+}
+.typing-indicator.right .typing-dot { background: #6b6b80; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .typing-dot { animation: typingBounce 1.2s ease-in-out infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+}
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-4px); }
+}
+
+/* ── Agent Nav Pills (Agents view) ── */
+.agent-nav {
+  display: flex;
+  gap: 6px;
+  padding: 0 0 16px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.agent-nav::-webkit-scrollbar { display: none; }
+.agent-pill {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 100px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: #f0ede8;
+  color: #6b6b6b;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.agent-pill:hover { background: #e5e1da; }
+.agent-pill.active { color: #fff; }
+
+/* ── Timeline Bar ── */
+.timeline-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-top: 1px solid #e8e5e0;
+  padding: 12px 20px;
+  z-index: 100;
+}
+.timeline-inner {
+  max-width: 800px;
+  margin: 0 auto;
+  position: relative;
+  height: 40px;
+}
+.timeline-track {
+  position: absolute;
+  top: 50%;
+  left: 40px;
+  right: 40px;
+  height: 3px;
+  background: #e8e5e0;
+  border-radius: 2px;
+  transform: translateY(-50%);
+}
+.timeline-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #4f46e5, #7c3aed, #0d9488, #d97706, #dc2626);
+  width: 0%;
+  transition: width 0.5s ease;
+}
+.timeline-marker {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2.5px solid #fff;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  opacity: 0;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+}
+.timeline-marker.visible { opacity: 1; }
+.timeline-marker:hover { transform: translate(-50%, -50%) scale(1.3); }
+.timeline-marker .marker-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1a1a2e;
+  color: #fff;
+  font-size: 0.65rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.timeline-marker:hover .marker-tip { opacity: 1; }
+.timeline-time {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.65rem;
+  color: #a0a0a0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.timeline-time.start { left: 0; }
+.timeline-time.end { right: 0; }
+
+/* ── Replay Button ── */
+.replay-btn {
+  position: fixed;
+  bottom: 68px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: #1a1a2e;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  transition: transform 0.2s ease;
+  z-index: 101;
+}
+.replay-btn:hover { transform: scale(1.1); }
+.replay-btn svg { width: 18px; height: 18px; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .bubble { max-width: 88%; }
+  .timeline-bar { display: none; }
+  .replay-btn { bottom: 24px; }
+  .chat-container { padding-bottom: 80px; }
+  .header h1 { font-size: 1.25rem; }
+  .tab-btn { font-size: 0.78rem; padding: 8px 12px; }
+}
+
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .msg-row, .step-divider { transition: none !important; }
+  .msg-row { opacity: 1; transform: none; }
+  .step-divider { opacity: 1; transform: none; }
+  .typing-indicator { display: none !important; }
+  .timeline-fill { transition: none; }
+  .timeline-marker { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── SVG Icon Definitions ── -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="ico-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+    <circle cx="12" cy="7" r="4"/>
+  </symbol>
+  <symbol id="ico-broker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M12 2v4m0 12v4m-7.07-15.07l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/>
+  </symbol>
+  <symbol id="ico-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2a6 6 0 0 0-6 6c0 1.66.68 3.16 1.76 4.24L12 16l4.24-3.76A6 6 0 0 0 12 2z"/>
+    <path d="M12 16v6"/>
+    <path d="M8 22h8"/>
+    <path d="M9 6.5a2 2 0 0 1 3-1.7 2 2 0 0 1 3 1.7"/>
+  </symbol>
+  <symbol id="ico-funnel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+  </symbol>
+  <symbol id="ico-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+    <polyline points="9 12 11 14 15 10"/>
+  </symbol>
+  <symbol id="ico-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+  </symbol>
+  <symbol id="ico-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10"/>
+    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+  </symbol>
+  <symbol id="ico-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="1 4 1 10 7 10"/>
+    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+  </symbol>
+</svg>
+
+<!-- ── Header ── -->
+<div class="header">
+  <h1>E2E Orchestration Trace</h1>
+  <div class="subtitle">MuleSoft Agent Fabric &rarr; 5 A2A Agents &mdash; Campaign Pipeline</div>
+  <div class="run-meta">
+    <span>15:15:30 &ndash; 15:16:00 UTC</span>
+    <span>~21s total</span>
+    <span>5/5 steps OK</span>
+  </div>
+</div>
+
+<!-- ── Tab Nav ── -->
+<div class="tab-nav">
+  <button class="tab-btn active" data-tab="broker">User &harr; Broker</button>
+  <button class="tab-btn" data-tab="agents">Broker &harr; Agents</button>
+</div>
+
+<!-- ── Chat Container ── -->
+<div class="chat-container">
+
+  <!-- ── Broker View ── -->
+  <div id="view-broker" class="chat-view active"></div>
+
+  <!-- ── Agents View ── -->
+  <div id="view-agents" class="chat-view">
+    <div class="agent-nav" id="agent-nav"></div>
+    <div id="agents-messages"></div>
+  </div>
+
+</div>
+
+<!-- ── Timeline Bar ── -->
+<div class="timeline-bar" id="timeline-bar">
+  <div class="timeline-inner">
+    <span class="timeline-time start">15:15:30</span>
+    <div class="timeline-track">
+      <div class="timeline-fill" id="timeline-fill"></div>
+    </div>
+    <span class="timeline-time end">15:16:00</span>
+    <div id="timeline-markers"></div>
+  </div>
+</div>
+
+<!-- ── Replay Button ── -->
+<button class="replay-btn" id="replay-btn" title="Replay animation">
+  <svg><use href="#ico-replay"/></svg>
+</button>
+
+<script>
+/* ══════════════════════════════════════════════════
+   DATA
+   ══════════════════════════════════════════════════ */
+const AGENTS = [
+  { id: 'marketing-strategy', name: 'Marketing Strategy', icon: 'ico-brain', color: '#4f46e5', short: 'Strategy' },
+  { id: 'segmentation',       name: 'Segmentation & Activation', icon: 'ico-funnel', color: '#7c3aed', short: 'Segment' },
+  { id: 'segment-approval',   name: 'Segment Approval', icon: 'ico-shield', color: '#0d9488', short: 'Seg Approve' },
+  { id: 'content-approval',   name: 'Content Approval', icon: 'ico-pen', color: '#d97706', short: 'Content' },
+  { id: 'orchestration',      name: 'Orchestration Strategy', icon: 'ico-compass', color: '#dc2626', short: 'Orchestrate' }
+];
+
+const EXECUTION = [
+  {
+    agent: AGENTS[0],
+    correlationId: 'b10cde1e',
+    input: 'Summer fashion re-engagement campaign targeting high-value millennials.',
+    output: 'Found 3 matching segment(s): Millennial Fashion Enthusiasts (Email) (250,000 members); Loyal Summer Shoppers (Mobile App) (100,000 members); Impulse Fashion Buyers (WhatsApp) (75,000 members)',
+    llmCalls: 1,
+    llmModel: 'gemini-2.5-flash',
+    llmDurations: [2067],
+    totalDuration: 12869,
+    status: 200,
+    startOffset: 0,
+    bytes: 2362
+  },
+  {
+    agent: AGENTS[1],
+    correlationId: 'b3cc6aff',
+    input: "Recommend inclusion/exclusion rules, generate a segment name, and evaluate member count for the 'Millennial Fashion Enthusiasts (Email)' segment.",
+    output: "Recommended rules: Inclusion: Age Group IN 25-34,35-44; Inclusion: Product Category IN Women's Fashion & Apparel,Men's Fashion & Apparel,Unisex Streetwear; Inclusion: Lifestyle Segment IN Digital Native Explorer,Premium Urban Professional; Inclusion: Purchase Propensity IN High,Very High; Inclusion: Preferred Channel = Email; Inclusion: Engagement Score >= 60; Exclusion: Case Status != Open",
+    llmCalls: 1,
+    llmModel: 'gemini-2.5-flash',
+    llmDurations: [1862],
+    totalDuration: 1863,
+    status: 200,
+    startOffset: 12869,
+    bytes: 1655
+  },
+  {
+    agent: AGENTS[2],
+    correlationId: 'beb42036',
+    input: "Validate and auto-approve the 'Millennial Fashion Enthusiasts (Email)' segment on behalf of the Marketing Manager. Recommended rules: Inclusion: Age Group IN 25-34,35-44; Inclusion: Product Category IN Women's Fashion & Apparel,Men's Fashion & Apparel,Unisex Streetwear; Inclusion: Lifestyle Segment IN Digital Native Explorer,Premium Urban Professional; Inclusion: Purchase Propensity IN High,Very High; Inclusion: Preferred Channel = Email; Inclusion: Engagement Score >= 60; Exclusion: Case Status != Open. Record audit trail entry: 'Auto-approved by Agent Broker'.",
+    output: 'Validation for \'Millennial Fashion Enthusiasts (Email)\': The "Millennial Fashion Enthusiasts (Email)" segment of 250,000 members is well-aligned with the segment brief, leveraging the strong Email Channel Preference (32%) and significant email engagement with over 14.4 million events. The focus on "Rising" engagement trends further ensures targeting of an active and receptive audience. However, the segment should consider the 6 high-risk churn accounts and the single open customer case to mitigate potential negative customer experiences.',
+    llmCalls: 1,
+    llmModel: 'gemini-2.5-flash',
+    llmDurations: [1006],
+    totalDuration: 1007,
+    status: 200,
+    startOffset: 14732,
+    bytes: 1583
+  },
+  {
+    agent: AGENTS[3],
+    correlationId: '3c682da6',
+    input: "Generate personalized content and run consent analysis for a summer fashion re-engagement campaign targeting the 'Millennial Fashion Enthusiasts (Email)' segment. Auto-approve content on behalf of the Senior Content Specialist. Record: 'Content auto-approved by Agent Broker'.",
+    output: 'Generated personalized content for 3 contacts: Priya Sharma, James Carter, Aisha Khan',
+    llmCalls: 3,
+    llmModel: 'gemini-2.5-flash',
+    llmDurations: [838, 838, 816],
+    totalDuration: 2495,
+    status: 200,
+    startOffset: 15739,
+    bytes: 2047
+  },
+  {
+    agent: AGENTS[4],
+    correlationId: 'cab270c7',
+    input: "Parse the orchestration strategy for a summer fashion re-engagement campaign targeting the 'Millennial Fashion Enthusiasts (Email)' segment into a multi-channel journey flow. Auto-approve the flow on behalf of the Campaign Manager. Record: 'Orchestration auto-approved by Agent Broker'. Set final status to 'Active \u2014 Orchestrated'.",
+    output: 'Generated orchestration flow with 6 step(s): Step 1: Channel Affinity Split; Step 2: Dispatch \u2192 Marketing Cloud Email; Step 3: Dispatch \u2192 Marketing Cloud WhatsApp; Step 4: Dispatch \u2192 Marketing Cloud Push; Step 5: Dispatch \u2192 Marketing Cloud SMS; Step 6: Dispatch \u2192 Web',
+    llmCalls: 1,
+    llmModel: 'gemini-2.5-flash',
+    llmDurations: [2818],
+    totalDuration: 2819,
+    status: 200,
+    startOffset: 18234,
+    bytes: 2393
+  }
+];
+
+const TOTAL_DURATION = 21053; // ~21 seconds
+
+/* ══════════════════════════════════════════════════
+   HELPERS
+   ══════════════════════════════════════════════════ */
+function $(sel, ctx) { return (ctx || document).querySelector(sel); }
+function $$(sel, ctx) { return [...(ctx || document).querySelectorAll(sel)]; }
+
+function svgIcon(id, color) {
+  return `<div class="avatar" style="background:${color || '#e8e5e0'}">
+    <svg style="color:${color ? '#fff' : '#6b6b6b'}"><use href="#${id}"/></svg>
+  </div>`;
+}
+
+function durClass(ms) {
+  if (ms < 2000) return 'dur-green';
+  if (ms <= 5000) return 'dur-amber';
+  return 'dur-red';
+}
+
+function fmtMs(ms) {
+  return ms >= 1000 ? (ms / 1000).toFixed(1) + 's' : ms + 'ms';
+}
+
+function createMessage(side, iconId, iconColor, senderName, html, badges) {
+  const row = document.createElement('div');
+  row.className = `msg-row ${side}`;
+  let badgeHtml = '';
+  if (badges && badges.length) {
+    badgeHtml = `<div class="meta-row">${badges.map(b =>
+      `<span class="badge ${b.cls || ''}">${b.text}</span>`
+    ).join('')}</div>`;
+  }
+  row.innerHTML = `
+    ${svgIcon(iconId, side === 'right' ? iconColor : null)}
+    <div>
+      <div class="bubble">
+        <span class="sender-name">${senderName}</span>
+        ${html}
+      </div>
+      ${badgeHtml}
+    </div>`;
+  return row;
+}
+
+function createStepDivider(num, name, color) {
+  const div = document.createElement('div');
+  div.className = 'step-divider';
+  div.innerHTML = `<span class="step-label"><span class="step-dot" style="background:${color}"></span>Step ${num} &mdash; ${name}</span>`;
+  return div;
+}
+
+function createTypingIndicator(side) {
+  const el = document.createElement('div');
+  el.className = `typing-indicator ${side}`;
+  el.innerHTML = `<div class="typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>`;
+  return el;
+}
+
+/* ══════════════════════════════════════════════════
+   RENDER: USER ↔ BROKER VIEW
+   ══════════════════════════════════════════════════ */
+function renderBrokerView() {
+  const container = $('#view-broker');
+  container.innerHTML = '';
+  const elements = [];
+
+  // User message (actual prompt sent to MuleSoft broker)
+  elements.push(createMessage('left', 'ico-user', null, 'Campaign Manager',
+    'Launch a summer fashion re-engagement campaign targeting high-value millennials.', []));
+
+  // Typing indicator
+  elements.push(createTypingIndicator('right'));
+
+  // Broker acknowledges
+  elements.push(createMessage('right', 'ico-broker', '#1a1a2e', 'MuleSoft Orchestrator',
+    'Received campaign request. Initiating A2A pipeline across 5 agents&hellip;',
+    [{ text: 'A2A 0.3.0', cls: '' }, { text: 'skillId: run-campaign-workflow', cls: '' }]));
+
+  // For each step, broker reports completion
+  EXECUTION.forEach((step, i) => {
+    elements.push(createTypingIndicator('right'));
+    const n = i + 1;
+    elements.push(createMessage('right', 'ico-broker', step.agent.color, 'Orchestrator',
+      `<strong>Step ${n}/5 complete:</strong> ${step.agent.name}<br><span style="opacity:0.85">${step.output}</span>`,
+      [
+        { text: `${fmtMs(step.totalDuration)}`, cls: durClass(step.totalDuration) },
+        { text: `${step.status} OK`, cls: 'status-ok' },
+        { text: step.correlationId, cls: '' }
+      ]));
+  });
+
+  // Typing indicator
+  elements.push(createTypingIndicator('right'));
+
+  // Final broker summary (actual MuleSoft response)
+  elements.push(createMessage('right', 'ico-broker', '#1a1a2e', 'MuleSoft Orchestrator',
+    `<strong>Pipeline complete.</strong> The summer fashion re-engagement campaign targeting high-value millennials has been successfully launched and is now active and orchestrated.`,
+    [{ text: '~21s total', cls: 'dur-red' }, { text: '5/5 OK', cls: 'status-ok' }, { text: '7x gemini-2.5-flash', cls: '' }]));
+
+  elements.forEach(el => container.appendChild(el));
+  return elements;
+}
+
+/* ══════════════════════════════════════════════════
+   RENDER: BROKER ↔ AGENTS VIEW
+   ══════════════════════════════════════════════════ */
+function renderAgentsView(filterIdx) {
+  const msgContainer = $('#agents-messages');
+  msgContainer.innerHTML = '';
+  const elements = [];
+
+  const steps = filterIdx === undefined ? EXECUTION : [EXECUTION[filterIdx]];
+  const startIdx = filterIdx === undefined ? 0 : filterIdx;
+
+  steps.forEach((step, localI) => {
+    const i = startIdx + localI;
+
+    // Step divider
+    elements.push(createStepDivider(i + 1, step.agent.name, step.agent.color));
+
+    // Broker sends request
+    elements.push(createMessage('left', 'ico-broker', null, 'Orchestrator',
+      step.input,
+      [{ text: `corr: ${step.correlationId}`, cls: '' }, { text: `${step.input.length} chars`, cls: '' }]));
+
+    // Typing indicator
+    elements.push(createTypingIndicator('right'));
+
+    // Agent responds
+    const llmDetail = step.llmDurations.map(d => fmtMs(d)).join(' + ');
+    elements.push(createMessage('right', step.agent.icon, step.agent.color, step.agent.name,
+      step.output,
+      [
+        { text: `${fmtMs(step.totalDuration)}`, cls: durClass(step.totalDuration) },
+        { text: `${step.status} OK`, cls: 'status-ok' },
+        { text: `${step.llmCalls}x ${step.llmModel} (${llmDetail})`, cls: '' },
+        { text: `~${(step.bytes / 1024).toFixed(1)} KB`, cls: '' },
+        { text: step.correlationId, cls: '' }
+      ]));
+  });
+
+  elements.forEach(el => msgContainer.appendChild(el));
+  return elements;
+}
+
+function renderAgentNav() {
+  const nav = $('#agent-nav');
+  nav.innerHTML = '';
+
+  const allPill = document.createElement('button');
+  allPill.className = 'agent-pill active';
+  allPill.textContent = 'All Steps';
+  allPill.style.background = '#1a1a2e';
+  allPill.style.color = '#fff';
+  allPill.addEventListener('click', () => {
+    $$('.agent-pill').forEach(p => {
+      p.classList.remove('active');
+      p.style.background = '';
+      p.style.color = '';
+    });
+    allPill.classList.add('active');
+    allPill.style.background = '#1a1a2e';
+    allPill.style.color = '#fff';
+    animateElements(renderAgentsView());
+  });
+  nav.appendChild(allPill);
+
+  AGENTS.forEach((agent, i) => {
+    const pill = document.createElement('button');
+    pill.className = 'agent-pill';
+    pill.textContent = agent.short;
+    pill.addEventListener('click', () => {
+      $$('.agent-pill').forEach(p => {
+        p.classList.remove('active');
+        p.style.background = '';
+        p.style.color = '';
+      });
+      pill.classList.add('active');
+      pill.style.background = agent.color;
+      pill.style.color = '#fff';
+      animateElements(renderAgentsView(i));
+    });
+    nav.appendChild(pill);
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   TIMELINE
+   ══════════════════════════════════════════════════ */
+function renderTimeline() {
+  const markersContainer = $('#timeline-markers');
+  markersContainer.innerHTML = '';
+
+  EXECUTION.forEach((step, i) => {
+    const midpoint = step.startOffset + step.totalDuration / 2;
+    const pct = ((midpoint / TOTAL_DURATION) * 100);
+    // Map to the track area (which spans from ~5% to ~95% of the inner)
+    const leftPct = 5 + (pct / 100) * 90;
+
+    const marker = document.createElement('div');
+    marker.className = 'timeline-marker';
+    marker.style.left = leftPct + '%';
+    marker.style.background = step.agent.color;
+    marker.innerHTML = `<span class="marker-tip">${step.agent.short} &mdash; ${fmtMs(step.totalDuration)}</span>`;
+    markersContainer.appendChild(marker);
+  });
+}
+
+function animateTimeline(stepIndex) {
+  const markers = $$('.timeline-marker');
+  const fill = $('#timeline-fill');
+
+  if (stepIndex === undefined) {
+    // Reset
+    fill.style.width = '0%';
+    markers.forEach(m => m.classList.remove('visible'));
+    return;
+  }
+
+  const step = EXECUTION[stepIndex];
+  const endPoint = step.startOffset + step.totalDuration;
+  const pct = (endPoint / TOTAL_DURATION) * 100;
+  fill.style.width = pct + '%';
+
+  markers.forEach((m, i) => {
+    if (i <= stepIndex) m.classList.add('visible');
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   ANIMATION SYSTEM
+   ══════════════════════════════════════════════════ */
+let animationTimer = null;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function animateElements(elements) {
+  if (animationTimer) clearTimeout(animationTimer);
+
+  if (reducedMotion) {
+    elements.forEach(el => {
+      if (el.classList.contains('typing-indicator')) {
+        el.style.display = 'none';
+      } else {
+        el.classList.add('visible');
+      }
+    });
+    animateTimeline(EXECUTION.length - 1);
+    return;
+  }
+
+  // Reset all
+  animateTimeline();
+  elements.forEach(el => {
+    el.classList.remove('visible', 'show');
+  });
+
+  let delay = 200;
+  let stepCounter = -1;
+
+  elements.forEach((el, idx) => {
+    const isTyping = el.classList.contains('typing-indicator');
+    const isStep = el.classList.contains('step-divider');
+    const isMsg = el.classList.contains('msg-row');
+
+    if (isStep) stepCounter++;
+
+    if (isTyping) {
+      // Show typing for a beat, then hide
+      setTimeout(() => {
+        el.classList.add('show');
+        setTimeout(() => el.classList.remove('show'), 500);
+      }, delay);
+      delay += 600;
+    } else if (isStep) {
+      setTimeout(() => {
+        el.classList.add('visible');
+        animateTimeline(stepCounter);
+      }, delay);
+      delay += 200;
+    } else if (isMsg) {
+      setTimeout(() => {
+        el.classList.add('visible');
+        // If this is a right-side message, advance timeline
+        if (el.classList.contains('right') && stepCounter >= 0) {
+          animateTimeline(stepCounter);
+        }
+      }, delay);
+      delay += 350;
+    }
+  });
+
+  // Final timeline fill
+  animationTimer = setTimeout(() => {
+    animateTimeline(EXECUTION.length - 1);
+  }, delay);
+}
+
+/* ══════════════════════════════════════════════════
+   INIT
+   ══════════════════════════════════════════════════ */
+let currentTab = 'broker';
+
+// Tab switching
+$$('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    if (tab === currentTab) return;
+    currentTab = tab;
+
+    $$('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    $$('.chat-view').forEach(v => v.classList.remove('active'));
+    $(`#view-${tab}`).classList.add('active');
+
+    if (tab === 'broker') {
+      animateElements(renderBrokerView());
+    } else {
+      // Reset pills
+      $$('.agent-pill').forEach((p, i) => {
+        p.classList.remove('active');
+        p.style.background = '';
+        p.style.color = '';
+      });
+      const first = $('.agent-pill');
+      if (first) {
+        first.classList.add('active');
+        first.style.background = '#1a1a2e';
+        first.style.color = '#fff';
+      }
+      animateElements(renderAgentsView());
+    }
+  });
+});
+
+// Replay button
+$('#replay-btn').addEventListener('click', () => {
+  if (currentTab === 'broker') {
+    animateElements(renderBrokerView());
+  } else {
+    const activePill = $('.agent-pill.active');
+    const idx = activePill ? [...activePill.parentNode.children].indexOf(activePill) : 0;
+    if (idx === 0) {
+      animateElements(renderAgentsView());
+    } else {
+      animateElements(renderAgentsView(idx - 1));
+    }
+  }
+});
+
+// Initial render
+renderTimeline();
+renderAgentNav();
+animateElements(renderBrokerView());
+</script>
+</body>
+</html>

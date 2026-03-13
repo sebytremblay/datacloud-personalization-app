@@ -247,11 +247,19 @@ def marketing_strategy():
         })
         segments = _agents["marketing_strategy"]._find_matching_segments(campaign)
 
+        # Persist state so the web UI can find the campaign and segments
+        _state.set_current("campaign_id", campaign["id"])
+        for seg in segments:
+            seg["campaign_id"] = campaign["id"]
+            _state.save_segment(seg)
+        best = max(segments, key=lambda s: s.get("confidence", 0))
+        _state.set_current("segment_id", best["id"])
+
         names = [f"{s['name']} ({s.get('member_count', 0):,} members)" for s in segments]
         summary = f"Found {len(segments)} matching segment(s): " + "; ".join(names)
 
         artifacts = [_a2a_artifact(s["name"], s) for s in segments]
-        logger.info("A2A success", extra={"endpoint": "marketing-strategy", "task_id": tid, "summary_len": len(summary), "input_text": text, "summary_text": summary})
+        logger.info("A2A success", extra={"endpoint": "marketing-strategy", "task_id": tid, "summary_len": len(summary)})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
@@ -296,7 +304,7 @@ def segmentation():
         summary = "Recommended rules: " + "; ".join(summary_parts) if summary_parts else "No rules recommended."
 
         artifacts = [_a2a_artifact("Recommended Rules", rules)]
-        logger.info("A2A success", extra={"endpoint": "segmentation-activation", "task_id": tid, "summary_len": len(summary), "input_text": text, "summary_text": summary})
+        logger.info("A2A success", extra={"endpoint": "segmentation-activation", "task_id": tid, "summary_len": len(summary)})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
@@ -335,8 +343,26 @@ def approval():
             validation = "Segment validated by Approval Agent — recommended Approval"
 
         summary = f"Validation for '{segment.get('name', 'Unknown')}': {validation}"
+
+        # Persist approval state before building the artifact
+        segment["status"] = "Active"
+        segment.setdefault("audit_trail", [])
+        segment["audit_trail"].append({
+            "action": validation,
+            "by": "Segment Approval Agent",
+            "role": "AI Agent",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+        segment["audit_trail"].append({
+            "action": "Auto-approved via A2A",
+            "by": "A2A Broker",
+            "role": "Marketing Manager",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+        _state.save_segment(segment)
+
         artifacts = [_a2a_artifact("Segment", segment)]
-        logger.info("A2A success", extra={"endpoint": "segment-approval", "task_id": tid, "summary_len": len(summary), "input_text": text, "summary_text": summary})
+        logger.info("A2A success", extra={"endpoint": "segment-approval", "task_id": tid, "summary_len": len(summary)})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
@@ -359,9 +385,38 @@ def content():
 
     try:
         from modules.synthetic_data import build_enriched_member_list
-        contacts = build_enriched_member_list(3)
 
+        # 1. Resolve current segment
+        segment_id = _state.get_current("segment_id")
+        segment = _state.get_segment(segment_id) if segment_id else None
+
+        # 2. Create activation
+        activation_id = str(uuid.uuid4())
+        activation = _state.save_activation({
+            "id": activation_id,
+            "segment_id": segment["id"] if segment else "",
+            "segment_name": segment.get("name", "") if segment else "",
+            "member_count": segment.get("member_count", 0) if segment else 0,
+            "status": "Draft",
+        })
+        _state.set_current("activation_id", activation_id)
+
+        # 3. Generate consent
         agent = _agents["content_approval"]
+        consent = agent._llm_consent(activation)
+        if not consent:
+            consent = {"email": 90, "whatsapp": 82, "sms": 71, "push": 58}
+        activation["consent"] = consent
+        activation.setdefault("audit_trail", [])
+        activation["audit_trail"].append({
+            "action": "Consent reviewed",
+            "by": "Activation & Content Agent",
+            "role": "AI Agent",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+
+        # 4. Generate content for 3 contacts
+        contacts = build_enriched_member_list(3)
         artifacts = []
         names = []
         for contact in contacts:
@@ -371,8 +426,25 @@ def content():
             )
             names.append(contact["name"])
 
+        # 5. Save content metadata and approve
+        activation["content"] = {"contacts": names, "status": "Generated"}
+        activation["status"] = "Content Approved"
+        activation["audit_trail"].append({
+            "action": "Content generated with Data Cloud enrichment",
+            "by": "Activation & Content Agent",
+            "role": "AI Agent",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+        activation["audit_trail"].append({
+            "action": "Content auto-approved via A2A",
+            "by": "A2A Broker",
+            "role": "Senior Content Specialist",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        })
+        _state.save_activation(activation)
+
         summary = f"Generated personalized content for {len(contacts)} contacts: {', '.join(names)}"
-        logger.info("A2A success", extra={"endpoint": "content-approval", "task_id": tid, "summary_len": len(summary), "input_text": text, "summary_text": summary})
+        logger.info("A2A success", extra={"endpoint": "content-approval", "task_id": tid, "summary_len": len(summary)})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
@@ -404,12 +476,41 @@ def orchestration():
 
         flow = _agents["orchestration_strategy"]._parse_strategy(text, total_members)
 
+        # Persist orchestration state
+        activation_id = _state.get_current("activation_id") if _state else None
+        flow["activation_id"] = activation_id or ""
+        flow["strategy_prompt"] = text
+        flow["created_by"] = "a2a"
+        flow["status"] = "Approved"
+        _state.save_orchestration(flow)
+
+        if activation_id:
+            activation = _state.get_activation(activation_id)
+            if activation:
+                activation["status"] = "Active \u2014 Orchestrated"
+                activation["orchestration"] = flow
+                activation.setdefault("audit_trail", [])
+                activation["audit_trail"].append({
+                    "action": "Orchestration flow validated by Orchestration Agent",
+                    "by": "Orchestration Strategy Agent",
+                    "role": "AI Agent",
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                })
+                activation["audit_trail"].append({
+                    "action": "Orchestration auto-approved via A2A",
+                    "by": "A2A Broker",
+                    "role": "Campaign Manager",
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                })
+                _state.save_activation(activation)
+                _state.set_current("pending_action", "")
+
         steps = flow.get("steps", [])
         step_labels = [f"Step {i}: {s.get('label', '?')}" for i, s in enumerate(steps, 1)]
         summary = f"Generated orchestration flow with {len(steps)} step(s): " + "; ".join(step_labels)
 
         artifacts = [_a2a_artifact("Orchestration Flow", flow)]
-        logger.info("A2A success", extra={"endpoint": "orchestration-strategy", "task_id": tid, "summary_len": len(summary), "input_text": text, "summary_text": summary})
+        logger.info("A2A success", extra={"endpoint": "orchestration-strategy", "task_id": tid, "summary_len": len(summary)})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
