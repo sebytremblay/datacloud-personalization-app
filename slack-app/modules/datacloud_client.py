@@ -206,7 +206,7 @@ class DataCloudClient:
         )
         sms_count = self.query(
             f"SELECT COUNT(DISTINCT KQ_PartyId__c) AS cnt FROM {PHONE_CP} "
-            f"WHERE ssot__IsSMSCapable__c = true",
+            f"WHERE ssot__IsSMSCapable__c = 'true'",
             cache_key="reach_sms",
         )
         return {
