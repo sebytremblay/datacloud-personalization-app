@@ -4,6 +4,7 @@ Handles consent management, content enrichment, personalised content generation,
 and the approval flow with a Senior Content Specialist.
 Grounded in real Data Cloud data via DataCloudClient + Gemini.
 """
+from __future__ import annotations
 
 import uuid
 import logging

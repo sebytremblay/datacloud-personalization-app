@@ -2,6 +2,7 @@
 In-memory + file-backed state store for campaigns, segments, activations, orchestrations.
 Persists to data/ directory as JSON for demo durability across restarts.
 """
+from __future__ import annotations
 
 import hashlib
 import json

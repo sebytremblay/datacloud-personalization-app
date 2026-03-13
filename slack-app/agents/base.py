@@ -1,6 +1,7 @@
 """
 Base class shared by all Slack agents.
 """
+from __future__ import annotations
 
 import logging
 from slack_sdk import WebClient

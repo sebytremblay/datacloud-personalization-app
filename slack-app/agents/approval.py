@@ -4,6 +4,7 @@ Lives in a dedicated approval Slack channel with a Marketing Manager.
 Validates segments against campaign briefs and facilitates approve/reject.
 Grounded in real Data Cloud data via DataCloudClient + Gemini.
 """
+from __future__ import annotations
 
 import json
 import logging

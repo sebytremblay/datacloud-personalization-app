@@ -6,6 +6,7 @@ All results are cached in-memory with a configurable TTL.
 Covers Standard DMOs, Engagement DMOs, and Calculated Insight Objects (CIOs)
 from the Channel Affinity project.
 """
+from __future__ import annotations
 
 import logging
 import re

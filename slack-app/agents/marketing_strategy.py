@@ -5,6 +5,7 @@ Receives campaign briefs, asks follow-up questions, creates campaigns in
 Salesforce Data Cloud, then hands off to the Segmentation & Activation Agent.
 Grounded in real Data Cloud data via DataCloudClient + Gemini.
 """
+from __future__ import annotations
 
 import uuid
 import logging

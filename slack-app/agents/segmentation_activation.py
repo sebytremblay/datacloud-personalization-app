@@ -4,6 +4,7 @@ Manages segment creation, inspection, analytics, saving, approval routing,
 and activation (consent, content, orchestration) workflows.
 Grounded in real Data Cloud data via DataCloudClient + Gemini.
 """
+from __future__ import annotations
 
 import uuid
 import json

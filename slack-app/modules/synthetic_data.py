@@ -6,6 +6,7 @@ and AI-powered structured insights.
 All data is seeded by hashing the individual_id or name so results are consistent
 across requests. Designed to map onto sftutor Data Cloud Individual profiles.
 """
+from __future__ import annotations
 
 import hashlib
 import random
