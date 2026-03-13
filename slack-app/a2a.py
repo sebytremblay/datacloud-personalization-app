@@ -1,6 +1,9 @@
 """
-A2A (Agent-to-Agent) Protocol — REST endpoints for the Multi-Agent Marketing Platform.
-Exposes each agent's core capabilities via HTTP following the A2A task format.
+A2A 0.3.0 (Agent-to-Agent) Protocol — JSON-RPC 2.0 REST endpoints for the
+Multi-Agent Marketing Platform.
+
+Exposes each agent's core capabilities via HTTP following the A2A 0.3.0 task
+format wrapped in JSON-RPC 2.0 envelopes, compatible with MuleSoft Agent Fabric.
 """
 
 from __future__ import annotations
@@ -38,6 +41,21 @@ def init_a2a(agents: dict, state, llm, dc):
 # Helpers
 # ---------------------------------------------------------------------------
 
+def _parse_request(data: dict) -> tuple:
+    """Parse both JSON-RPC 2.0 wrapped and legacy plain A2A requests.
+    Returns (jsonrpc_id, task_id, context_id, params).
+    """
+    if data.get("jsonrpc") == "2.0":
+        jsonrpc_id = data.get("id", "1")
+        params = data.get("params", {})
+    else:
+        jsonrpc_id = "1"
+        params = data
+    task_id = params.get("id") or str(uuid.uuid4())
+    context_id = params.get("contextId") or str(uuid.uuid4())
+    return jsonrpc_id, task_id, context_id, params
+
+
 def _extract_text(data: dict) -> str:
     """Extract and concatenate all text parts from an A2A message."""
     message = data.get("message")
@@ -53,36 +71,56 @@ def _extract_text(data: dict) -> str:
     return " ".join(texts)
 
 
-def _task_id(data: dict) -> str:
-    return data.get("id") or str(uuid.uuid4())
+def _a2a_artifact(name: str, data: dict) -> dict:
+    return {
+        "name": name,
+        "parts": [{"type": "data", "data": data}],
+    }
 
 
-def _success(task_id: str, summary: str, artifacts: list | None = None) -> tuple:
-    body = {
+def _success(jsonrpc_id: str, task_id: str, context_id: str,
+             summary: str, artifacts: list | None = None) -> tuple:
+    task = {
         "id": task_id,
-        "status": "completed",
-        "result": {
-            "role": "agent",
-            "parts": [{"type": "text", "text": summary}],
+        "contextId": context_id,
+        "kind": "task",
+        "status": {
+            "state": "completed",
+            "message": {
+                "role": "agent",
+                "parts": [{"type": "text", "text": summary}],
+            },
         },
     }
     if artifacts:
-        body["artifacts"] = artifacts
-    return jsonify(body), 200
+        task["artifacts"] = artifacts
+    return jsonify({"jsonrpc": "2.0", "id": jsonrpc_id, "result": task}), 200
 
 
-def _error(task_id: str, message: str, status_code: int = 500) -> tuple:
-    logger.warning("A2A error", extra={"task_id": task_id, "status_code": status_code, "error": message[:200]})
-    return jsonify({
+def _error(jsonrpc_id: str, task_id: str, context_id: str,
+           message: str, status_code: int = 500) -> tuple:
+    logger.warning("A2A error", extra={
+        "task_id": task_id, "status_code": status_code, "error": message[:200],
+    })
+    task = {
         "id": task_id,
-        "status": "failed",
-        "error": {"message": message},
-    }), status_code
+        "contextId": context_id,
+        "kind": "task",
+        "status": {
+            "state": "failed",
+            "message": {
+                "role": "agent",
+                "parts": [{"type": "text", "text": message}],
+            },
+        },
+    }
+    return jsonify({"jsonrpc": "2.0", "id": jsonrpc_id, "result": task}), status_code
 
 
-def _bad_request(task_id: str, message: str = "Missing or empty message text") -> tuple:
+def _bad_request(jsonrpc_id: str, task_id: str, context_id: str,
+                 message: str = "Missing or empty message text") -> tuple:
     logger.warning("A2A bad request", extra={"task_id": task_id, "reason": message})
-    return _error(task_id, message, 400)
+    return _error(jsonrpc_id, task_id, context_id, message, 400)
 
 
 # ---------------------------------------------------------------------------
@@ -95,30 +133,35 @@ _SKILLS = [
         "name": "Marketing Strategy Agent",
         "description": "Receives campaign briefs and finds matching customer segments from Data Cloud",
         "endpoint": "/a2a/marketing-strategy",
+        "tags": ["marketing", "strategy", "segmentation"],
     },
     {
         "id": "segmentation-activation",
         "name": "Segmentation & Activation Agent",
         "description": "Recommends segment rules and inspects segment populations",
         "endpoint": "/a2a/segmentation-activation",
+        "tags": ["segmentation", "activation", "data-cloud"],
     },
     {
         "id": "segment-approval",
         "name": "Segment Approval Agent",
         "description": "Validates segments against campaign briefs with Data Cloud grounding",
         "endpoint": "/a2a/segment-approval",
+        "tags": ["approval", "validation", "segmentation"],
     },
     {
         "id": "content-approval",
         "name": "Content Approval Agent",
         "description": "Generates personalized marketing content and analyzes consent",
         "endpoint": "/a2a/content-approval",
+        "tags": ["content", "personalization", "consent"],
     },
     {
         "id": "orchestration-strategy",
         "name": "Orchestration Strategy Agent",
         "description": "Generates multi-channel journey orchestration flows",
         "endpoint": "/a2a/orchestration-strategy",
+        "tags": ["orchestration", "journey", "multi-channel"],
     },
 ]
 
@@ -177,11 +220,11 @@ def agent_skill_card(agent_id):
 @a2a_bp.route("/a2a/marketing-strategy", methods=["POST"])
 def marketing_strategy():
     data = request.get_json(silent=True) or {}
-    tid = _task_id(data)
-    text = _extract_text(data)
+    jsonrpc_id, tid, ctx_id, params = _parse_request(data)
+    text = _extract_text(params)
     logger.info("A2A request", extra={"endpoint": "marketing-strategy", "task_id": tid, "input_len": len(text)})
     if not text:
-        return _bad_request(tid)
+        return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
         campaign = _state.save_campaign({
@@ -194,20 +237,13 @@ def marketing_strategy():
         names = [f"{s['name']} ({s.get('member_count', 0):,} members)" for s in segments]
         summary = f"Found {len(segments)} matching segment(s): " + "; ".join(names)
 
-        artifacts = [
-            {
-                "type": "application/json",
-                "title": s["name"],
-                "data": s,
-            }
-            for s in segments
-        ]
+        artifacts = [_a2a_artifact(s["name"], s) for s in segments]
         logger.info("A2A success", extra={"endpoint": "marketing-strategy", "task_id": tid, "summary_len": len(summary)})
-        return _success(tid, summary, artifacts)
+        return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
         logger.exception("marketing-strategy failed: %s", e)
-        return _error(tid, str(e))
+        return _error(jsonrpc_id, tid, ctx_id, str(e))
 
 
 # ---------------------------------------------------------------------------
@@ -217,11 +253,11 @@ def marketing_strategy():
 @a2a_bp.route("/a2a/segmentation-activation", methods=["POST"])
 def segmentation():
     data = request.get_json(silent=True) or {}
-    tid = _task_id(data)
-    text = _extract_text(data)
+    jsonrpc_id, tid, ctx_id, params = _parse_request(data)
+    text = _extract_text(params)
     logger.info("A2A request", extra={"endpoint": "segmentation-activation", "task_id": tid, "input_len": len(text)})
     if not text:
-        return _bad_request(tid)
+        return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
         # Try to find a segment referenced in the text
@@ -244,13 +280,13 @@ def segmentation():
                 )
         summary = "Recommended rules: " + "; ".join(summary_parts) if summary_parts else "No rules recommended."
 
-        artifacts = [{"type": "application/json", "title": "Recommended Rules", "data": rules}]
+        artifacts = [_a2a_artifact("Recommended Rules", rules)]
         logger.info("A2A success", extra={"endpoint": "segmentation-activation", "task_id": tid, "summary_len": len(summary)})
-        return _success(tid, summary, artifacts)
+        return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
         logger.exception("segmentation-activation failed: %s", e)
-        return _error(tid, str(e))
+        return _error(jsonrpc_id, tid, ctx_id, str(e))
 
 
 # ---------------------------------------------------------------------------
@@ -260,32 +296,30 @@ def segmentation():
 @a2a_bp.route("/a2a/segment-approval", methods=["POST"])
 def approval():
     data = request.get_json(silent=True) or {}
-    tid = _task_id(data)
-    text = _extract_text(data)
+    jsonrpc_id, tid, ctx_id, params = _parse_request(data)
+    text = _extract_text(params)
     logger.info("A2A request", extra={"endpoint": "segment-approval", "task_id": tid, "input_len": len(text)})
     if not text:
-        return _bad_request(tid)
+        return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
         # Try to resolve a segment from the text (could be a segment_id or freeform)
         segment = _state.find_segment(text.strip())
         if not segment:
-            return _error(tid, "No segment found. Provide a valid segment_id or ensure segments exist.", 404)
+            return _error(jsonrpc_id, tid, ctx_id, "No segment found. Provide a valid segment_id or ensure segments exist.", 404)
 
         validation = _agents["approval"]._llm_validate(segment)
         if not validation:
             validation = "Segment validated by Approval Agent — recommended Approval"
 
         summary = f"Validation for '{segment.get('name', 'Unknown')}': {validation}"
-        artifacts = [
-            {"type": "application/json", "title": "Segment", "data": segment},
-        ]
+        artifacts = [_a2a_artifact("Segment", segment)]
         logger.info("A2A success", extra={"endpoint": "segment-approval", "task_id": tid, "summary_len": len(summary)})
-        return _success(tid, summary, artifacts)
+        return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
         logger.exception("segment-approval failed: %s", e)
-        return _error(tid, str(e))
+        return _error(jsonrpc_id, tid, ctx_id, str(e))
 
 
 # ---------------------------------------------------------------------------
@@ -295,11 +329,11 @@ def approval():
 @a2a_bp.route("/a2a/content-approval", methods=["POST"])
 def content():
     data = request.get_json(silent=True) or {}
-    tid = _task_id(data)
-    text = _extract_text(data)
+    jsonrpc_id, tid, ctx_id, params = _parse_request(data)
+    text = _extract_text(params)
     logger.info("A2A request", extra={"endpoint": "content-approval", "task_id": tid, "input_len": len(text)})
     if not text:
-        return _bad_request(tid)
+        return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
         from modules.synthetic_data import build_enriched_member_list
@@ -310,20 +344,18 @@ def content():
         names = []
         for contact in contacts:
             generated = agent._generate_content_for_contact(contact, text)
-            artifacts.append({
-                "type": "application/json",
-                "title": f"Content for {contact['name']}",
-                "data": {"contact": contact["name"], "content": generated},
-            })
+            artifacts.append(
+                _a2a_artifact(f"Content for {contact['name']}", {"contact": contact["name"], "content": generated})
+            )
             names.append(contact["name"])
 
         summary = f"Generated personalized content for {len(contacts)} contacts: {', '.join(names)}"
         logger.info("A2A success", extra={"endpoint": "content-approval", "task_id": tid, "summary_len": len(summary)})
-        return _success(tid, summary, artifacts)
+        return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
         logger.exception("content-approval failed: %s", e)
-        return _error(tid, str(e))
+        return _error(jsonrpc_id, tid, ctx_id, str(e))
 
 
 # ---------------------------------------------------------------------------
@@ -333,11 +365,11 @@ def content():
 @a2a_bp.route("/a2a/orchestration-strategy", methods=["POST"])
 def orchestration():
     data = request.get_json(silent=True) or {}
-    tid = _task_id(data)
-    text = _extract_text(data)
+    jsonrpc_id, tid, ctx_id, params = _parse_request(data)
+    text = _extract_text(params)
     logger.info("A2A request", extra={"endpoint": "orchestration-strategy", "task_id": tid, "input_len": len(text)})
     if not text:
-        return _bad_request(tid)
+        return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
         # Resolve total_members from the latest segment in state
@@ -354,10 +386,10 @@ def orchestration():
         step_labels = [f"Step {i}: {s.get('label', '?')}" for i, s in enumerate(steps, 1)]
         summary = f"Generated orchestration flow with {len(steps)} step(s): " + "; ".join(step_labels)
 
-        artifacts = [{"type": "application/json", "title": "Orchestration Flow", "data": flow}]
+        artifacts = [_a2a_artifact("Orchestration Flow", flow)]
         logger.info("A2A success", extra={"endpoint": "orchestration-strategy", "task_id": tid, "summary_len": len(summary)})
-        return _success(tid, summary, artifacts)
+        return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
         logger.exception("orchestration-strategy failed: %s", e)
-        return _error(tid, str(e))
+        return _error(jsonrpc_id, tid, ctx_id, str(e))
