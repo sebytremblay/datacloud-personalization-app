@@ -18,6 +18,7 @@ from flask import Blueprint, jsonify, request
 logger = logging.getLogger(__name__)
 
 a2a_bp = Blueprint("a2a", __name__)
+a2a_bp.strict_slashes = False
 
 # ---------------------------------------------------------------------------
 # Module-level state — populated by init_a2a() called from app.py
