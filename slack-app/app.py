@@ -26,6 +26,7 @@ from agents.segmentation_activation import SegmentationActivationAgent
 from agents.approval import ApprovalAgent
 from agents.content_approval import ContentApprovalAgent
 from agents.orchestration_strategy import OrchestrationStrategyAgent
+from a2a import a2a_bp, init_a2a
 
 load_dotenv()
 
@@ -121,6 +122,10 @@ AGENTS = {
     "content_approval": content_agent,
     "orchestration_strategy": orch_agent,
 }
+
+# A2A protocol endpoints
+init_a2a(AGENTS, state, llm, dc_client)
+flask_app.register_blueprint(a2a_bp)
 
 
 # ---------------------------------------------------------------------------
