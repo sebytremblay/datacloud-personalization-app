@@ -405,6 +405,13 @@ class TestA2aResponseEnvelope:
         assert "contextId" in result
         assert result["kind"] == "task"
         assert "state" in result["status"]
+        assert "timestamp" in result["status"]
+        assert isinstance(result["artifacts"], list)
+        assert isinstance(result["history"], list)
+        msg = result["status"]["message"]
+        assert msg["kind"] == "message"
+        assert "messageId" in msg
+        assert msg["taskId"] == result["id"]
 
     def test_success_envelope(self, client):
         resp = client.post("/a2a/marketing-strategy", json=_a2a_message("test brief"))

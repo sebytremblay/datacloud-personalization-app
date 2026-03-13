@@ -12,6 +12,7 @@ import os
 import uuid
 import json
 import logging
+from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 
@@ -79,6 +80,17 @@ def _a2a_artifact(name: str, data: dict) -> dict:
     }
 
 
+def _make_message(role: str, text: str, task_id: str) -> dict:
+    """Build an A2A 0.3.0 compliant Message object."""
+    return {
+        "kind": "message",
+        "messageId": str(uuid.uuid4()),
+        "role": role,
+        "parts": [{"kind": "text", "text": text}],
+        "taskId": task_id,
+    }
+
+
 def _success(jsonrpc_id: str, task_id: str, context_id: str,
              summary: str, artifacts: list | None = None) -> tuple:
     task = {
@@ -87,14 +99,12 @@ def _success(jsonrpc_id: str, task_id: str, context_id: str,
         "kind": "task",
         "status": {
             "state": "completed",
-            "message": {
-                "role": "agent",
-                "parts": [{"kind": "text", "text": summary}],
-            },
+            "message": _make_message("agent", summary, task_id),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
         },
+        "artifacts": artifacts or [],
+        "history": [],
     }
-    if artifacts:
-        task["artifacts"] = artifacts
     return jsonify({"jsonrpc": "2.0", "id": jsonrpc_id, "result": task}), 200
 
 
@@ -109,11 +119,11 @@ def _error(jsonrpc_id: str, task_id: str, context_id: str,
         "kind": "task",
         "status": {
             "state": "failed",
-            "message": {
-                "role": "agent",
-                "parts": [{"kind": "text", "text": message}],
-            },
+            "message": _make_message("agent", message, task_id),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
         },
+        "artifacts": [],
+        "history": [],
     }
     return jsonify({"jsonrpc": "2.0", "id": jsonrpc_id, "result": task}), status_code
 
