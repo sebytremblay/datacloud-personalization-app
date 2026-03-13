@@ -219,7 +219,7 @@ def agent_skill_card(agent_id):
 # POST /a2a/marketing-strategy
 # ---------------------------------------------------------------------------
 
-@a2a_bp.route("/a2a/marketing-strategy", methods=["POST"])
+@a2a_bp.route("/a2a/marketing-strategy", methods=["POST"], strict_slashes=False)
 def marketing_strategy():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
@@ -252,7 +252,7 @@ def marketing_strategy():
 # POST /a2a/segmentation-activation
 # ---------------------------------------------------------------------------
 
-@a2a_bp.route("/a2a/segmentation-activation", methods=["POST"])
+@a2a_bp.route("/a2a/segmentation-activation", methods=["POST"], strict_slashes=False)
 def segmentation():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
@@ -295,7 +295,7 @@ def segmentation():
 # POST /a2a/segment-approval
 # ---------------------------------------------------------------------------
 
-@a2a_bp.route("/a2a/segment-approval", methods=["POST"])
+@a2a_bp.route("/a2a/segment-approval", methods=["POST"], strict_slashes=False)
 def approval():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
@@ -328,7 +328,7 @@ def approval():
 # POST /a2a/content-approval
 # ---------------------------------------------------------------------------
 
-@a2a_bp.route("/a2a/content-approval", methods=["POST"])
+@a2a_bp.route("/a2a/content-approval", methods=["POST"], strict_slashes=False)
 def content():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
@@ -364,7 +364,7 @@ def content():
 # POST /a2a/orchestration-strategy
 # ---------------------------------------------------------------------------
 
-@a2a_bp.route("/a2a/orchestration-strategy", methods=["POST"])
+@a2a_bp.route("/a2a/orchestration-strategy", methods=["POST"], strict_slashes=False)
 def orchestration():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)

@@ -413,3 +413,8 @@ class TestA2aResponseEnvelope:
     def test_error_envelope(self, client):
         resp = client.post("/a2a/marketing-strategy", json={"id": "t1"})
         self._assert_envelope(resp.get_json())
+
+    def test_trailing_slash_post(self, client):
+        resp = client.post("/a2a/marketing-strategy/", json=_a2a_message("test brief"))
+        assert resp.status_code == 200
+        self._assert_envelope(resp.get_json())
