@@ -447,8 +447,8 @@ body {
   <h1>E2E Orchestration Trace</h1>
   <div class="subtitle">MuleSoft Agent Fabric &rarr; 5 A2A Agents &mdash; Campaign Pipeline</div>
   <div class="run-meta">
-    <span>15:15:30 &ndash; 15:16:00 UTC</span>
-    <span>~21s total</span>
+    <span>15:28:26 &ndash; 15:28:53 UTC</span>
+    <span>~19s total</span>
     <span>5/5 steps OK</span>
   </div>
 </div>
@@ -476,11 +476,11 @@ body {
 <!-- ── Timeline Bar ── -->
 <div class="timeline-bar" id="timeline-bar">
   <div class="timeline-inner">
-    <span class="timeline-time start">15:15:30</span>
+    <span class="timeline-time start">15:28:26</span>
     <div class="timeline-track">
       <div class="timeline-fill" id="timeline-fill"></div>
     </div>
-    <span class="timeline-time end">15:16:00</span>
+    <span class="timeline-time end">15:28:53</span>
     <div id="timeline-markers"></div>
   </div>
 </div>
@@ -505,72 +505,72 @@ const AGENTS = [
 const EXECUTION = [
   {
     agent: AGENTS[0],
-    correlationId: 'b10cde1e',
-    input: 'Summer fashion re-engagement campaign targeting high-value millennials.',
-    output: 'Found 3 matching segment(s): Millennial Fashion Enthusiasts (Email) (250,000 members); Loyal Summer Shoppers (Mobile App) (100,000 members); Impulse Fashion Buyers (WhatsApp) (75,000 members)',
+    correlationId: '726b38b5',
+    input: 'Discover matching segments for a summer fashion re-engagement campaign targeting high-value millennials.',
+    output: 'Found 3 matching segment(s): Summer Fashion Loyalists (214,840 members); Fashion-Forward Digital Explorers (671,375 members); Trendsetters with Declining Engagement (419,609 members)',
     llmCalls: 1,
     llmModel: 'gemini-2.5-flash',
-    llmDurations: [2067],
-    totalDuration: 12869,
+    llmDurations: [1869],
+    totalDuration: 8766,
     status: 200,
     startOffset: 0,
-    bytes: 2362
+    bytes: 2361
   },
   {
     agent: AGENTS[1],
-    correlationId: 'b3cc6aff',
-    input: "Recommend inclusion/exclusion rules, generate a segment name, and evaluate member count for the 'Millennial Fashion Enthusiasts (Email)' segment.",
-    output: "Recommended rules: Inclusion: Age Group IN 25-34,35-44; Inclusion: Product Category IN Women's Fashion & Apparel,Men's Fashion & Apparel,Unisex Streetwear; Inclusion: Lifestyle Segment IN Digital Native Explorer,Premium Urban Professional; Inclusion: Purchase Propensity IN High,Very High; Inclusion: Preferred Channel = Email; Inclusion: Engagement Score >= 60; Exclusion: Case Status != Open",
+    correlationId: 'f85f80e8',
+    input: "Recommend inclusion/exclusion rules and generate a segment name for 'Summer Fashion Loyalists' (description: High-value individuals with high Account Fit (Loyalty) scores, strong brand loyalty, and a preference for email and WhatsApp, engaging heavily with fashion categories) for a summer fashion re-engagement campaign targeting high-value millennials.",
+    output: "Recommended rules: Inclusion: Age Group IN 25-34,35-44; Inclusion: CLV Segment IN Premium,High; Inclusion: Product Category IN Women's Fashion & Apparel,Men's Fashion & Apparel,Unisex Streetwear; Inclusion: Engagement Trend IN Rising,Stable; Inclusion: Last Purchase >= 30; Inclusion: Preferred Channel IN Email,In-App,WhatsApp; Exclusion: Case Status != Open",
     llmCalls: 1,
     llmModel: 'gemini-2.5-flash',
-    llmDurations: [1862],
-    totalDuration: 1863,
+    llmDurations: [1928],
+    totalDuration: 1930,
     status: 200,
-    startOffset: 12869,
-    bytes: 1655
+    startOffset: 8766,
+    bytes: 1592
   },
   {
     agent: AGENTS[2],
-    correlationId: 'beb42036',
-    input: "Validate and auto-approve the 'Millennial Fashion Enthusiasts (Email)' segment on behalf of the Marketing Manager. Recommended rules: Inclusion: Age Group IN 25-34,35-44; Inclusion: Product Category IN Women's Fashion & Apparel,Men's Fashion & Apparel,Unisex Streetwear; Inclusion: Lifestyle Segment IN Digital Native Explorer,Premium Urban Professional; Inclusion: Purchase Propensity IN High,Very High; Inclusion: Preferred Channel = Email; Inclusion: Engagement Score >= 60; Exclusion: Case Status != Open. Record audit trail entry: 'Auto-approved by Agent Broker'.",
-    output: 'Validation for \'Millennial Fashion Enthusiasts (Email)\': The "Millennial Fashion Enthusiasts (Email)" segment of 250,000 members is well-aligned with the segment brief, leveraging the strong Email Channel Preference (32%) and significant email engagement with over 14.4 million events. The focus on "Rising" engagement trends further ensures targeting of an active and receptive audience. However, the segment should consider the 6 high-risk churn accounts and the single open customer case to mitigate potential negative customer experiences.',
+    correlationId: '76f4b8e1',
+    input: "Validate the segment 'Summer Fashion Loyalists' with the following rules for a summer fashion re-engagement campaign targeting high-value millennials: Inclusion: Age Group IN 25-34,35-44; Inclusion: CLV Segment IN Premium,High; Inclusion: Product Category IN Women's Fashion & Apparel,Men's Fashion & Apparel,Unisex Streetwear; Inclusion: Engagement Trend IN Rising,Stable; Inclusion: Last Purchase >= 30; Inclusion: Preferred Channel IN Email,In-App,WhatsApp; Exclusion: Case Status != Open. Auto-approve this segment.",
+    output: "Validation for 'Summer Fashion Loyalists': The \"Summer Fashion Loyalists\" segment of 214,840 individuals is a reasonable size for a targeted re-engagement campaign, representing about 3.2% of the total population. Given the campaign's focus on high-value customers, it is appropriate that 3,207 High Loyalty accounts are captured. The preference for email (32%) and WhatsApp (24%) aligns well with the campaign's goals, and there's ample engagement data (over 14M email events) to support these channels, though it's important to monitor the 6 high-risk churn accounts identified to ensure engagement doesn't inadvertently increase attrition.",
     llmCalls: 1,
     llmModel: 'gemini-2.5-flash',
-    llmDurations: [1006],
-    totalDuration: 1007,
+    llmDurations: [1956],
+    totalDuration: 1961,
     status: 200,
-    startOffset: 14732,
-    bytes: 1583
+    startOffset: 10696,
+    bytes: 2448
   },
   {
     agent: AGENTS[3],
-    correlationId: '3c682da6',
-    input: "Generate personalized content and run consent analysis for a summer fashion re-engagement campaign targeting the 'Millennial Fashion Enthusiasts (Email)' segment. Auto-approve content on behalf of the Senior Content Specialist. Record: 'Content auto-approved by Agent Broker'.",
+    correlationId: '15b0e857',
+    input: "Generate personalized content and analyze consent for a summer fashion re-engagement campaign targeting the 'Summer Fashion Loyalists' segment. Auto-approve the content.",
     output: 'Generated personalized content for 3 contacts: Priya Sharma, James Carter, Aisha Khan',
-    llmCalls: 3,
+    llmCalls: 4,
     llmModel: 'gemini-2.5-flash',
-    llmDurations: [838, 838, 816],
-    totalDuration: 2495,
+    llmDurations: [697, 771, 889, 922],
+    totalDuration: 3287,
     status: 200,
-    startOffset: 15739,
-    bytes: 2047
+    startOffset: 12657,
+    bytes: 2065
   },
   {
     agent: AGENTS[4],
-    correlationId: 'cab270c7',
-    input: "Parse the orchestration strategy for a summer fashion re-engagement campaign targeting the 'Millennial Fashion Enthusiasts (Email)' segment into a multi-channel journey flow. Auto-approve the flow on behalf of the Campaign Manager. Record: 'Orchestration auto-approved by Agent Broker'. Set final status to 'Active \u2014 Orchestrated'.",
-    output: 'Generated orchestration flow with 6 step(s): Step 1: Channel Affinity Split; Step 2: Dispatch \u2192 Marketing Cloud Email; Step 3: Dispatch \u2192 Marketing Cloud WhatsApp; Step 4: Dispatch \u2192 Marketing Cloud Push; Step 5: Dispatch \u2192 Marketing Cloud SMS; Step 6: Dispatch \u2192 Web',
+    correlationId: 'c23c7ebe',
+    input: "Generate a multi-channel journey flow for a summer fashion re-engagement campaign targeting the 'Summer Fashion Loyalists' segment. Auto-approve the flow.",
+    output: 'Generated orchestration flow with 6 step(s): Step 1: Channel Affinity Split; Step 2: Dispatch \u2192 Marketing Cloud Email; Step 3: Dispatch \u2192 Marketing Cloud WhatsApp; Step 4: Dispatch \u2192 Marketing Cloud Push; Step 5: Dispatch \u2192 Marketing Cloud SMS; Step 6: Dispatch \u2192 Advertising - TTD',
     llmCalls: 1,
     llmModel: 'gemini-2.5-flash',
-    llmDurations: [2818],
-    totalDuration: 2819,
+    llmDurations: [2683],
+    totalDuration: 2688,
     status: 200,
-    startOffset: 18234,
-    bytes: 2393
+    startOffset: 15944,
+    bytes: 2695
   }
 ];
 
-const TOTAL_DURATION = 21053; // ~21 seconds
+const TOTAL_DURATION = 18632; // ~19 seconds
 
 /* ══════════════════════════════════════════════════
    HELPERS
@@ -667,8 +667,8 @@ function renderBrokerView() {
 
   // Final broker summary (actual MuleSoft response)
   elements.push(createMessage('right', 'ico-broker', '#1a1a2e', 'MuleSoft Orchestrator',
-    `<strong>Pipeline complete.</strong> The summer fashion re-engagement campaign targeting high-value millennials has been successfully launched and is now active and orchestrated.`,
-    [{ text: '~21s total', cls: 'dur-red' }, { text: '5/5 OK', cls: 'status-ok' }, { text: '7x gemini-2.5-flash', cls: '' }]));
+    `<strong>Pipeline complete.</strong> A summer fashion re-engagement campaign targeting high-value millennials has been successfully launched. The campaign is now active and orchestrated.`,
+    [{ text: '~19s total', cls: 'dur-red' }, { text: '5/5 OK', cls: 'status-ok' }, { text: '8x gemini-2.5-flash', cls: '' }]));
 
   elements.forEach(el => container.appendChild(el));
   return elements;
