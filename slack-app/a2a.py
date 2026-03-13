@@ -251,7 +251,7 @@ def marketing_strategy():
         summary = f"Found {len(segments)} matching segment(s): " + "; ".join(names)
 
         artifacts = [_a2a_artifact(s["name"], s) for s in segments]
-        logger.info("A2A success", extra={"endpoint": "marketing-strategy", "task_id": tid, "summary_len": len(summary)})
+        logger.info("A2A success", extra={"endpoint": "marketing-strategy", "task_id": tid, "summary_len": len(summary), "input_text": text, "summary_text": summary})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
@@ -296,7 +296,7 @@ def segmentation():
         summary = "Recommended rules: " + "; ".join(summary_parts) if summary_parts else "No rules recommended."
 
         artifacts = [_a2a_artifact("Recommended Rules", rules)]
-        logger.info("A2A success", extra={"endpoint": "segmentation-activation", "task_id": tid, "summary_len": len(summary)})
+        logger.info("A2A success", extra={"endpoint": "segmentation-activation", "task_id": tid, "summary_len": len(summary), "input_text": text, "summary_text": summary})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
@@ -336,7 +336,7 @@ def approval():
 
         summary = f"Validation for '{segment.get('name', 'Unknown')}': {validation}"
         artifacts = [_a2a_artifact("Segment", segment)]
-        logger.info("A2A success", extra={"endpoint": "segment-approval", "task_id": tid, "summary_len": len(summary)})
+        logger.info("A2A success", extra={"endpoint": "segment-approval", "task_id": tid, "summary_len": len(summary), "input_text": text, "summary_text": summary})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
@@ -372,7 +372,7 @@ def content():
             names.append(contact["name"])
 
         summary = f"Generated personalized content for {len(contacts)} contacts: {', '.join(names)}"
-        logger.info("A2A success", extra={"endpoint": "content-approval", "task_id": tid, "summary_len": len(summary)})
+        logger.info("A2A success", extra={"endpoint": "content-approval", "task_id": tid, "summary_len": len(summary), "input_text": text, "summary_text": summary})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
@@ -409,7 +409,7 @@ def orchestration():
         summary = f"Generated orchestration flow with {len(steps)} step(s): " + "; ".join(step_labels)
 
         artifacts = [_a2a_artifact("Orchestration Flow", flow)]
-        logger.info("A2A success", extra={"endpoint": "orchestration-strategy", "task_id": tid, "summary_len": len(summary)})
+        logger.info("A2A success", extra={"endpoint": "orchestration-strategy", "task_id": tid, "summary_len": len(summary), "input_text": text, "summary_text": summary})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
     except Exception as e:
