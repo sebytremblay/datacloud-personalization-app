@@ -273,8 +273,10 @@ def segmentation():
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
-        # Try to find a segment referenced in the text
-        segment = _state.find_segment(text.strip())
+        # Try to find a segment referenced in the text: by ID first, then name
+        segment = _state.get_segment(text.strip())
+        if not segment:
+            segment = _state.find_segment_by_name(text.strip())
 
         # Derive the campaign brief: from the segment's campaign, or fall back to the text
         brief = text
@@ -316,10 +318,17 @@ def approval():
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
-        # Try to resolve a segment from the text (could be a segment_id or freeform)
-        segment = _state.find_segment(text.strip())
+        # Resolve segment: try by ID first, then by name match
+        segment = _state.get_segment(text.strip())
         if not segment:
-            return _error(jsonrpc_id, tid, ctx_id, "No segment found. Provide a valid segment_id or ensure segments exist.", 404)
+            segment = _state.find_segment_by_name(text.strip())
+        if not segment:
+            return _error(jsonrpc_id, tid, ctx_id,
+                          f"No segment found matching: {text[:120]}. "
+                          "Provide a valid segment_id or segment name.", 404)
+        logger.info("segment-approval resolved segment",
+                     extra={"task_id": tid, "segment_id": segment["id"],
+                            "segment_name": segment.get("name", "")})
 
         validation = _agents["approval"]._llm_validate(segment)
         if not validation:

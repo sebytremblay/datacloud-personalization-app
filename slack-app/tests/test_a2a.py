@@ -16,10 +16,7 @@ from a2a import a2a_bp, init_a2a, _extract_text, _parse_request
 
 @pytest.fixture
 def mock_state():
-    state = MagicMock()
-    state.save_campaign.side_effect = lambda d: {**d, "id": d.get("id") or str(uuid.uuid4())}
-    state.get_current.return_value = None
-    state.find_segment.return_value = {
+    _seg = {
         "id": "seg-1",
         "name": "High-Value At-Risk",
         "description": "Customers with high LTV and churn risk",
@@ -27,6 +24,12 @@ def mock_state():
         "confidence": 92,
         "rules": {"inclusion": [], "exclusion": []},
     }
+    state = MagicMock()
+    state.save_campaign.side_effect = lambda d: {**d, "id": d.get("id") or str(uuid.uuid4())}
+    state.get_current.return_value = None
+    state.get_segment.return_value = _seg
+    state.find_segment.return_value = _seg
+    state.find_segment_by_name.return_value = _seg
     state.get_campaign.return_value = {"brief": "Win back lapsed customers"}
     return state
 
@@ -292,7 +295,8 @@ class TestApproval:
         assert "well-targeted" in data["result"]["status"]["message"]["parts"][0]["text"]
 
     def test_no_segment_found(self, client, mock_state):
-        mock_state.find_segment.return_value = None
+        mock_state.get_segment.return_value = None
+        mock_state.find_segment_by_name.return_value = None
         resp = client.post("/a2a/segment-approval", json=_a2a_message("nonexistent-id"))
         assert resp.status_code == 404
 
@@ -351,6 +355,7 @@ class TestOrchestration:
     def test_uses_segment_member_count(self, client, mock_state, mock_agents):
         mock_state.get_current.return_value = "seg-1"
         mock_state.find_segment.return_value = {"id": "seg-1", "member_count": 5000}
+        mock_state.get_segment.return_value = {"id": "seg-1", "member_count": 5000}
         resp = client.post("/a2a/orchestration-strategy", json=_a2a_message("send email"))
         assert resp.status_code == 200
         mock_agents["orchestration_strategy"]._parse_strategy.assert_called_with("send email", 5000)

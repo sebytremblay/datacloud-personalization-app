@@ -95,7 +95,7 @@ class StateStore:
         return self._segments.get(segment_id)
 
     def find_segment(self, segment_id: str) -> dict | None:
-        """Try hard to find a segment: by id, then by current pointer, then latest."""
+        """Find a segment by id, then fall back to current pointer."""
         seg = self._segments.get(segment_id)
         if seg:
             return seg
@@ -104,9 +104,27 @@ class StateStore:
             seg = self._segments.get(current_id)
             if seg:
                 return seg
-        if self._segments:
-            return list(self._segments.values())[-1]
         return None
+
+    def find_segment_by_name(self, name: str) -> dict | None:
+        """Find a segment whose name best matches the given text."""
+        if not name or not self._segments:
+            return None
+        name_lower = name.lower().strip()
+        # Exact match first
+        for seg in self._segments.values():
+            if seg.get("name", "").lower().strip() == name_lower:
+                return seg
+        # Substring: segment name appears in text, or text appears in segment name
+        best, best_len = None, 0
+        for seg in self._segments.values():
+            seg_name = seg.get("name", "").lower().strip()
+            if not seg_name:
+                continue
+            if seg_name in name_lower or name_lower in seg_name:
+                if len(seg_name) > best_len:
+                    best, best_len = seg, len(seg_name)
+        return best
 
     def list_segments(self) -> list[dict]:
         return list(self._segments.values())
