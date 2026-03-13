@@ -171,6 +171,9 @@ def _build_platform_card():
         "description": "Salesforce Data Cloud marketing automation with 5 specialized agents",
         "url": app_url,
         "version": "1.0.0",
+        "protocolVersion": "0.3.0",
+        "defaultInputModes": ["text"],
+        "defaultOutputModes": ["text"],
         "capabilities": {
             "streaming": False,
             "pushNotifications": False,
@@ -200,6 +203,9 @@ def agent_skill_card(agent_id):
         "description": skill["description"],
         "url": app_url,
         "version": "1.0.0",
+        "protocolVersion": "0.3.0",
+        "defaultInputModes": ["text"],
+        "defaultOutputModes": ["text"],
         "capabilities": {
             "streaming": False,
             "pushNotifications": False,

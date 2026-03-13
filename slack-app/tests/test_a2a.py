@@ -182,6 +182,9 @@ class TestAgentCard:
         data = resp.get_json()
         assert data["name"] == "Multi-Agent Marketing Platform"
         assert data["version"] == "1.0.0"
+        assert data["protocolVersion"] == "0.3.0"
+        assert data["defaultInputModes"] == ["text"]
+        assert data["defaultOutputModes"] == ["text"]
         assert len(data["skills"]) == 5
         assert data["capabilities"]["streaming"] is False
 
@@ -202,6 +205,9 @@ class TestAgentCard:
         assert resp.status_code == 200
         data = resp.get_json()
         assert data["name"] == "Orchestration Strategy Agent"
+        assert data["protocolVersion"] == "0.3.0"
+        assert data["defaultInputModes"] == ["text"]
+        assert data["defaultOutputModes"] == ["text"]
         assert len(data["skills"]) == 1
         assert data["skills"][0]["id"] == "orchestration-strategy"
 
