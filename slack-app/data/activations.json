@@ -1296,5 +1296,315 @@
     "status": "Draft",
     "created_at": "2026-02-25T16:56:31.837187",
     "audit_trail": []
+  },
+  "13f5f00c-201f-4886-b5bb-6d96e440eec3": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "member_count": 14000,
+    "id": "13f5f00c-201f-4886-b5bb-6d96e440eec3",
+    "created_at": "2026-03-12T18:48:50.567100",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Activation & Content Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T18:48:50.568212"
+      }
+    ],
+    "consent": {
+      "email": 90,
+      "whatsapp": 83,
+      "sms": 68,
+      "push": 59
+    }
+  },
+  "28c06579-8f1b-4d8b-8954-5d44fc7c5675": {
+    "segment_name": "Test Segment",
+    "segment_id": "s1",
+    "member_count": 14000,
+    "id": "28c06579-8f1b-4d8b-8954-5d44fc7c5675",
+    "created_at": "2026-03-12T18:48:50.571246",
+    "status": "Content - Waiting for Approval",
+    "audit_trail": [
+      {
+        "action": "Content sent for approval",
+        "by": "Test User",
+        "role": "Campaign Manager",
+        "timestamp": "2026-03-12T18:48:50.572450"
+      }
+    ]
+  },
+  "6f9e5626-bdd4-4663-a0f4-0786efd6b13d": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "status": "Content Approved",
+    "id": "6f9e5626-bdd4-4663-a0f4-0786efd6b13d",
+    "created_at": "2026-03-12T18:48:50.575637",
+    "audit_trail": [
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T18:48:50.576593"
+      },
+      {
+        "action": "Content approved",
+        "by": "Test User",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-03-12T18:48:50.576605"
+      }
+    ]
+  },
+  "5a634bbc-554f-4dc1-885a-dcf5d98f52b7": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "status": "Content Rejected",
+    "id": "5a634bbc-554f-4dc1-885a-dcf5d98f52b7",
+    "created_at": "2026-03-12T18:48:50.579640",
+    "audit_trail": [
+      {
+        "action": "Content rejected",
+        "by": "Test User",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-03-12T18:48:50.580639"
+      }
+    ]
+  },
+  "a10518b0-5f37-42ee-82b5-cca206856032": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "status": "Active \u2014 Orchestrated",
+    "id": "a10518b0-5f37-42ee-82b5-cca206856032",
+    "created_at": "2026-03-12T18:48:50.588072",
+    "audit_trail": [
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T18:48:50.590153"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Test User",
+        "role": "Campaign Manager",
+        "timestamp": "2026-03-12T18:48:50.590168"
+      }
+    ],
+    "orchestration": {
+      "activation_id": "a10518b0-5f37-42ee-82b5-cca206856032",
+      "steps": [
+        {
+          "type": "dispatch",
+          "label": "Email",
+          "detail": "Send"
+        }
+      ],
+      "status": "Approved",
+      "created_at": "2026-03-12T18:48:50.589005"
+    }
+  },
+  "47db3c8d-1d0b-45f7-9938-350720aba10e": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "status": "Content Approved",
+    "id": "47db3c8d-1d0b-45f7-9938-350720aba10e",
+    "created_at": "2026-03-12T18:48:50.609460",
+    "audit_trail": [
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T18:48:50.610573"
+      },
+      {
+        "action": "Content approved",
+        "by": "Test User",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-03-12T18:48:50.610587"
+      }
+    ]
+  },
+  "fa3a7c2a-7c1e-41d8-a4ca-fd58d7f5fdba": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "status": "Active \u2014 Orchestrated",
+    "id": "fa3a7c2a-7c1e-41d8-a4ca-fd58d7f5fdba",
+    "created_at": "2026-03-12T18:48:50.613871",
+    "audit_trail": [
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T18:48:50.615990"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Test User",
+        "role": "Campaign Manager",
+        "timestamp": "2026-03-12T18:48:50.616006"
+      }
+    ],
+    "orchestration": {
+      "activation_id": "fa3a7c2a-7c1e-41d8-a4ca-fd58d7f5fdba",
+      "steps": [],
+      "status": "Approved",
+      "created_at": "2026-03-12T18:48:50.614853"
+    }
+  },
+  "8255ce30-e805-48ce-ae07-5171bf0f2e12": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "member_count": 14000,
+    "id": "8255ce30-e805-48ce-ae07-5171bf0f2e12",
+    "created_at": "2026-03-12T19:13:17.065054",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Consent reviewed",
+        "by": "Activation & Content Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T19:13:17.066486"
+      }
+    ],
+    "consent": {
+      "email": 90,
+      "whatsapp": 83,
+      "sms": 68,
+      "push": 59
+    }
+  },
+  "e43d64bf-abe8-4253-be1f-ce8db8bd2ae4": {
+    "segment_name": "Test Segment",
+    "segment_id": "s1",
+    "member_count": 14000,
+    "id": "e43d64bf-abe8-4253-be1f-ce8db8bd2ae4",
+    "created_at": "2026-03-12T19:13:17.070359",
+    "status": "Content - Waiting for Approval",
+    "audit_trail": [
+      {
+        "action": "Content sent for approval",
+        "by": "Test User",
+        "role": "Campaign Manager",
+        "timestamp": "2026-03-12T19:13:17.071723"
+      }
+    ]
+  },
+  "952079dd-37b5-43d7-9d19-ec66a59eac4f": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "status": "Content Approved",
+    "id": "952079dd-37b5-43d7-9d19-ec66a59eac4f",
+    "created_at": "2026-03-12T19:13:17.075576",
+    "audit_trail": [
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T19:13:17.076714"
+      },
+      {
+        "action": "Content approved",
+        "by": "Test User",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-03-12T19:13:17.076731"
+      }
+    ]
+  },
+  "90509405-0c47-489b-a563-322d2f4cab3a": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "status": "Content Rejected",
+    "id": "90509405-0c47-489b-a563-322d2f4cab3a",
+    "created_at": "2026-03-12T19:13:17.080189",
+    "audit_trail": [
+      {
+        "action": "Content rejected",
+        "by": "Test User",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-03-12T19:13:17.081375"
+      }
+    ]
+  },
+  "8ec6a252-df7f-4d9d-a153-e87a0ce65543": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "status": "Active \u2014 Orchestrated",
+    "id": "8ec6a252-df7f-4d9d-a153-e87a0ce65543",
+    "created_at": "2026-03-12T19:13:17.090422",
+    "audit_trail": [
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T19:13:17.092861"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Test User",
+        "role": "Campaign Manager",
+        "timestamp": "2026-03-12T19:13:17.092881"
+      }
+    ],
+    "orchestration": {
+      "activation_id": "8ec6a252-df7f-4d9d-a153-e87a0ce65543",
+      "steps": [
+        {
+          "type": "dispatch",
+          "label": "Email",
+          "detail": "Send"
+        }
+      ],
+      "status": "Approved",
+      "created_at": "2026-03-12T19:13:17.091590"
+    }
+  },
+  "7479f228-8a73-483d-8ce9-4d185c856ace": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "status": "Content Approved",
+    "id": "7479f228-8a73-483d-8ce9-4d185c856ace",
+    "created_at": "2026-03-12T19:13:17.112762",
+    "audit_trail": [
+      {
+        "action": "Content validated by Content Approval Agent \u2014 recommended Approval",
+        "by": "Content Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T19:13:17.113991"
+      },
+      {
+        "action": "Content approved",
+        "by": "Test User",
+        "role": "Senior Content Specialist",
+        "timestamp": "2026-03-12T19:13:17.114007"
+      }
+    ]
+  },
+  "6dcb071a-6f07-4363-809d-ae777053be80": {
+    "segment_name": "Test",
+    "segment_id": "s1",
+    "status": "Active \u2014 Orchestrated",
+    "id": "6dcb071a-6f07-4363-809d-ae777053be80",
+    "created_at": "2026-03-12T19:13:17.117343",
+    "audit_trail": [
+      {
+        "action": "Orchestration flow validated by Orchestration Agent",
+        "by": "Orchestration Strategy Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T19:13:17.119664"
+      },
+      {
+        "action": "Orchestration approved",
+        "by": "Test User",
+        "role": "Campaign Manager",
+        "timestamp": "2026-03-12T19:13:17.119681"
+      }
+    ],
+    "orchestration": {
+      "activation_id": "6dcb071a-6f07-4363-809d-ae777053be80",
+      "steps": [],
+      "status": "Approved",
+      "created_at": "2026-03-12T19:13:17.118455"
+    }
   }
 }

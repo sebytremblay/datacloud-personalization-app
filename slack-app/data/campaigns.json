@@ -776,5 +776,61 @@
     "budget": "$10000",
     "occasion": "Diwali",
     "frequency": "On-demand"
+  },
+  "7f95bdc3-4275-4108-b56c-8ecef7b8a2d0": {
+    "id": "7f95bdc3-4275-4108-b56c-8ecef7b8a2d0",
+    "brief": "Win back lapsed customers",
+    "created_by": "U456",
+    "channel": "C123",
+    "created_at": "2026-03-12T18:48:50.536867",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-03-12T18:48:50.536870"
+      }
+    ]
+  },
+  "0470679a-d396-4225-bfae-53943c6dc719": {
+    "brief": "test",
+    "created_by": "U1",
+    "channel": "C1",
+    "id": "0470679a-d396-4225-bfae-53943c6dc719",
+    "created_at": "2026-03-12T18:48:50.540049",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-03-12T18:48:50.540051"
+      }
+    ]
+  },
+  "7f099f10-cece-4fdc-b254-9f4f73ceb170": {
+    "id": "7f099f10-cece-4fdc-b254-9f4f73ceb170",
+    "brief": "Win back lapsed customers",
+    "created_by": "U456",
+    "channel": "C123",
+    "created_at": "2026-03-12T19:13:17.031850",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-03-12T19:13:17.031853"
+      }
+    ]
+  },
+  "c8349ad2-e3f3-4a5f-a27c-834f493e4485": {
+    "brief": "test",
+    "created_by": "U1",
+    "channel": "C1",
+    "id": "c8349ad2-e3f3-4a5f-a27c-834f493e4485",
+    "created_at": "2026-03-12T19:13:17.035371",
+    "status": "Draft",
+    "audit_trail": [
+      {
+        "action": "Created",
+        "timestamp": "2026-03-12T19:13:17.035375"
+      }
+    ]
   }
 }

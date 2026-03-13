@@ -2174,5 +2174,285 @@
         "timestamp": "2026-02-26T23:42:03.228649"
       }
     ]
+  },
+  "4a405347-6030-41c5-a43e-9336b85b1e7c": {
+    "name": "High-Value At-Risk Customers",
+    "description": "Customers with LTV > $500, declining engagement, churn risk > 0.6",
+    "member_count": 14592,
+    "confidence": 95,
+    "id": "4a405347-6030-41c5-a43e-9336b85b1e7c",
+    "created_at": "2026-03-12T18:48:50.529809",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "efaf9c52-8cd7-4651-a044-a7790ec59459": {
+    "name": "Lapsed Premium Buyers",
+    "description": "Gold/Platinum tier customers with no purchase in 90+ days",
+    "member_count": 8230,
+    "confidence": 85,
+    "id": "efaf9c52-8cd7-4651-a044-a7790ec59459",
+    "created_at": "2026-03-12T18:48:50.531438",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "ef34ee7f-8807-43e1-8945-58fd60c63724": {
+    "name": "Engagement Drop-off Segment",
+    "description": "Customers whose channel engagement score dropped > 50% in last 30 days",
+    "member_count": 21045,
+    "confidence": 78,
+    "id": "ef34ee7f-8807-43e1-8945-58fd60c63724",
+    "created_at": "2026-03-12T18:48:50.533192",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "de099917-0207-4f4d-aa0a-c491e052294a": {
+    "name": "High-Value At-Risk",
+    "description": "Test segment",
+    "member_count": 14000,
+    "channel": "C_CAMP",
+    "id": "de099917-0207-4f4d-aa0a-c491e052294a",
+    "created_at": "2026-03-12T18:48:50.546520",
+    "status": "Draft - Waiting for Approval",
+    "audit_trail": [
+      {
+        "action": "Sent for approval to Marketing Manager",
+        "by": "Test User",
+        "role": "Campaign Manager",
+        "timestamp": "2026-03-12T18:48:50.548378"
+      }
+    ]
+  },
+  "aa2416ac-cd73-4b78-8073-37097d418117": {
+    "name": "Test Segment",
+    "description": "Test",
+    "member_count": 5000,
+    "status": "Active",
+    "channel": "C_CAMP",
+    "id": "aa2416ac-cd73-4b78-8073-37097d418117",
+    "created_at": "2026-03-12T18:48:50.554280",
+    "audit_trail": [
+      {
+        "action": "Segment validated by Approval Agent \u2014 recommended Approval",
+        "by": "Segment Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T18:48:50.556000"
+      },
+      {
+        "action": "Approved",
+        "by": "Test User",
+        "role": "Marketing Manager",
+        "timestamp": "2026-03-12T18:48:50.556013"
+      }
+    ]
+  },
+  "30433b2f-77bb-406d-b64c-44484a7400c8": {
+    "name": "Test Segment",
+    "description": "Test",
+    "member_count": 5000,
+    "status": "Rejected",
+    "channel": "C_CAMP",
+    "id": "30433b2f-77bb-406d-b64c-44484a7400c8",
+    "created_at": "2026-03-12T18:48:50.560003",
+    "audit_trail": [
+      {
+        "action": "Rejected",
+        "by": "Test User",
+        "role": "Marketing Manager",
+        "timestamp": "2026-03-12T18:48:50.561618"
+      }
+    ]
+  },
+  "51d2f951-f014-49d1-844b-9695a041f32c": {
+    "name": "High-Value At-Risk Customers",
+    "description": "Customers with LTV > $500, declining engagement, churn risk > 0.6",
+    "member_count": 14592,
+    "confidence": 92,
+    "id": "51d2f951-f014-49d1-844b-9695a041f32c",
+    "created_at": "2026-03-12T18:48:50.593135",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "8228f565-98e2-4560-b0a9-c9903de44815": {
+    "name": "Lapsed Premium Buyers",
+    "description": "Gold/Platinum tier customers with no purchase in 90+ days",
+    "member_count": 8230,
+    "confidence": 85,
+    "id": "8228f565-98e2-4560-b0a9-c9903de44815",
+    "created_at": "2026-03-12T18:48:50.594629",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "4f10fd77-d017-4acc-aa3e-b5795fe2a900": {
+    "name": "Engagement Drop-off Segment",
+    "description": "Customers whose channel engagement score dropped > 50% in last 30 days",
+    "member_count": 21045,
+    "confidence": 78,
+    "id": "4f10fd77-d017-4acc-aa3e-b5795fe2a900",
+    "created_at": "2026-03-12T18:48:50.596399",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "fd602d4b-457a-49b3-89ab-23cb1163e2f2": {
+    "name": "Test",
+    "description": "Test",
+    "member_count": 5000,
+    "status": "Active",
+    "channel": "C1",
+    "id": "fd602d4b-457a-49b3-89ab-23cb1163e2f2",
+    "created_at": "2026-03-12T18:48:50.603232",
+    "audit_trail": [
+      {
+        "action": "Segment validated by Approval Agent \u2014 recommended Approval",
+        "by": "Segment Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T18:48:50.605116"
+      },
+      {
+        "action": "Approved",
+        "by": "Test User",
+        "role": "Marketing Manager",
+        "timestamp": "2026-03-12T18:48:50.605132"
+      }
+    ]
+  },
+  "f4399655-7e22-42d7-a4d5-bc4a2ccf01dd": {
+    "name": "High-Value At-Risk Customers",
+    "description": "Customers with LTV > $500, declining engagement, churn risk > 0.6",
+    "member_count": 14592,
+    "confidence": 95,
+    "id": "f4399655-7e22-42d7-a4d5-bc4a2ccf01dd",
+    "created_at": "2026-03-12T19:13:17.024566",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "d2bb07ce-e774-496d-a823-b27c1a5fe6d2": {
+    "name": "Lapsed Premium Buyers",
+    "description": "Gold/Platinum tier customers with no purchase in 90+ days",
+    "member_count": 8230,
+    "confidence": 85,
+    "id": "d2bb07ce-e774-496d-a823-b27c1a5fe6d2",
+    "created_at": "2026-03-12T19:13:17.026300",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "388992b3-668c-42f6-b598-4a4d3c447cc2": {
+    "name": "Engagement Drop-off Segment",
+    "description": "Customers whose channel engagement score dropped > 50% in last 30 days",
+    "member_count": 21045,
+    "confidence": 78,
+    "id": "388992b3-668c-42f6-b598-4a4d3c447cc2",
+    "created_at": "2026-03-12T19:13:17.028053",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "ff21166b-a036-40c8-b494-70329c42aaac": {
+    "name": "High-Value At-Risk",
+    "description": "Test segment",
+    "member_count": 14000,
+    "channel": "C_CAMP",
+    "id": "ff21166b-a036-40c8-b494-70329c42aaac",
+    "created_at": "2026-03-12T19:13:17.042617",
+    "status": "Draft - Waiting for Approval",
+    "audit_trail": [
+      {
+        "action": "Sent for approval to Marketing Manager",
+        "by": "Test User",
+        "role": "Campaign Manager",
+        "timestamp": "2026-03-12T19:13:17.044678"
+      }
+    ]
+  },
+  "9b3ab914-af5c-42fb-acc3-93df877efa91": {
+    "name": "Test Segment",
+    "description": "Test",
+    "member_count": 5000,
+    "status": "Active",
+    "channel": "C_CAMP",
+    "id": "9b3ab914-af5c-42fb-acc3-93df877efa91",
+    "created_at": "2026-03-12T19:13:17.051056",
+    "audit_trail": [
+      {
+        "action": "Segment validated by Approval Agent \u2014 recommended Approval",
+        "by": "Segment Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T19:13:17.053077"
+      },
+      {
+        "action": "Approved",
+        "by": "Test User",
+        "role": "Marketing Manager",
+        "timestamp": "2026-03-12T19:13:17.053093"
+      }
+    ]
+  },
+  "fda15622-4f08-4faa-92e6-6eae307cf2b3": {
+    "name": "Test Segment",
+    "description": "Test",
+    "member_count": 5000,
+    "status": "Rejected",
+    "channel": "C_CAMP",
+    "id": "fda15622-4f08-4faa-92e6-6eae307cf2b3",
+    "created_at": "2026-03-12T19:13:17.057023",
+    "audit_trail": [
+      {
+        "action": "Rejected",
+        "by": "Test User",
+        "role": "Marketing Manager",
+        "timestamp": "2026-03-12T19:13:17.058788"
+      }
+    ]
+  },
+  "b988f2b2-05af-4375-a82e-75a60e2c5bb6": {
+    "name": "High-Value At-Risk Customers",
+    "description": "Customers with LTV > $500, declining engagement, churn risk > 0.6",
+    "member_count": 14592,
+    "confidence": 92,
+    "id": "b988f2b2-05af-4375-a82e-75a60e2c5bb6",
+    "created_at": "2026-03-12T19:13:17.096184",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "3001ffbd-ede3-4d87-a15a-e44be0dcf2f7": {
+    "name": "Lapsed Premium Buyers",
+    "description": "Gold/Platinum tier customers with no purchase in 90+ days",
+    "member_count": 8230,
+    "confidence": 85,
+    "id": "3001ffbd-ede3-4d87-a15a-e44be0dcf2f7",
+    "created_at": "2026-03-12T19:13:17.097884",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "a49964df-93d7-460e-b9b3-dd7088e64342": {
+    "name": "Engagement Drop-off Segment",
+    "description": "Customers whose channel engagement score dropped > 50% in last 30 days",
+    "member_count": 21045,
+    "confidence": 78,
+    "id": "a49964df-93d7-460e-b9b3-dd7088e64342",
+    "created_at": "2026-03-12T19:13:17.099538",
+    "status": "Draft",
+    "audit_trail": []
+  },
+  "7ba6fdee-dca8-423a-930a-2505d003e9b0": {
+    "name": "Test",
+    "description": "Test",
+    "member_count": 5000,
+    "status": "Active",
+    "channel": "C1",
+    "id": "7ba6fdee-dca8-423a-930a-2505d003e9b0",
+    "created_at": "2026-03-12T19:13:17.106279",
+    "audit_trail": [
+      {
+        "action": "Segment validated by Approval Agent \u2014 recommended Approval",
+        "by": "Segment Approval Agent",
+        "role": "AI Agent",
+        "timestamp": "2026-03-12T19:13:17.108115"
+      },
+      {
+        "action": "Approved",
+        "by": "Test User",
+        "role": "Marketing Manager",
+        "timestamp": "2026-03-12T19:13:17.108129"
+      }
+    ]
   }
 }

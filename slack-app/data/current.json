@@ -1,0 +1,7 @@
+{
+  "campaign_id": "c8349ad2-e3f3-4a5f-a27c-834f493e4485",
+  "approval_channel": "C_APPROVAL",
+  "content_approval_channel": "C_CONTENT",
+  "pending_action": "orchestration_prompt",
+  "activation_id": "act-123"
+}
