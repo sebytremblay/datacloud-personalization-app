@@ -46,6 +46,7 @@ class LLMClient:
                 config=types.GenerateContentConfig(
                     system_instruction=system_prompt,
                     max_output_tokens=max_tokens,
+                    thinking_config=types.ThinkingConfig(thinking_budget=0),
                 ),
             )
             end = time.perf_counter()
