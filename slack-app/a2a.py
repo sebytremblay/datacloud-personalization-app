@@ -75,6 +75,7 @@ def _extract_text(data: dict) -> str:
 
 def _a2a_artifact(name: str, data: dict) -> dict:
     return {
+        "artifactId": str(uuid.uuid4()),
         "name": name,
         "parts": [{"kind": "data", "data": data}],
     }
@@ -232,6 +233,7 @@ def agent_skill_card(agent_id):
 @a2a_bp.route("/a2a/marketing-strategy", methods=["POST"], strict_slashes=False)
 def marketing_strategy():
     data = request.get_json(silent=True) or {}
+    logger.info("A2A raw request body", extra={"endpoint": "marketing-strategy", "body": json.dumps(data)[:2000]})
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
     text = _extract_text(params)
     logger.info("A2A request", extra={"endpoint": "marketing-strategy", "task_id": tid, "input_len": len(text)})
