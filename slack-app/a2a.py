@@ -66,7 +66,7 @@ def _extract_text(data: dict) -> str:
         return ""
     texts = []
     for part in parts:
-        if isinstance(part, dict) and part.get("type") == "text" and part.get("text"):
+        if isinstance(part, dict) and part.get("kind") == "text" and part.get("text"):
             texts.append(part["text"])
     return " ".join(texts)
 
@@ -74,7 +74,7 @@ def _extract_text(data: dict) -> str:
 def _a2a_artifact(name: str, data: dict) -> dict:
     return {
         "name": name,
-        "parts": [{"type": "data", "data": data}],
+        "parts": [{"kind": "data", "data": data}],
     }
 
 
@@ -88,7 +88,7 @@ def _success(jsonrpc_id: str, task_id: str, context_id: str,
             "state": "completed",
             "message": {
                 "role": "agent",
-                "parts": [{"type": "text", "text": summary}],
+                "parts": [{"kind": "text", "text": summary}],
             },
         },
     }
@@ -110,7 +110,7 @@ def _error(jsonrpc_id: str, task_id: str, context_id: str,
             "state": "failed",
             "message": {
                 "role": "agent",
-                "parts": [{"type": "text", "text": message}],
+                "parts": [{"kind": "text", "text": message}],
             },
         },
     }
@@ -132,35 +132,30 @@ _SKILLS = [
         "id": "marketing-strategy",
         "name": "Marketing Strategy Agent",
         "description": "Receives campaign briefs and finds matching customer segments from Data Cloud",
-        "endpoint": "/a2a/marketing-strategy",
         "tags": ["marketing", "strategy", "segmentation"],
     },
     {
         "id": "segmentation-activation",
         "name": "Segmentation & Activation Agent",
         "description": "Recommends segment rules and inspects segment populations",
-        "endpoint": "/a2a/segmentation-activation",
         "tags": ["segmentation", "activation", "data-cloud"],
     },
     {
         "id": "segment-approval",
         "name": "Segment Approval Agent",
         "description": "Validates segments against campaign briefs with Data Cloud grounding",
-        "endpoint": "/a2a/segment-approval",
         "tags": ["approval", "validation", "segmentation"],
     },
     {
         "id": "content-approval",
         "name": "Content Approval Agent",
         "description": "Generates personalized marketing content and analyzes consent",
-        "endpoint": "/a2a/content-approval",
         "tags": ["content", "personalization", "consent"],
     },
     {
         "id": "orchestration-strategy",
         "name": "Orchestration Strategy Agent",
         "description": "Generates multi-channel journey orchestration flows",
-        "endpoint": "/a2a/orchestration-strategy",
         "tags": ["orchestration", "journey", "multi-channel"],
     },
 ]

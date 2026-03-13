@@ -1,4 +1,4 @@
-"""Tests for A2A protocol endpoints."""
+"""Tests for A2A protocol endpoints (A2A 0.3.0 / JSON-RPC 2.0)."""
 
 import json
 import uuid
@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 from flask import Flask
 
-from a2a import a2a_bp, init_a2a, _extract_text
+from a2a import a2a_bp, init_a2a, _extract_text, _parse_request
 
 
 # ---------------------------------------------------------------------------
@@ -86,7 +86,7 @@ def _a2a_message(text, task_id=None):
     body = {
         "message": {
             "role": "user",
-            "parts": [{"type": "text", "text": text}],
+            "parts": [{"kind": "text", "text": text}],
         }
     }
     if task_id:
@@ -106,8 +106,8 @@ class TestExtractText:
         data = {
             "message": {
                 "parts": [
-                    {"type": "text", "text": "hello"},
-                    {"type": "text", "text": "world"},
+                    {"kind": "text", "text": "hello"},
+                    {"kind": "text", "text": "world"},
                 ],
             }
         }
@@ -117,8 +117,8 @@ class TestExtractText:
         data = {
             "message": {
                 "parts": [
-                    {"type": "image", "url": "http://example.com/img.png"},
-                    {"type": "text", "text": "only this"},
+                    {"kind": "image", "url": "http://example.com/img.png"},
+                    {"kind": "text", "text": "only this"},
                 ],
             }
         }
@@ -132,6 +132,43 @@ class TestExtractText:
 
     def test_empty_parts(self):
         assert _extract_text({"message": {"parts": []}}) == ""
+
+
+# ---------------------------------------------------------------------------
+# _parse_request unit tests
+# ---------------------------------------------------------------------------
+
+class TestParseRequest:
+    def test_legacy_format(self):
+        data = {"id": "task-1", "message": {"parts": [{"kind": "text", "text": "hi"}]}}
+        jsonrpc_id, task_id, context_id, params = _parse_request(data)
+        assert jsonrpc_id == "1"
+        assert task_id == "task-1"
+        assert context_id  # auto-generated UUID
+        assert params is data
+
+    def test_jsonrpc_format(self):
+        data = {
+            "jsonrpc": "2.0",
+            "id": "req-42",
+            "method": "tasks/send",
+            "params": {
+                "id": "task-99",
+                "contextId": "ctx-7",
+                "message": {"parts": [{"kind": "text", "text": "hello"}]},
+            },
+        }
+        jsonrpc_id, task_id, context_id, params = _parse_request(data)
+        assert jsonrpc_id == "req-42"
+        assert task_id == "task-99"
+        assert context_id == "ctx-7"
+        assert params == data["params"]
+
+    def test_generates_ids_when_missing(self):
+        jsonrpc_id, task_id, context_id, params = _parse_request({})
+        assert jsonrpc_id == "1"
+        assert task_id  # auto-generated
+        assert context_id  # auto-generated
 
 
 # ---------------------------------------------------------------------------
@@ -188,30 +225,34 @@ class TestMarketingStrategy:
         resp = client.post("/a2a/marketing-strategy", json=_a2a_message("Win back lapsed customers"))
         assert resp.status_code == 200
         data = resp.get_json()
-        assert data["status"] == "completed"
-        assert "2 matching segment" in data["result"]["parts"][0]["text"]
-        assert len(data["artifacts"]) == 2
+        assert data["jsonrpc"] == "2.0"
+        assert data["id"] == "1"
+        assert data["result"]["kind"] == "task"
+        assert data["result"]["status"]["state"] == "completed"
+        assert "2 matching segment" in data["result"]["status"]["message"]["parts"][0]["text"]
+        assert len(data["result"]["artifacts"]) == 2
         mock_state.save_campaign.assert_called_once()
         mock_agents["marketing_strategy"]._find_matching_segments.assert_called_once()
 
     def test_custom_task_id(self, client):
         resp = client.post("/a2a/marketing-strategy", json=_a2a_message("test", task_id="my-id-123"))
-        assert resp.get_json()["id"] == "my-id-123"
+        assert resp.get_json()["result"]["id"] == "my-id-123"
 
     def test_generates_id_if_missing(self, client):
         resp = client.post("/a2a/marketing-strategy", json=_a2a_message("test"))
-        assert resp.get_json()["id"]  # non-empty
+        assert resp.get_json()["result"]["id"]  # non-empty
 
     def test_bad_request_no_text(self, client):
         resp = client.post("/a2a/marketing-strategy", json={"id": "t1"})
         assert resp.status_code == 400
-        assert resp.get_json()["status"] == "failed"
+        data = resp.get_json()
+        assert data["result"]["status"]["state"] == "failed"
 
     def test_agent_exception(self, client, mock_agents):
         mock_agents["marketing_strategy"]._find_matching_segments.side_effect = RuntimeError("boom")
         resp = client.post("/a2a/marketing-strategy", json=_a2a_message("test"))
         assert resp.status_code == 500
-        assert "boom" in resp.get_json()["error"]["message"]
+        assert "boom" in resp.get_json()["result"]["status"]["message"]["parts"][0]["text"]
 
 
 # ---------------------------------------------------------------------------
@@ -223,9 +264,10 @@ class TestSegmentation:
         resp = client.post("/a2a/segmentation-activation", json=_a2a_message("Win back lapsed customers"))
         assert resp.status_code == 200
         data = resp.get_json()
-        assert data["status"] == "completed"
-        assert "Churn Risk" in data["result"]["parts"][0]["text"]
-        assert data["artifacts"][0]["title"] == "Recommended Rules"
+        assert data["jsonrpc"] == "2.0"
+        assert data["result"]["status"]["state"] == "completed"
+        assert "Churn Risk" in data["result"]["status"]["message"]["parts"][0]["text"]
+        assert data["result"]["artifacts"][0]["name"] == "Recommended Rules"
 
     def test_bad_request(self, client):
         resp = client.post("/a2a/segmentation-activation", json={})
@@ -241,7 +283,7 @@ class TestApproval:
         resp = client.post("/a2a/segment-approval", json=_a2a_message("seg-1"))
         assert resp.status_code == 200
         data = resp.get_json()
-        assert "well-targeted" in data["result"]["parts"][0]["text"]
+        assert "well-targeted" in data["result"]["status"]["message"]["parts"][0]["text"]
 
     def test_no_segment_found(self, client, mock_state):
         mock_state.find_segment.return_value = None
@@ -252,7 +294,7 @@ class TestApproval:
         mock_agents["approval"]._llm_validate.return_value = None
         resp = client.post("/a2a/segment-approval", json=_a2a_message("seg-1"))
         data = resp.get_json()
-        assert "recommended Approval" in data["result"]["parts"][0]["text"]
+        assert "recommended Approval" in data["result"]["status"]["message"]["parts"][0]["text"]
 
 
 # ---------------------------------------------------------------------------
@@ -274,8 +316,8 @@ class TestContent:
         resp = client.post("/a2a/content-approval", json=_a2a_message("Win back campaign"))
         assert resp.status_code == 200
         data = resp.get_json()
-        assert len(data["artifacts"]) == 3
-        assert "Alice Smith" in data["result"]["parts"][0]["text"]
+        assert len(data["result"]["artifacts"]) == 3
+        assert "Alice Smith" in data["result"]["status"]["message"]["parts"][0]["text"]
         assert mock_agents["content_approval"]._generate_content_for_contact.call_count == 3
 
     def test_bad_request(self, client):
@@ -292,9 +334,10 @@ class TestOrchestration:
         resp = client.post("/a2a/orchestration-strategy", json=_a2a_message("Split on engagement, send email"))
         assert resp.status_code == 200
         data = resp.get_json()
-        assert data["status"] == "completed"
-        assert "1 step" in data["result"]["parts"][0]["text"]
-        assert data["artifacts"][0]["title"] == "Orchestration Flow"
+        assert data["jsonrpc"] == "2.0"
+        assert data["result"]["status"]["state"] == "completed"
+        assert "1 step" in data["result"]["status"]["message"]["parts"][0]["text"]
+        assert data["result"]["artifacts"][0]["name"] == "Orchestration Flow"
         mock_agents["orchestration_strategy"]._parse_strategy.assert_called_once_with(
             "Split on engagement, send email", 14592
         )
@@ -309,3 +352,58 @@ class TestOrchestration:
     def test_bad_request(self, client):
         resp = client.post("/a2a/orchestration-strategy", json={"id": "t1"})
         assert resp.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# JSON-RPC 2.0 input format
+# ---------------------------------------------------------------------------
+
+class TestJsonRpcInput:
+    def test_marketing_strategy_with_jsonrpc_envelope(self, client, mock_agents):
+        body = {
+            "jsonrpc": "2.0",
+            "id": "req-1",
+            "method": "tasks/send",
+            "params": {
+                "id": "task-abc",
+                "contextId": "ctx-xyz",
+                "message": {
+                    "role": "user",
+                    "parts": [{"kind": "text", "text": "Win back customers"}],
+                },
+            },
+        }
+        resp = client.post("/a2a/marketing-strategy", json=body)
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert data["jsonrpc"] == "2.0"
+        assert data["id"] == "req-1"
+        assert data["result"]["id"] == "task-abc"
+        assert data["result"]["contextId"] == "ctx-xyz"
+        assert data["result"]["kind"] == "task"
+        assert data["result"]["status"]["state"] == "completed"
+
+
+# ---------------------------------------------------------------------------
+# A2A 0.3.0 response envelope validation
+# ---------------------------------------------------------------------------
+
+class TestA2aResponseEnvelope:
+    """Validate JSON-RPC 2.0 / A2A 0.3.0 envelope structure across all endpoints."""
+
+    def _assert_envelope(self, data):
+        assert data["jsonrpc"] == "2.0"
+        assert "id" in data
+        result = data["result"]
+        assert "id" in result
+        assert "contextId" in result
+        assert result["kind"] == "task"
+        assert "state" in result["status"]
+
+    def test_success_envelope(self, client):
+        resp = client.post("/a2a/marketing-strategy", json=_a2a_message("test brief"))
+        self._assert_envelope(resp.get_json())
+
+    def test_error_envelope(self, client):
+        resp = client.post("/a2a/marketing-strategy", json={"id": "t1"})
+        self._assert_envelope(resp.get_json())
