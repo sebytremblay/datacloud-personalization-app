@@ -89,11 +89,46 @@ def _bad_request(task_id: str, message: str = "Missing or empty message text") -
 # Agent Card discovery
 # ---------------------------------------------------------------------------
 
-@a2a_bp.route("/.well-known/agent.json", methods=["GET"])
-def agent_card():
-    logger.info("A2A agent card requested")
+_SKILLS = [
+    {
+        "id": "marketing-strategy",
+        "name": "Marketing Strategy Agent",
+        "description": "Receives campaign briefs and finds matching customer segments from Data Cloud",
+        "endpoint": "/a2a/marketing-strategy",
+    },
+    {
+        "id": "segmentation",
+        "name": "Segmentation & Activation Agent",
+        "description": "Recommends segment rules and inspects segment populations",
+        "endpoint": "/a2a/segmentation",
+    },
+    {
+        "id": "approval",
+        "name": "Segment Approval Agent",
+        "description": "Validates segments against campaign briefs with Data Cloud grounding",
+        "endpoint": "/a2a/approval",
+    },
+    {
+        "id": "content",
+        "name": "Content Approval Agent",
+        "description": "Generates personalized marketing content and analyzes consent",
+        "endpoint": "/a2a/content",
+    },
+    {
+        "id": "orchestration",
+        "name": "Orchestration Strategy Agent",
+        "description": "Generates multi-channel journey orchestration flows",
+        "endpoint": "/a2a/orchestration",
+    },
+]
+
+_SKILL_BY_ID = {s["id"]: s for s in _SKILLS}
+
+
+def _build_platform_card():
+    """Build the top-level agent card for the whole platform."""
     app_url = os.environ.get("APP_URL", request.host_url.rstrip("/"))
-    return jsonify({
+    return {
         "name": "Multi-Agent Marketing Platform",
         "description": "Salesforce Data Cloud marketing automation with 5 specialized agents",
         "url": app_url,
@@ -102,38 +137,36 @@ def agent_card():
             "streaming": False,
             "pushNotifications": False,
         },
-        "skills": [
-            {
-                "id": "marketing-strategy",
-                "name": "Marketing Strategy Agent",
-                "description": "Receives campaign briefs and finds matching customer segments from Data Cloud",
-                "endpoint": "/a2a/marketing-strategy",
-            },
-            {
-                "id": "segmentation",
-                "name": "Segmentation & Activation Agent",
-                "description": "Recommends segment rules and inspects segment populations",
-                "endpoint": "/a2a/segmentation",
-            },
-            {
-                "id": "approval",
-                "name": "Segment Approval Agent",
-                "description": "Validates segments against campaign briefs with Data Cloud grounding",
-                "endpoint": "/a2a/approval",
-            },
-            {
-                "id": "content",
-                "name": "Content Approval Agent",
-                "description": "Generates personalized marketing content and analyzes consent",
-                "endpoint": "/a2a/content",
-            },
-            {
-                "id": "orchestration",
-                "name": "Orchestration Strategy Agent",
-                "description": "Generates multi-channel journey orchestration flows",
-                "endpoint": "/a2a/orchestration",
-            },
-        ],
+        "skills": _SKILLS,
+    }
+
+
+@a2a_bp.route("/.well-known/agent.json", methods=["GET"])
+@a2a_bp.route("/.well-known/agent-card.json", methods=["GET"])
+def agent_card():
+    logger.info("A2A agent card requested")
+    return jsonify(_build_platform_card())
+
+
+@a2a_bp.route("/a2a/<agent_id>/.well-known/agent.json", methods=["GET"])
+@a2a_bp.route("/a2a/<agent_id>/.well-known/agent-card.json", methods=["GET"])
+def agent_skill_card(agent_id):
+    """Per-agent card discovery — returns a card scoped to a single skill."""
+    skill = _SKILL_BY_ID.get(agent_id)
+    if not skill:
+        return jsonify({"error": f"Unknown agent: {agent_id}"}), 404
+    app_url = os.environ.get("APP_URL", request.host_url.rstrip("/"))
+    logger.info("A2A per-agent card requested", extra={"agent_id": agent_id})
+    return jsonify({
+        "name": skill["name"],
+        "description": skill["description"],
+        "url": app_url,
+        "version": "1.0.0",
+        "capabilities": {
+            "streaming": False,
+            "pushNotifications": False,
+        },
+        "skills": [skill],
     })
 
 
