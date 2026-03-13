@@ -1,31 +1,34 @@
 """
-LLM Client — wraps the Anthropic Claude API for all agent intelligence.
+LLM Client — wraps the Google Gemini API for all agent intelligence.
 Every call has a fallback so the app works even when the API key is missing
 or the request fails.
 """
+
+from __future__ import annotations
 
 import json
 import logging
 import os
 import time
 
-import anthropic
+from google import genai
+from google.genai import types
 
 logger = logging.getLogger(__name__)
 
-MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-4-20250514")
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 
 
 class LLMClient:
     def __init__(self):
-        api_key = os.environ.get("ANTHROPIC_API_KEY")
+        api_key = os.environ.get("GOOGLE_API_KEY")
         self.client = None
-        if api_key and not api_key.startswith("sk-ant-your"):
+        if api_key and not api_key.startswith("your-"):
             try:
-                self.client = anthropic.Anthropic(api_key=api_key)
+                self.client = genai.Client(api_key=api_key)
                 logger.info("LLM client initialised (model=%s)", MODEL)
             except Exception as e:
-                logger.warning("Failed to initialise Anthropic client: %s", e)
+                logger.warning("Failed to initialise Gemini client: %s", e)
 
     @property
     def available(self) -> bool:
@@ -37,14 +40,16 @@ class LLMClient:
         try:
             logger.info("LLM request", extra={"model": MODEL, "max_tokens": max_tokens, "prompt_len": len(user_prompt)})
             start = time.perf_counter()
-            resp = self.client.messages.create(
+            resp = self.client.models.generate_content(
                 model=MODEL,
-                max_tokens=max_tokens,
-                system=system_prompt,
-                messages=[{"role": "user", "content": user_prompt}],
+                contents=user_prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    max_output_tokens=max_tokens,
+                ),
             )
             end = time.perf_counter()
-            result = resp.content[0].text
+            result = resp.text
             logger.info("LLM response", extra={"model": MODEL, "duration_ms": round((end - start) * 1000), "response_len": len(result)})
             return result
         except Exception as e:

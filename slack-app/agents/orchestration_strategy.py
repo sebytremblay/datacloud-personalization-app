@@ -3,7 +3,7 @@ Orchestration Strategy Agent
 Receives a journey strategy prompt from the Campaign Manager, generates a
 multi-channel orchestration flow, and navigates to the Data Cloud UI for
 review and approval.
-Grounded in real Data Cloud data via DataCloudClient + Claude Opus 4.6.
+Grounded in real Data Cloud data via DataCloudClient + Gemini.
 """
 
 import uuid

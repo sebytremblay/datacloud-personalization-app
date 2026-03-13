@@ -2,7 +2,7 @@
 Segmentation & Activation Agent
 Manages segment creation, inspection, analytics, saving, approval routing,
 and activation (consent, content, orchestration) workflows.
-Grounded in real Data Cloud data via DataCloudClient + Claude Opus 4.6.
+Grounded in real Data Cloud data via DataCloudClient + Gemini.
 """
 
 import uuid
@@ -1157,18 +1157,17 @@ class SegmentationActivationAgent(BaseAgent):
         if not brief or not brief.strip():
             return "New Campaign Segment"
         try:
-            resp = self.llm.messages.create(
-                model="claude-sonnet-4-20250514",
-                max_tokens=60,
-                messages=[{"role": "user", "content": brief}],
-                system=(
+            raw = self.llm.generate(
+                system_prompt=(
                     "Generate a short (3-6 word) segment name for a marketing audience segment "
                     "based on the campaign brief. Use title case. No quotes, no punctuation, "
                     "no explanation. Examples: 'Young Male Athletes California', "
                     "'High-Value At-Risk Customers', 'Lapsed Premium Buyers'."
                 ),
+                user_prompt=brief,
+                max_tokens=60,
             )
-            name = resp.content[0].text.strip().strip('"').strip("'")
+            name = raw.strip().strip('"').strip("'") if raw else ""
             if 3 <= len(name) <= 80:
                 return name
         except Exception as e:

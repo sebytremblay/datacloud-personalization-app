@@ -2,7 +2,7 @@
 Content Approval Agent
 Handles consent management, content enrichment, personalised content generation,
 and the approval flow with a Senior Content Specialist.
-Grounded in real Data Cloud data via DataCloudClient + Claude Opus 4.6.
+Grounded in real Data Cloud data via DataCloudClient + Gemini.
 """
 
 import uuid

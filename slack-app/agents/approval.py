@@ -2,7 +2,7 @@
 Approval Agent
 Lives in a dedicated approval Slack channel with a Marketing Manager.
 Validates segments against campaign briefs and facilitates approve/reject.
-Grounded in real Data Cloud data via DataCloudClient + Claude Opus 4.6.
+Grounded in real Data Cloud data via DataCloudClient + Gemini.
 """
 
 import json

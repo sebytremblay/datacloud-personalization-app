@@ -3,7 +3,7 @@ Marketing Strategy Agent
 Lives in the campaign Slack channel alongside a human Campaign Manager.
 Receives campaign briefs, asks follow-up questions, creates campaigns in
 Salesforce Data Cloud, then hands off to the Segmentation & Activation Agent.
-Grounded in real Data Cloud data via DataCloudClient + Claude Opus 4.6.
+Grounded in real Data Cloud data via DataCloudClient + Gemini.
 """
 
 import uuid
