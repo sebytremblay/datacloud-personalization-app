@@ -1327,6 +1327,8 @@ class SegmentationActivationAgent(BaseAgent):
     def _dc_member_count(self, rules: dict | None) -> int | None:
         """Get real member count from Data Cloud for given rules."""
         if not self.dc or not self.dc.connected or not rules:
+            logger.info("_dc_member_count skipped: dc=%s, connected=%s, rules=%s",
+                        bool(self.dc), getattr(self.dc, 'connected', None) if self.dc else None, bool(rules))
             return None
         try:
             return self.dc.get_segment_population_count(rules)
