@@ -561,7 +561,7 @@ def segment_view(segment_id):
     elif from_ctx == "content":
         return_channel = CONTENT_CHANNEL
     from modules.synthetic_data import get_enriched_profile as _get_ep, SEGMENT_MEMBER_NAMES, evaluate_profiles_against_rules
-    if segment and not segment.get("evaluated_members"):
+    if segment and not segment.get("evaluated_members") and not segment.get("member_count"):
         segment["evaluated_members"] = evaluate_profiles_against_rules(segment.get("rules", {}))
         segment["member_count"] = len(segment["evaluated_members"])
         state.save_segment(segment)
