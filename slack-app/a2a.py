@@ -4,6 +4,10 @@ Multi-Agent Marketing Platform.
 
 Exposes each agent's core capabilities via HTTP following the A2A 0.3.0 task
 format wrapped in JSON-RPC 2.0 envelopes, compatible with MuleSoft Agent Fabric.
+
+Each endpoint is stateless: all required context arrives in the request text
+(as structured JSON or plain text).  StateStore writes are kept for web-UI
+consistency but are never read to derive endpoint logic inputs.
 """
 
 from __future__ import annotations
@@ -72,6 +76,25 @@ def _extract_text(data: dict) -> str:
         if isinstance(part, dict) and part.get("kind") == "text" and part.get("text"):
             texts.append(part["text"])
     return " ".join(texts)
+
+
+def _extract_json_or_text(params: dict) -> tuple[dict | None, str]:
+    """Extract input from A2A message parts.
+
+    Returns (parsed_json_or_None, raw_text).
+    If the text is valid JSON dict, returns (parsed_dict, raw_text).
+    Otherwise returns (None, raw_text).
+    """
+    text = _extract_text(params)
+    if not text:
+        return None, ""
+    try:
+        parsed = json.loads(text)
+        if isinstance(parsed, dict):
+            return parsed, text
+    except (json.JSONDecodeError, TypeError):
+        pass
+    return None, text
 
 
 def _a2a_artifact(name: str, data: dict) -> dict:
@@ -235,20 +258,26 @@ def agent_skill_card(agent_id):
 def marketing_strategy():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
-    text = _extract_text(params)
+    structured, text = _extract_json_or_text(params)
     logger.info("A2A request", extra={"endpoint": "marketing-strategy", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
-        campaign = _state.save_campaign({
-            "brief": text,
+        brief = structured.get("brief", text) if structured else text
+
+        # Build campaign dict from input — no StateStore read
+        campaign = {
+            "id": str(uuid.uuid4()),
+            "brief": brief,
             "created_by": "a2a",
             "channel": "a2a",
-        })
+        }
+
         segments = _agents["marketing_strategy"]._find_matching_segments(campaign)
 
-        # Persist state so the web UI can find the campaign and segments
+        # Write-only persistence for web UI
+        _state.save_campaign(campaign)
         _state.set_current("campaign_id", campaign["id"])
         for seg in segments:
             seg["campaign_id"] = campaign["id"]
@@ -276,36 +305,29 @@ def marketing_strategy():
 def segmentation():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
-    text = _extract_text(params)
+    structured, text = _extract_json_or_text(params)
     logger.info("A2A request", extra={"endpoint": "segmentation-activation", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
-        # Try to find a segment referenced in the text: by ID first, then name
-        segment = _state.get_segment(text.strip())
-        if not segment:
-            segment = _state.find_segment_by_name(text.strip())
-
-        # Derive the campaign brief: from the segment's campaign, or fall back to the text
-        brief = text
-        if segment and segment.get("campaign_id"):
-            campaign = _state.get_campaign(segment["campaign_id"])
-            if campaign:
-                brief = campaign.get("brief", text)
+        brief = structured.get("brief", text) if structured else text
 
         rules = _agents["segmentation_activation"]._recommend_rules(brief)
 
-        # Evaluate rules against the synthetic population to produce a filtered subset
+        # Evaluate rules against the synthetic population
         evaluated_members = evaluate_profiles_against_rules(rules)
         member_count = len(evaluated_members)
 
-        # Persist to segment state so downstream endpoints see the filtered result
-        if segment:
-            segment["rules"] = rules
-            segment["evaluated_members"] = evaluated_members
-            segment["member_count"] = member_count
-            _state.save_segment(segment)
+        # Write-only persistence: update segment if ID provided
+        segment_id = structured.get("segment_id") if structured else None
+        if segment_id:
+            segment = _state.get_segment(segment_id)
+            if segment:
+                segment["rules"] = rules
+                segment["evaluated_members"] = evaluated_members
+                segment["member_count"] = member_count
+                _state.save_segment(segment)
 
         summary_parts = []
         for section in ("inclusion", "exclusion"):
@@ -339,22 +361,32 @@ def segmentation():
 def approval():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
-    text = _extract_text(params)
+    structured, text = _extract_json_or_text(params)
     logger.info("A2A request", extra={"endpoint": "segment-approval", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
-        # Resolve segment: try by ID first, then by name match
-        segment = _state.get_segment(text.strip())
-        if not segment:
-            segment = _state.find_segment_by_name(text.strip())
+        segment = None
+        if structured and structured.get("segment"):
+            # Stateless path: full segment dict provided in request
+            segment = structured["segment"]
+            campaign_brief = structured.get("campaign_brief", "")
+            if campaign_brief:
+                segment["campaign_brief"] = campaign_brief
+        else:
+            # Backward-compatible: treat text as segment ID or name
+            segment = _state.get_segment(text.strip())
+            if not segment:
+                segment = _state.find_segment_by_name(text.strip())
+
         if not segment:
             return _error(jsonrpc_id, tid, ctx_id,
                           f"No segment found matching: {text[:120]}. "
-                          "Provide a valid segment_id or segment name.", 404)
+                          "Provide a segment dict in JSON or a valid segment_id.", 404)
+
         logger.info("segment-approval resolved segment",
-                     extra={"task_id": tid, "segment_id": segment["id"],
+                     extra={"task_id": tid, "segment_id": segment.get("id", ""),
                             "segment_name": segment.get("name", "")})
 
         validation = _agents["approval"]._llm_validate(segment)
@@ -363,7 +395,7 @@ def approval():
 
         summary = f"Validation for '{segment.get('name', 'Unknown')}': {validation}"
 
-        # Persist approval state before building the artifact
+        # Write-only persistence
         segment["status"] = "Active"
         segment.setdefault("audit_trail", [])
         segment["audit_trail"].append({
@@ -397,7 +429,7 @@ def approval():
 def content():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
-    text = _extract_text(params)
+    structured, text = _extract_json_or_text(params)
     logger.info("A2A request", extra={"endpoint": "content-approval", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(jsonrpc_id, tid, ctx_id)
@@ -405,22 +437,23 @@ def content():
     try:
         from modules.synthetic_data import build_enriched_member_list
 
-        # 1. Resolve current segment
-        segment_id = _state.get_current("segment_id")
-        segment = _state.get_segment(segment_id) if segment_id else None
+        brief = structured.get("brief", text) if structured else text
+        segment_id = structured.get("segment_id", "") if structured else ""
+        segment_name = structured.get("segment_name", "") if structured else ""
+        member_count = structured.get("member_count", 0) if structured else 0
 
-        # 2. Create activation
+        # Create activation from input context — no StateStore reads
         activation_id = str(uuid.uuid4())
         activation = _state.save_activation({
             "id": activation_id,
-            "segment_id": segment["id"] if segment else "",
-            "segment_name": segment.get("name", "") if segment else "",
-            "member_count": segment.get("member_count", 0) if segment else 0,
+            "segment_id": segment_id,
+            "segment_name": segment_name,
+            "member_count": member_count,
             "status": "Draft",
         })
         _state.set_current("activation_id", activation_id)
 
-        # 3. Generate consent
+        # Generate consent
         agent = _agents["content_approval"]
         consent = agent._llm_consent(activation)
         if not consent:
@@ -434,18 +467,18 @@ def content():
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        # 4. Generate content for 3 contacts
+        # Generate content for 3 contacts
         contacts = build_enriched_member_list(3)
         artifacts = []
         names = []
         for contact in contacts:
-            generated = agent._generate_content_for_contact(contact, text)
+            generated = agent._generate_content_for_contact(contact, brief)
             artifacts.append(
                 _a2a_artifact(f"Content for {contact['name']}", {"contact": contact["name"], "content": generated})
             )
             names.append(contact["name"])
 
-        # 5. Save content metadata and approve
+        # Save content metadata and approve
         activation["content"] = {"contacts": names, "status": "Generated"}
         activation["status"] = "Content Approved"
         activation["audit_trail"].append({
@@ -479,26 +512,21 @@ def content():
 def orchestration():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
-    text = _extract_text(params)
+    structured, text = _extract_json_or_text(params)
     logger.info("A2A request", extra={"endpoint": "orchestration-strategy", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
     try:
-        # Resolve total_members from the latest segment in state
-        total_members = 14592
-        segment_id = _state.get_current("segment_id") if _state else None
-        if segment_id:
-            segment = _state.find_segment(segment_id)
-            if segment and segment.get("member_count"):
-                total_members = segment["member_count"]
+        strategy = structured.get("strategy", text) if structured else text
+        total_members = structured.get("total_members", 14592) if structured else 14592
+        activation_id = structured.get("activation_id", "") if structured else ""
 
-        flow = _agents["orchestration_strategy"]._parse_strategy(text, total_members)
+        flow = _agents["orchestration_strategy"]._parse_strategy(strategy, total_members)
 
-        # Persist orchestration state
-        activation_id = _state.get_current("activation_id") if _state else None
-        flow["activation_id"] = activation_id or ""
-        flow["strategy_prompt"] = text
+        # Write-only persistence for web UI
+        flow["activation_id"] = activation_id
+        flow["strategy_prompt"] = strategy
         flow["created_by"] = "a2a"
         flow["status"] = "Approved"
         _state.save_orchestration(flow)

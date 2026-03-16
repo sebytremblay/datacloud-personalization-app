@@ -5,9 +5,7 @@ Main application. Flask web server + Slack Bolt event handler running on a singl
 ## Entry Points
 
 - `app.py` — Main entry. Initializes Flask, Slack Bolt (Socket Mode), all 5 agents, A2A blueprint, and web UI routes. Action handlers route Slack button clicks to agent methods.
-- `run_headless.py` — CLI for headless pipeline execution (no Slack). Usage: `python run_headless.py "campaign brief text"`
-- `a2a.py` — A2A 0.3.0 JSON-RPC 2.0 REST endpoints. Flask Blueprint registered at `/a2a/`. Agent card discovery at `/.well-known/agent.json`.
-- `headless_broker.py` — `HeadlessBroker` class driving the full 12-step pipeline without Slack UI. Uses `NullSlackClient` to absorb Slack calls.
+- `a2a.py` — A2A 0.3.0 JSON-RPC 2.0 REST endpoints. Flask Blueprint registered at `/a2a/`. Agent card discovery at `/.well-known/agent.json`. Each endpoint is stateless: all context arrives in the request (structured JSON or plain text), with write-only StateStore persistence for web UI.
 
 ## Directory Map
 

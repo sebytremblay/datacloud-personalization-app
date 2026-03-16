@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 from flask import Flask
 
-from a2a import a2a_bp, init_a2a, _extract_text, _parse_request
+from a2a import a2a_bp, init_a2a, _extract_text, _extract_json_or_text, _parse_request
 
 
 # ---------------------------------------------------------------------------
@@ -153,6 +153,34 @@ class TestExtractText:
 
 
 # ---------------------------------------------------------------------------
+# _extract_json_or_text unit tests
+# ---------------------------------------------------------------------------
+
+class TestExtractJsonOrText:
+    def test_plain_text_returns_none(self):
+        parsed, text = _extract_json_or_text(_a2a_message("hello world"))
+        assert parsed is None
+        assert text == "hello world"
+
+    def test_json_dict_returns_parsed(self):
+        payload = json.dumps({"brief": "Win back customers"})
+        parsed, text = _extract_json_or_text(_a2a_message(payload))
+        assert parsed == {"brief": "Win back customers"}
+        assert text == payload
+
+    def test_json_list_returns_none(self):
+        payload = json.dumps(["a", "b"])
+        parsed, text = _extract_json_or_text(_a2a_message(payload))
+        assert parsed is None
+        assert text == payload
+
+    def test_empty_returns_none(self):
+        parsed, text = _extract_json_or_text({"message": {"parts": []}})
+        assert parsed is None
+        assert text == ""
+
+
+# ---------------------------------------------------------------------------
 # _parse_request unit tests
 # ---------------------------------------------------------------------------
 
@@ -262,6 +290,14 @@ class TestMarketingStrategy:
         assert "campaign_id" in set_current_keys
         assert "segment_id" in set_current_keys
 
+    def test_structured_json_brief(self, client, mock_agents, mock_state):
+        body = _a2a_message(json.dumps({"brief": "Holiday campaign for premium buyers"}))
+        resp = client.post("/a2a/marketing-strategy", json=body)
+        assert resp.status_code == 200
+        # Campaign should use the extracted brief, not the raw JSON string
+        call_args = mock_state.save_campaign.call_args[0][0]
+        assert call_args["brief"] == "Holiday campaign for premium buyers"
+
     def test_custom_task_id(self, client):
         resp = client.post("/a2a/marketing-strategy", json=_a2a_message("test", task_id="my-id-123"))
         assert resp.get_json()["result"]["id"] == "my-id-123"
@@ -306,19 +342,32 @@ class TestSegmentation:
         assert artifact_data["member_count"] == 3
         assert artifact_data["rules"]["inclusion"][0]["field"] == "Churn Risk"
 
-    def test_persists_evaluated_members_to_segment(self, client, mock_agents, mock_state, monkeypatch):
+    def test_structured_json_updates_segment(self, client, mock_agents, mock_state, monkeypatch):
+        """Structured JSON with segment_id triggers write-only update."""
         fake_members = ["Alice Johnson", "Bob Smith"]
         monkeypatch.setattr(
             "a2a.evaluate_profiles_against_rules",
             lambda rules: fake_members,
         )
-        resp = client.post("/a2a/segmentation-activation", json=_a2a_message("seg-1"))
+        body = _a2a_message(json.dumps({"brief": "Win back lapsed customers", "segment_id": "seg-1"}))
+        resp = client.post("/a2a/segmentation-activation", json=body)
         assert resp.status_code == 200
-        # Verify save_segment was called with evaluated_members and member_count
         saved = mock_state.save_segment.call_args[0][0]
         assert saved["evaluated_members"] == fake_members
         assert saved["member_count"] == 2
         assert saved["rules"]["inclusion"][0]["field"] == "Churn Risk"
+
+    def test_plain_text_no_state_read(self, client, mock_agents, mock_state, monkeypatch):
+        """Plain text input uses text as brief — no state reads."""
+        monkeypatch.setattr("a2a.evaluate_profiles_against_rules", lambda rules: [])
+        mock_state.get_segment.reset_mock()
+        mock_state.find_segment_by_name.reset_mock()
+        mock_state.get_campaign.reset_mock()
+        resp = client.post("/a2a/segmentation-activation", json=_a2a_message("Win back customers"))
+        assert resp.status_code == 200
+        mock_state.get_segment.assert_not_called()
+        mock_state.find_segment_by_name.assert_not_called()
+        mock_state.get_campaign.assert_not_called()
 
     def test_bad_request(self, client):
         resp = client.post("/a2a/segmentation-activation", json={})
@@ -337,6 +386,18 @@ class TestApproval:
         assert "well-targeted" in data["result"]["status"]["message"]["parts"][0]["text"]
         # Verify state persistence
         assert mock_state.save_segment.called
+
+    def test_structured_segment_dict(self, client, mock_agents, mock_state):
+        """Stateless path: full segment dict provided in request."""
+        segment = {"id": "seg-99", "name": "Test Segment", "member_count": 5000, "rules": {}, "audit_trail": []}
+        body = _a2a_message(json.dumps({"segment": segment, "campaign_brief": "Win back"}))
+        resp = client.post("/a2a/segment-approval", json=body)
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert "Test Segment" in data["result"]["status"]["message"]["parts"][0]["text"]
+        # Should NOT read segment from state
+        mock_state.get_segment.assert_not_called()
+        mock_state.find_segment_by_name.assert_not_called()
 
     def test_no_segment_found(self, client, mock_state):
         mock_state.get_segment.return_value = None
@@ -378,6 +439,32 @@ class TestContent:
         set_current_keys = [c.args[0] for c in mock_state.set_current.call_args_list]
         assert "activation_id" in set_current_keys
 
+    def test_structured_input_no_state_read(self, client, mock_agents, mock_state, monkeypatch):
+        """Structured JSON provides segment metadata — no get_current calls."""
+        fake_contacts = [{"name": "Alice Smith", "id": "alice_smith"}]
+        import types
+        fake_module = types.ModuleType("modules.synthetic_data")
+        fake_module.build_enriched_member_list = lambda count=10: fake_contacts[:count]
+        monkeypatch.setitem(__import__("sys").modules, "modules.synthetic_data", fake_module)
+
+        mock_state.get_current.reset_mock()
+        body = _a2a_message(json.dumps({
+            "brief": "Holiday campaign",
+            "segment_id": "seg-99",
+            "segment_name": "Holiday Shoppers",
+            "member_count": 5000,
+        }))
+        resp = client.post("/a2a/content-approval", json=body)
+        assert resp.status_code == 200
+        # Verify segment metadata came from input, not state
+        saved = mock_state.save_activation.call_args[0][0]
+        assert saved["segment_id"] == "seg-99"
+        assert saved["segment_name"] == "Holiday Shoppers"
+        assert saved["member_count"] == 5000
+        # No get_current("segment_id") call
+        get_current_calls = [c.args[0] for c in mock_state.get_current.call_args_list if c.args]
+        assert "segment_id" not in get_current_calls
+
     def test_bad_request(self, client):
         resp = client.post("/a2a/content-approval", json={"message": {"parts": []}})
         assert resp.status_code == 400
@@ -402,13 +489,25 @@ class TestOrchestration:
         # Verify state persistence
         assert mock_state.save_orchestration.called
 
-    def test_uses_segment_member_count(self, client, mock_state, mock_agents):
-        mock_state.get_current.side_effect = lambda k: {"segment_id": "seg-1", "activation_id": "act-1"}.get(k)
-        mock_state.find_segment.return_value = {"id": "seg-1", "member_count": 5000}
-        mock_state.get_segment.return_value = {"id": "seg-1", "member_count": 5000}
-        resp = client.post("/a2a/orchestration-strategy", json=_a2a_message("send email"))
+    def test_structured_total_members(self, client, mock_state, mock_agents):
+        """Structured JSON passes total_members directly — no state lookup."""
+        body = _a2a_message(json.dumps({
+            "strategy": "send email",
+            "total_members": 5000,
+            "activation_id": "act-99",
+        }))
+        resp = client.post("/a2a/orchestration-strategy", json=body)
         assert resp.status_code == 200
         mock_agents["orchestration_strategy"]._parse_strategy.assert_called_with("send email", 5000)
+
+    def test_plain_text_no_state_read(self, client, mock_agents, mock_state):
+        """Plain text uses default total_members — no state read."""
+        mock_state.get_current.reset_mock()
+        mock_state.find_segment.reset_mock()
+        resp = client.post("/a2a/orchestration-strategy", json=_a2a_message("send email"))
+        assert resp.status_code == 200
+        mock_state.get_current.assert_not_called()
+        mock_state.find_segment.assert_not_called()
 
     def test_bad_request(self, client):
         resp = client.post("/a2a/orchestration-strategy", json={"id": "t1"})

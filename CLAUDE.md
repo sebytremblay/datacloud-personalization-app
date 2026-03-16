@@ -15,8 +15,7 @@ Marketing automation platform with 5 AI agents orchestrating campaign workflows 
 - **3 Slack channels**: `#campaign-room`, `#seg-approval`, `#content-review`
 - **3 human roles**: Campaign Manager, Marketing Manager, Content Specialist
 - **Dual surface**: Every action in Slack reflects in the Data Cloud web UI and vice versa
-- **HeadlessBroker**: Runs the full 12-step pipeline without Slack (for automation/testing)
-- **A2A endpoints**: JSON-RPC 2.0 REST API at `/a2a/<agent-id>` with agent card discovery at `/.well-known/agent.json`
+- **A2A endpoints**: JSON-RPC 2.0 REST API at `/a2a/<agent-id>` with agent card discovery at `/.well-known/agent.json`. Each agent is a standalone stateless capability invocable by external orchestrators (e.g., MuleSoft Agent Fabric).
 
 ## Stack
 

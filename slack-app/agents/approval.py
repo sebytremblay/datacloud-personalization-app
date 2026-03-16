@@ -209,7 +209,7 @@ class ApprovalAgent(BaseAgent):
             return None
         campaign_id = segment.get("campaign_id")
         campaign = self.state.get_campaign(campaign_id) if campaign_id else None
-        brief = (campaign or {}).get("brief", "")
+        brief = segment.get("campaign_brief") or (campaign or {}).get("brief", "")
         rules = segment.get("rules", {})
         dc_context = self._dc_context()
         try:
