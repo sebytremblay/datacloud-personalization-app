@@ -81,8 +81,8 @@ PIVOT_FIELDS = {
 
 
 def _sanitize(value: str) -> str:
-    """Strip anything that isn't alphanumeric, spaces, dots, underscores, or hyphens."""
-    return re.sub(r"[^a-zA-Z0-9 _.@\-]", "", str(value))
+    """Strip anything that isn't alphanumeric, spaces, dots, underscores, hyphens, or commas."""
+    return re.sub(r"[^a-zA-Z0-9 _.@,\-]", "", str(value))
 
 
 class DataCloudClient:
@@ -615,7 +615,13 @@ class DataCloudClient:
         if not col:
             return None
         op = rule.get("operator", ">=").strip()
-        val = _sanitize(str(rule.get("value", "")))
+        raw_value = rule.get("value", "")
+
+        # Handle list values (Gemini sometimes returns arrays instead of strings)
+        if isinstance(raw_value, list):
+            raw_value = ",".join(str(v) for v in raw_value)
+
+        val = _sanitize(str(raw_value))
         if not val:
             return None
 
