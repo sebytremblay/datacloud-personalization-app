@@ -681,8 +681,10 @@ def activation_content(activation_id):
     if not enrichment_fields:
         enrichment_fields = ["Name", "Loyalty Tier", "CLV", "Preferred Channel", "Lifestyle Segment", "Sentiment", "Purchase Intent"]
     from modules.synthetic_data import build_enriched_member_list, SEGMENT_MEMBER_NAMES
+    # Prefer contacts already resolved by A2A (may be real DC individuals)
+    a2a_contacts = content_data.get("contacts") or []
     evaluated = (segment or {}).get("evaluated_members", [])
-    contact_names = evaluated[:20] if evaluated else list(SEGMENT_MEMBER_NAMES)[:20]
+    contact_names = a2a_contacts[:20] or evaluated[:20] or list(SEGMENT_MEMBER_NAMES)[:20]
     sample_contacts = build_enriched_member_list(count=len(contact_names), names=contact_names)
     return render_template(
         "activation/content.html",
