@@ -259,7 +259,7 @@ def marketing_strategy():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
     structured, text = _extract_json_or_text(params)
-    logger.info("A2A request", extra={"endpoint": "marketing-strategy", "task_id": tid, "input_len": len(text), "input_text": text[:500], "is_json": structured is not None})
+    logger.info("A2A request", extra={"endpoint": "marketing-strategy", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
@@ -306,7 +306,7 @@ def segmentation():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
     structured, text = _extract_json_or_text(params)
-    logger.info("A2A request", extra={"endpoint": "segmentation-activation", "task_id": tid, "input_len": len(text), "input_text": text[:500], "is_json": structured is not None})
+    logger.info("A2A request", extra={"endpoint": "segmentation-activation", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
@@ -362,7 +362,7 @@ def approval():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
     structured, text = _extract_json_or_text(params)
-    logger.info("A2A request", extra={"endpoint": "segment-approval", "task_id": tid, "input_len": len(text), "input_text": text[:500], "is_json": structured is not None})
+    logger.info("A2A request", extra={"endpoint": "segment-approval", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
@@ -430,7 +430,7 @@ def content():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
     structured, text = _extract_json_or_text(params)
-    logger.info("A2A request", extra={"endpoint": "content-approval", "task_id": tid, "input_len": len(text), "input_text": text[:500], "is_json": structured is not None})
+    logger.info("A2A request", extra={"endpoint": "content-approval", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
@@ -523,7 +523,7 @@ def orchestration():
     data = request.get_json(silent=True) or {}
     jsonrpc_id, tid, ctx_id, params = _parse_request(data)
     structured, text = _extract_json_or_text(params)
-    logger.info("A2A request", extra={"endpoint": "orchestration-strategy", "task_id": tid, "input_len": len(text), "input_text": text[:500], "is_json": structured is not None})
+    logger.info("A2A request", extra={"endpoint": "orchestration-strategy", "task_id": tid, "input_len": len(text)})
     if not text:
         return _bad_request(jsonrpc_id, tid, ctx_id)
 
