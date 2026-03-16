@@ -543,7 +543,9 @@ def orchestration():
                     if seg and seg.get("member_count"):
                         total_members = seg["member_count"]
         if not total_members:
-            total_members = 14592  # ultimate fallback
+            return _error(jsonrpc_id, tid, ctx_id,
+                          "Cannot determine total_members: provide it in structured JSON "
+                          "or ensure a segment exists in state.", 400)
 
         flow = _agents["orchestration_strategy"]._parse_strategy(strategy, total_members)
 
