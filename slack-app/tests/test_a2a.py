@@ -500,14 +500,13 @@ class TestOrchestration:
         assert resp.status_code == 200
         mock_agents["orchestration_strategy"]._parse_strategy.assert_called_with("send email", 5000)
 
-    def test_plain_text_no_state_read(self, client, mock_agents, mock_state):
-        """Plain text uses default total_members — no state read."""
-        mock_state.get_current.reset_mock()
-        mock_state.find_segment.reset_mock()
+    def test_plain_text_uses_state_fallback(self, client, mock_agents, mock_state):
+        """Plain text falls back to state for activation_id and total_members."""
+        mock_state.get_current.side_effect = lambda k: {"segment_id": "seg-1", "activation_id": "act-1"}.get(k)
+        mock_state.find_segment.return_value = {"id": "seg-1", "member_count": 7000}
         resp = client.post("/a2a/orchestration-strategy", json=_a2a_message("send email"))
         assert resp.status_code == 200
-        mock_state.get_current.assert_not_called()
-        mock_state.find_segment.assert_not_called()
+        mock_agents["orchestration_strategy"]._parse_strategy.assert_called_with("send email", 7000)
 
     def test_bad_request(self, client):
         resp = client.post("/a2a/orchestration-strategy", json={"id": "t1"})

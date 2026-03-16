@@ -442,7 +442,17 @@ def content():
         segment_name = structured.get("segment_name", "") if structured else ""
         member_count = structured.get("member_count", 0) if structured else 0
 
-        # Create activation from input context — no StateStore reads
+        # Fallback: resolve segment from state when plain-text input omits metadata
+        if not segment_id and _state:
+            sid = _state.get_current("segment_id")
+            if sid:
+                seg = _state.get_segment(sid)
+                if seg:
+                    segment_id = seg.get("id", "")
+                    segment_name = segment_name or seg.get("name", "")
+                    member_count = member_count or seg.get("member_count", 0)
+
+        # Create activation
         activation_id = str(uuid.uuid4())
         activation = _state.save_activation({
             "id": activation_id,
@@ -519,8 +529,21 @@ def orchestration():
 
     try:
         strategy = structured.get("strategy", text) if structured else text
-        total_members = structured.get("total_members", 14592) if structured else 14592
+        total_members = structured.get("total_members", 0) if structured else 0
         activation_id = structured.get("activation_id", "") if structured else ""
+
+        # Fallback: resolve from state when plain-text input omits context
+        if _state:
+            if not activation_id:
+                activation_id = _state.get_current("activation_id") or ""
+            if not total_members:
+                sid = _state.get_current("segment_id")
+                if sid:
+                    seg = _state.find_segment(sid) if hasattr(_state, 'find_segment') else _state.get_segment(sid)
+                    if seg and seg.get("member_count"):
+                        total_members = seg["member_count"]
+        if not total_members:
+            total_members = 14592  # ultimate fallback
 
         flow = _agents["orchestration_strategy"]._parse_strategy(strategy, total_members)
 
