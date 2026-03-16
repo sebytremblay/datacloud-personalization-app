@@ -36,17 +36,17 @@ Field type rules:
 - Categorical fields: type "select". Operator is usually "IN" or "=".
 
 AVAILABLE FIELDS — Data Cloud Standard (use ONLY these, exactly as spelled):
-- "Loyalty Tier" (select; values: Gold, Silver, Bronze, Platinum)
-- "Churn Risk" (slider; min: 0, max: 1, step: 0.05)
-- "Engagement Score" (slider; min: 0, max: 100, step: 1)
-- "Status" (select; values: Active, Inactive)
-- "Country" (select; use actual country names from data)
-- "State" (select; use US state names)
-- "City" (select; use city names)
-- "Gender" (select; values: Male, Female)
-- "Income Range" (select; values: Low, Medium, High, Very High)
-- "Occupation" (select; use occupation names from data)
-- "Industry" (select; use industry names)
+- "Loyalty Tier" (select; use the exact Engagement Category values from data_context)
+- "Engagement Score" (slider; use actual min/max from data_context)
+- "Country" (select; use actual country names from data_context)
+- "Gender" (select; use actual gender values from data_context)
+- "Income Range" (select; use actual values from data_context)
+- "Occupation" (select; use occupation names from data_context)
+- "Industry" (select; use industry names from data_context)
+
+NOTE: For all Data Cloud Standard fields, you MUST use the exact categorical
+values shown in <data_context>. Do NOT invent values. If a field has no data
+in data_context, do NOT use it — pick enrichment fields instead.
 
 AVAILABLE FIELDS — Enrichment / AI Insights:
 - "Age Group" (select; values: 18-24, 25-34, 35-44, 45-54, 55-64, 65+)
@@ -75,10 +75,10 @@ CRITICAL INSTRUCTIONS:
    ALWAYS include at least 2 Data Cloud Standard fields to ensure accurate
    population counts.
 2. Examples:
-   - "win back high value at-risk" → Engagement Score <= 40 + Loyalty Tier IN Gold,Platinum + CLV Segment IN Premium,High + Engagement Trend = Declining + Last Purchase >= 60
-   - "young digital natives" → Gender IN Male,Female + Engagement Score >= 50 + Age Group IN 18-24,25-34 + Lifestyle Segment IN Digital Native Explorer + Innovation Adoption IN Innovator,Early Adopter
-   - "brand loyal premium shoppers" → Loyalty Tier IN Gold,Platinum + Engagement Score >= 60 + Brand Loyalty Score >= 0.7 + CLV Segment IN Premium,High + Price Sensitivity = Low
-   - "re-engage cart abandoners" → Engagement Score >= 30 + Country = United States + Cart Abandonment Rate >= 40 + Purchase Propensity IN High,Very High + Preferred Channel = Email
+   - "win back high value at-risk" → CLV Segment IN Premium,High + Engagement Trend = Declining + Last Purchase >= 60 + Brand Loyalty Score >= 0.5 + Purchase Propensity IN High,Very High
+   - "young digital natives" → Age Group IN 18-24,25-34 + Lifestyle Segment IN Digital Native Explorer + Innovation Adoption IN Innovator,Early Adopter + Sessions Last 30 Days >= 10
+   - "brand loyal premium shoppers" → Brand Loyalty Score >= 0.7 + CLV Segment IN Premium,High + Price Sensitivity = Low + Discount Sensitivity = Low
+   - "re-engage cart abandoners" → Cart Abandonment Rate >= 40 + Purchase Propensity IN High,Very High + Preferred Channel = Email + Engagement Trend IN Rising,Stable
 3. Do NOT reuse the same rules for every campaign. Tailor them."""
 
 INTERPRET_RULE_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
@@ -1271,11 +1271,6 @@ class SegmentationActivationAgent(BaseAgent):
         )
         logger.warning("LLM unavailable for rule recommendation, using population-derived defaults")
         rules: dict = {"inclusion": [], "exclusion": []}
-        # Always include at least one DC-mappable field for SQL filtering
-        rules["inclusion"].append({
-            "field": "Engagement Score", "operator": ">=",
-            "value": "40", "type": "slider", "min": 0, "max": 100, "step": 1,
-        })
         if "Purchase Propensity" in POPULATION_AI_INSIGHTS:
             rules["inclusion"].append({
                 "field": "Purchase Propensity", "operator": "IN",

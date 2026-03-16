@@ -318,11 +318,13 @@ def segmentation():
 
         # Try real Data Cloud count first, fall back to synthetic evaluation
         dc_count = _agents["segmentation_activation"]._dc_member_count(rules)
-        if dc_count is not None:
+        if dc_count is not None and dc_count > 0:
             member_count = dc_count
             evaluated_members = []
             logger.info("segmentation member_count source: Data Cloud", extra={"member_count": member_count})
         else:
+            if dc_count == 0:
+                logger.info("DC returned 0 members, falling back to synthetic evaluation")
             evaluated_members = evaluate_profiles_against_rules(rules)
             member_count = len(evaluated_members)
             logger.info("segmentation member_count source: synthetic", extra={"member_count": member_count})
