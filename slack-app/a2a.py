@@ -314,6 +314,7 @@ def segmentation():
         brief = structured.get("brief", text) if structured else text
 
         rules = _agents["segmentation_activation"]._recommend_rules(brief)
+        logger.info("segmentation rules generated", extra={"rules": rules})
 
         # Try real Data Cloud count first, fall back to synthetic evaluation
         dc_count = _agents["segmentation_activation"]._dc_member_count(rules)

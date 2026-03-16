@@ -172,8 +172,11 @@ class DataCloudClient:
         sql = f"SELECT COUNT(*) AS cnt FROM {INDIVIDUAL}"
         if where:
             sql += f" WHERE {where}"
+        logger.info("segment_population SQL: %s", sql)
         rows = self.query(sql)
-        return rows[0]["cnt"] if rows else None
+        count = rows[0]["cnt"] if rows else None
+        logger.info("segment_population result: %s", count)
+        return count
 
     def get_aggregate_pivots(self, pivot_field_label: str, rules: dict | None = None) -> dict[str, int]:
         col = PIVOT_FIELDS.get(pivot_field_label)
