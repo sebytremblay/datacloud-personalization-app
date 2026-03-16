@@ -61,6 +61,7 @@ def mock_agents():
         "inclusion": [{"field": "Churn Risk", "operator": ">=", "value": "0.6", "type": "slider"}],
         "exclusion": [],
     }
+    seg._dc_member_count.return_value = None
 
     approval = MagicMock()
     approval._llm_validate.return_value = "Segment looks well-targeted for the campaign objective."
@@ -369,6 +370,36 @@ class TestSegmentation:
         mock_state.find_segment_by_name.assert_not_called()
         mock_state.get_campaign.assert_not_called()
 
+    def test_dc_member_count_used_when_available(self, client, mock_agents, monkeypatch):
+        """When DC returns a real member count, use it and skip synthetic evaluation."""
+        mock_agents["segmentation_activation"]._dc_member_count.return_value = 45000
+        called = {"synthetic": False}
+        def fake_evaluate(rules):
+            called["synthetic"] = True
+            return ["should", "not", "be", "called"]
+        monkeypatch.setattr("a2a.evaluate_profiles_against_rules", fake_evaluate)
+
+        resp = client.post("/a2a/segmentation-activation", json=_a2a_message("Win back lapsed customers"))
+        assert resp.status_code == 200
+        data = resp.get_json()
+        artifact_data = data["result"]["artifacts"][0]["parts"][0]["data"]
+        assert artifact_data["member_count"] == 45000
+        assert not called["synthetic"], "evaluate_profiles_against_rules should NOT be called when DC count is available"
+
+    def test_dc_member_count_none_falls_back_to_synthetic(self, client, mock_agents, monkeypatch):
+        """When DC returns None, fall back to synthetic profile evaluation."""
+        mock_agents["segmentation_activation"]._dc_member_count.return_value = None
+        monkeypatch.setattr(
+            "a2a.evaluate_profiles_against_rules",
+            lambda rules: ["Alice", "Bob", "Carol"],
+        )
+
+        resp = client.post("/a2a/segmentation-activation", json=_a2a_message("Win back lapsed customers"))
+        assert resp.status_code == 200
+        data = resp.get_json()
+        artifact_data = data["result"]["artifacts"][0]["parts"][0]["data"]
+        assert artifact_data["member_count"] == 3
+
     def test_bad_request(self, client):
         resp = client.post("/a2a/segmentation-activation", json={})
         assert resp.status_code == 400
@@ -464,6 +495,49 @@ class TestContent:
         # No get_current("segment_id") call
         get_current_calls = [c.args[0] for c in mock_state.get_current.call_args_list if c.args]
         assert "segment_id" not in get_current_calls
+
+    def test_dc_individuals_used_when_available(self, client, mock_agents, mock_state, monkeypatch):
+        """When DC is connected and returns individuals, use them instead of synthetic data."""
+        dc_mock = MagicMock(connected=True)
+        dc_mock.sample_individuals.return_value = [
+            {"first_name": "Jane", "last_name": "Doe", "id": "dc-001", "country": "US",
+             "occupation": "Engineer", "engagement_score": 85, "engagement_category": "High"},
+            {"first_name": "John", "last_name": "Smith", "id": "dc-002", "country": "UK",
+             "occupation": "Designer", "engagement_score": 72, "engagement_category": "Medium"},
+            {"first_name": "Maria", "last_name": "Garcia", "id": "dc-003", "country": "ES",
+             "occupation": "Manager", "engagement_score": 91, "engagement_category": "High"},
+        ]
+        mock_agents["content_approval"].dc = dc_mock
+
+        resp = client.post("/a2a/content-approval", json=_a2a_message("Win back campaign"))
+        assert resp.status_code == 200
+        data = resp.get_json()
+        status_text = data["result"]["status"]["message"]["parts"][0]["text"]
+        assert "Jane Doe" in status_text
+        assert "John Smith" in status_text
+        assert "Maria Garcia" in status_text
+        assert len(data["result"]["artifacts"]) == 3
+
+    def test_dc_individuals_fallback_to_synthetic(self, client, mock_agents, mock_state, monkeypatch):
+        """When DC is not connected, fall back to synthetic build_enriched_member_list."""
+        mock_agents["content_approval"].dc = MagicMock(connected=False)
+
+        fake_contacts = [
+            {"name": "Synthetic Alice", "id": "syn-1"},
+            {"name": "Synthetic Bob", "id": "syn-2"},
+            {"name": "Synthetic Carol", "id": "syn-3"},
+        ]
+        import types
+        fake_module = types.ModuleType("modules.synthetic_data")
+        fake_module.build_enriched_member_list = lambda count=10: fake_contacts[:count]
+        monkeypatch.setitem(__import__("sys").modules, "modules.synthetic_data", fake_module)
+
+        resp = client.post("/a2a/content-approval", json=_a2a_message("Win back campaign"))
+        assert resp.status_code == 200
+        data = resp.get_json()
+        status_text = data["result"]["status"]["message"]["parts"][0]["text"]
+        assert "Synthetic Alice" in status_text
+        assert "Synthetic Bob" in status_text
 
     def test_bad_request(self, client):
         resp = client.post("/a2a/content-approval", json={"message": {"parts": []}})

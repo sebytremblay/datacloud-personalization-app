@@ -315,9 +315,14 @@ def segmentation():
 
         rules = _agents["segmentation_activation"]._recommend_rules(brief)
 
-        # Evaluate rules against the synthetic population
-        evaluated_members = evaluate_profiles_against_rules(rules)
-        member_count = len(evaluated_members)
+        # Try real Data Cloud count first, fall back to synthetic evaluation
+        dc_count = _agents["segmentation_activation"]._dc_member_count(rules)
+        if dc_count is not None:
+            member_count = dc_count
+            evaluated_members = []
+        else:
+            evaluated_members = evaluate_profiles_against_rules(rules)
+            member_count = len(evaluated_members)
 
         # Write-only persistence: update segment if ID provided
         segment_id = structured.get("segment_id") if structured else None
@@ -477,8 +482,25 @@ def content():
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        # Generate content for 3 contacts
-        contacts = build_enriched_member_list(3)
+        # Generate content — try real Data Cloud individuals, fall back to synthetic
+        contacts = []
+        agent_dc = _agents["content_approval"].dc
+        if agent_dc and agent_dc.connected:
+            try:
+                dc_individuals = agent_dc.sample_individuals(limit=3)
+                for ind in dc_individuals:
+                    contacts.append({
+                        "name": f"{ind['first_name']} {ind['last_name']}".strip(),
+                        "id": ind.get("id", ""),
+                        "country": ind.get("country", ""),
+                        "occupation": ind.get("occupation", ""),
+                        "engagement_score": ind.get("engagement_score"),
+                        "engagement_category": ind.get("engagement_category", ""),
+                    })
+            except Exception:
+                pass
+        if not contacts:
+            contacts = build_enriched_member_list(3)
         artifacts = []
         names = []
         for contact in contacts:

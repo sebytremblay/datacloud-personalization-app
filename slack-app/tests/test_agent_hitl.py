@@ -116,6 +116,49 @@ class TestMarketingStrategyAgent:
         assert modal["callback_id"] == "campaign_details_modal"
         # HITL GATE: human must fill in and submit this modal
 
+    def test_llm_find_segments_caps_member_count_at_dc_total(self, agent_kwargs):
+        """When DC is connected, LLM segment member counts are capped at DC total population."""
+        llm = MagicMock(available=True)
+        llm.generate_json_with_context.return_value = [
+            {"name": "Segment A", "member_count": 100000, "confidence": 90},
+            {"name": "Segment B", "member_count": 60000, "confidence": 85},
+            {"name": "Segment C", "member_count": 30000, "confidence": 80},
+        ]
+        dc = MagicMock(connected=True)
+        dc.get_population_stats.return_value = {"total_individuals": 50000}
+        dc.format_full_grounding_context.return_value = "DC grounding context"
+
+        agent_kwargs["llm"] = llm
+        agent_kwargs["dc"] = dc
+        agent = MarketingStrategyAgent(**agent_kwargs)
+
+        result = agent._llm_find_segments("test brief")
+        assert result is not None
+        for seg in result:
+            assert seg["member_count"] <= 50000, (
+                f"Expected member_count <= 50000, got {seg['member_count']}"
+            )
+        # Segment C was already under the cap, should remain unchanged
+        assert result[2]["member_count"] == 30000
+
+    def test_llm_find_segments_no_cap_when_dc_unavailable(self, agent_kwargs):
+        """When DC is not connected, LLM segment member counts are NOT capped."""
+        llm = MagicMock(available=True)
+        llm.generate_json_with_context.return_value = [
+            {"name": "Segment A", "member_count": 100000, "confidence": 90},
+            {"name": "Segment B", "member_count": 60000, "confidence": 85},
+        ]
+        dc = MagicMock(connected=False)
+
+        agent_kwargs["llm"] = llm
+        agent_kwargs["dc"] = dc
+        agent = MarketingStrategyAgent(**agent_kwargs)
+
+        result = agent._llm_find_segments("test brief")
+        assert result is not None
+        assert result[0]["member_count"] == 100000
+        assert result[1]["member_count"] == 60000
+
 
 # ===========================================================================
 # 2. Segmentation & Activation Agent

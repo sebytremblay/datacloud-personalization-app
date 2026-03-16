@@ -301,6 +301,17 @@ class MarketingStrategyAgent(BaseAgent):
                     seg.setdefault("confidence", 80)
                     seg["member_count"] = int(seg["member_count"])
                     seg["confidence"] = int(seg["confidence"])
+                # Cap member counts at DC total population if available
+                if self.dc and self.dc.connected:
+                    try:
+                        stats = self.dc.get_population_stats()
+                        total = stats.get("total_individuals", 0)
+                        if total > 0:
+                            for seg in result:
+                                if seg["member_count"] > total:
+                                    seg["member_count"] = total
+                    except Exception:
+                        pass
                 return result[:3]
         except Exception as e:
             logger.exception("LLM _find_matching_segments failed: %s", e)
