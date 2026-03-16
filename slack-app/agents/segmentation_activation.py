@@ -38,21 +38,19 @@ Field type rules:
 AVAILABLE FIELDS — Data Cloud Standard (use ONLY these, exactly as spelled):
 - "Loyalty Tier" (select; values: Gold, Silver, Bronze, Platinum)
 - "Churn Risk" (slider; min: 0, max: 1, step: 0.05)
-- "Last Purchase" (slider; min: 0, max: 365, step: 5, unit: " days")
 - "Engagement Score" (slider; min: 0, max: 100, step: 1)
 - "Status" (select; values: Active, Inactive)
 - "Country" (select; use actual country names from data)
 - "State" (select; use US state names)
 - "City" (select; use city names)
-- "Age Group" (select; values: 18-24, 25-34, 35-44, 45-54, 55-64, 65+)
 - "Gender" (select; values: Male, Female)
 - "Income Range" (select; values: Low, Medium, High, Very High)
 - "Occupation" (select; use occupation names from data)
 - "Industry" (select; use industry names)
-- "Product Category" (select; use product/category names)
-- "Case Status" (select; values: Open, Closed, Escalated)
 
 AVAILABLE FIELDS — Enrichment / AI Insights:
+- "Age Group" (select; values: 18-24, 25-34, 35-44, 45-54, 55-64, 65+)
+- "Last Purchase" (slider; min: 0, max: 365, step: 5, unit: " days")
 - "Lifestyle Segment" (select; values: Premium Urban Professional, Digital Native Explorer, Eco-Conscious Minimalist, Luxury Lifestyle Enthusiast, Active Wellness Seeker, Budget-Smart Shopper, Tech-Forward Innovator)
 - "Purchase Propensity" (select; values: Very High, High, Medium, Low)
 - "CLV Segment" (select; values: Premium, High, Medium, Low)
@@ -74,13 +72,14 @@ Operators: >=, <=, >, <, =, !=, IN.
 CRITICAL INSTRUCTIONS:
 1. Read the campaign brief CAREFULLY. Pick 4-6 inclusion rules mixing both
    Data Cloud standard AND enrichment fields that directly target the audience.
+   ALWAYS include at least 2 Data Cloud Standard fields to ensure accurate
+   population counts.
 2. Examples:
-   - "win back high value at-risk" → CLV Segment IN Premium,High + Churn Risk > 0.6 + Engagement Trend = Declining + Last Purchase >= 60
-   - "young digital natives" → Age Group IN 18-24,25-34 + Lifestyle Segment IN Digital Native Explorer + Innovation Adoption IN Innovator,Early Adopter
-   - "brand loyal premium shoppers" → Brand Loyalty Score >= 0.7 + CLV Segment IN Premium,High + Price Sensitivity = Low
-   - "re-engage cart abandoners" → Cart Abandonment Rate >= 40 + Purchase Propensity IN High,Very High + Preferred Channel = Email
-3. Always include an exclusion rule for Case Status != Open.
-4. Do NOT reuse the same rules for every campaign. Tailor them."""
+   - "win back high value at-risk" → Engagement Score <= 40 + Loyalty Tier IN Gold,Platinum + CLV Segment IN Premium,High + Engagement Trend = Declining + Last Purchase >= 60
+   - "young digital natives" → Gender IN Male,Female + Engagement Score >= 50 + Age Group IN 18-24,25-34 + Lifestyle Segment IN Digital Native Explorer + Innovation Adoption IN Innovator,Early Adopter
+   - "brand loyal premium shoppers" → Loyalty Tier IN Gold,Platinum + Engagement Score >= 60 + Brand Loyalty Score >= 0.7 + CLV Segment IN Premium,High + Price Sensitivity = Low
+   - "re-engage cart abandoners" → Engagement Score >= 30 + Country = United States + Cart Abandonment Rate >= 40 + Purchase Propensity IN High,Very High + Preferred Channel = Email
+3. Do NOT reuse the same rules for every campaign. Tailor them."""
 
 INTERPRET_RULE_SYSTEM = """You are a Salesforce Data Cloud segmentation expert.
 The campaign manager has typed a natural-language phrase describing a rule they
@@ -119,11 +118,12 @@ Return ONLY valid JSON array (no markdown, no commentary):
 ]
 
 AVAILABLE FIELDS — Data Cloud Standard:
-- "Loyalty Tier", "Churn Risk", "Last Purchase", "Engagement Score", "Status"
-- "Country", "State", "City", "Age Group", "Gender"
-- "Income Range", "Occupation", "Industry", "Product Category", "Case Status"
+- "Loyalty Tier", "Churn Risk", "Engagement Score", "Status"
+- "Country", "State", "City", "Gender"
+- "Income Range", "Occupation", "Industry"
 
 AVAILABLE FIELDS — Enrichment / AI:
+- "Age Group", "Last Purchase"
 - "Lifestyle Segment" (select; Premium Urban Professional, Digital Native Explorer, etc.)
 - "Purchase Propensity" (select; Very High, High, Medium, Low)
 - "CLV Segment" (select; Premium, High, Medium, Low)
@@ -1258,7 +1258,6 @@ class SegmentationActivationAgent(BaseAgent):
                     r for r in result["exclusion"]
                     if (r.get("field", "").lower().strip() in self.ALLOWED_FIELDS)
                 ]
-                self._ensure_open_case_exclusion(result)
                 return result
         except Exception as e:
             logger.exception("LLM _recommend_rules failed: %s", e)
@@ -1272,6 +1271,11 @@ class SegmentationActivationAgent(BaseAgent):
         )
         logger.warning("LLM unavailable for rule recommendation, using population-derived defaults")
         rules: dict = {"inclusion": [], "exclusion": []}
+        # Always include at least one DC-mappable field for SQL filtering
+        rules["inclusion"].append({
+            "field": "Engagement Score", "operator": ">=",
+            "value": "40", "type": "slider", "min": 0, "max": 100, "step": 1,
+        })
         if "Purchase Propensity" in POPULATION_AI_INSIGHTS:
             rules["inclusion"].append({
                 "field": "Purchase Propensity", "operator": "IN",
@@ -1288,17 +1292,7 @@ class SegmentationActivationAgent(BaseAgent):
                 "value": "Premium Urban Professional, Digital Native Explorer",
                 "type": "select",
             })
-        self._ensure_open_case_exclusion(rules)
         return rules
-
-    @staticmethod
-    def _ensure_open_case_exclusion(rules: dict) -> None:
-        """Guarantee that an exclusion rule for open support cases is always present."""
-        open_case_rule = {"field": "Case Status", "operator": "!=", "value": "Open", "type": "select"}
-        exclusions = rules.get("exclusion", [])
-        if not any(r.get("field") == "Case Status" for r in exclusions):
-            exclusions.append(open_case_rule)
-        rules["exclusion"] = exclusions
 
     def _llm_approval_recommendation(self, segment: dict) -> str | None:
         if not self.llm or not self.llm.available:
