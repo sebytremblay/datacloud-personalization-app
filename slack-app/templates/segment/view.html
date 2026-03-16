@@ -161,7 +161,7 @@
                 <button class="agent-action-btn" style="background:var(--sf-success);color:#fff;border-color:var(--sf-success);" onclick="approveSegment()">✅ Approve</button>
                 <button class="agent-action-btn" style="background:var(--sf-danger);color:#fff;border-color:var(--sf-danger);" onclick="rejectSegment()">❌ Reject</button>
                 {% endif %}
-                <a href="{{ slack_url|default('https://app.slack.com/client/T0AGXGXA4SU') }}/{{ return_channel|default('C0AGY1PUBHN') }}" class="agent-action-btn exit" style="text-decoration:none;">↩️ Exit to Slack</a>
+                <a href="{{ slack_url|default('https://marketingmagicdev.slack.com/archives') }}/{{ return_channel|default('C0AGY1PUBHN') }}" class="agent-action-btn exit" style="text-decoration:none;">↩️ Exit to Slack</a>
             </div>
         </div>
     </div>

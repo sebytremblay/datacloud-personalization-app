@@ -86,7 +86,7 @@ SLACK_URL = os.environ.get("SLACK_WORKSPACE_URL", "https://marketingmagicdev.sla
 @flask_app.context_processor
 def inject_globals():
     return {
-        "slack_url": SLACK_URL,
+        "slack_url": SLACK_URL.rstrip("/") + "/archives",
         "campaign_channel": CAMPAIGN_CHANNEL,
         "approval_channel": APPROVAL_CHANNEL,
         "content_channel": CONTENT_CHANNEL,

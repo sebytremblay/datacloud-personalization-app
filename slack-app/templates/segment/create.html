@@ -564,7 +564,7 @@ function agentAction(action) {
         case 'send_for_approval': sendSegmentForApproval(); break;
         case 'approve': approveSegmentFromDC(); break;
         case 'reject': rejectSegmentFromDC(); break;
-        case 'exit': addBotMsg("↩️ Syncing rules & navigating to Slack…"); syncRules().then(()=>{window.location.href='{{ slack_url|default("https://app.slack.com/client/T0AGXGXA4SU") }}/{{ return_channel or campaign_channel or "C0AGY1PUBHN" }}';}); break;
+        case 'exit': addBotMsg("↩️ Syncing rules & navigating to Slack…"); syncRules().then(()=>{window.location.href='{{ slack_url|default("https://marketingmagicdev.slack.com/archives") }}/{{ return_channel or campaign_channel or "C0AGY1PUBHN" }}';}); break;
     }
 }
 

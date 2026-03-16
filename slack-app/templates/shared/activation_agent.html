@@ -1,6 +1,6 @@
 {% set rc = return_channel|default(campaign_channel)|default('C0AGY1PUBHN') %}
 {% set user_role = role|default(request.args.get('role','')) %}
-{% set slack_exit_url = (slack_url|default('https://app.slack.com/client/T0AGXGXA4SU')) ~ '/' ~ rc %}
+{% set slack_exit_url = (slack_url|default('https://marketingmagicdev.slack.com/archives')) ~ '/' ~ rc %}
 
 <div class="agent-panel">
     <div class="agent-header">
