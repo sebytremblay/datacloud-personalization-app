@@ -288,14 +288,37 @@ class TestMarketingStrategy:
 # ---------------------------------------------------------------------------
 
 class TestSegmentation:
-    def test_success(self, client, mock_agents):
+    def test_success(self, client, mock_agents, monkeypatch):
+        fake_members = ["Alice Johnson", "Bob Smith", "Carol Lee"]
+        monkeypatch.setattr(
+            "a2a.evaluate_profiles_against_rules",
+            lambda rules: fake_members,
+        )
         resp = client.post("/a2a/segmentation-activation", json=_a2a_message("Win back lapsed customers"))
         assert resp.status_code == 200
         data = resp.get_json()
         assert data["jsonrpc"] == "2.0"
         assert data["result"]["status"]["state"] == "completed"
-        assert "Churn Risk" in data["result"]["status"]["message"]["parts"][0]["text"]
-        assert data["result"]["artifacts"][0]["name"] == "Recommended Rules"
+        summary = data["result"]["status"]["message"]["parts"][0]["text"]
+        assert "Churn Risk" in summary
+        assert "3 members qualify" in summary
+        artifact_data = data["result"]["artifacts"][0]["parts"][0]["data"]
+        assert artifact_data["member_count"] == 3
+        assert artifact_data["rules"]["inclusion"][0]["field"] == "Churn Risk"
+
+    def test_persists_evaluated_members_to_segment(self, client, mock_agents, mock_state, monkeypatch):
+        fake_members = ["Alice Johnson", "Bob Smith"]
+        monkeypatch.setattr(
+            "a2a.evaluate_profiles_against_rules",
+            lambda rules: fake_members,
+        )
+        resp = client.post("/a2a/segmentation-activation", json=_a2a_message("seg-1"))
+        assert resp.status_code == 200
+        # Verify save_segment was called with evaluated_members and member_count
+        saved = mock_state.save_segment.call_args[0][0]
+        assert saved["evaluated_members"] == fake_members
+        assert saved["member_count"] == 2
+        assert saved["rules"]["inclusion"][0]["field"] == "Churn Risk"
 
     def test_bad_request(self, client):
         resp = client.post("/a2a/segmentation-activation", json={})

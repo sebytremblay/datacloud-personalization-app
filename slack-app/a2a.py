@@ -15,6 +15,7 @@ import logging
 from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
+from modules.synthetic_data import evaluate_profiles_against_rules
 
 logger = logging.getLogger(__name__)
 
@@ -295,15 +296,33 @@ def segmentation():
 
         rules = _agents["segmentation_activation"]._recommend_rules(brief)
 
+        # Evaluate rules against the synthetic population to produce a filtered subset
+        evaluated_members = evaluate_profiles_against_rules(rules)
+        member_count = len(evaluated_members)
+
+        # Persist to segment state so downstream endpoints see the filtered result
+        if segment:
+            segment["rules"] = rules
+            segment["evaluated_members"] = evaluated_members
+            segment["member_count"] = member_count
+            _state.save_segment(segment)
+
         summary_parts = []
         for section in ("inclusion", "exclusion"):
             for rule in rules.get(section, []):
                 summary_parts.append(
                     f"{section.title()}: {rule.get('field', '?')} {rule.get('operator', '?')} {rule.get('value', '?')}"
                 )
-        summary = "Recommended rules: " + "; ".join(summary_parts) if summary_parts else "No rules recommended."
+        if summary_parts:
+            summary = f"Recommended {len(summary_parts)} rule(s) — {member_count} members qualify: " + "; ".join(summary_parts)
+        else:
+            summary = "No rules recommended."
 
-        artifacts = [_a2a_artifact("Recommended Rules", rules)]
+        artifacts = [_a2a_artifact("Recommended Rules", {
+            "rules": rules,
+            "member_count": member_count,
+            "evaluated_member_count": member_count,
+        })]
         logger.info("A2A success", extra={"endpoint": "segmentation-activation", "task_id": tid, "summary_len": len(summary)})
         return _success(jsonrpc_id, tid, ctx_id, summary, artifacts)
 
