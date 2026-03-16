@@ -61,7 +61,7 @@ RULE_FIELD_MAP = {
     "city": "ssot__ResidenceCityName__c",
     "income range": "ssot__YearlyIncomeRangeId__c",
     "occupation": "ssot__Occupation__c",
-    "age group": "ssot__BirthDate__c",
+    "age group": None,  # BirthDate is timestamptz; LLM generates age ranges, not dates
     "gender": "ssot__GenderName__c",
     "industry": "ssot__IndustryName__c",
     "status": "ssot__IsAnonymous__c",
