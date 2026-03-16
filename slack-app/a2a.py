@@ -327,7 +327,7 @@ def segmentation():
             member_count = len(evaluated_members)
             logger.info("segmentation member_count source: synthetic", extra={"member_count": member_count})
 
-        # Write-only persistence: update segment if ID provided or current
+        # Write-only persistence: update existing segment or create new one
         segment_id = structured.get("segment_id") if structured else None
         if not segment_id and _state:
             segment_id = _state.get_current("segment_id")
@@ -338,6 +338,14 @@ def segmentation():
                 segment["evaluated_members"] = evaluated_members
                 segment["member_count"] = member_count
                 _state.save_segment(segment)
+        elif _state:
+            segment = _state.save_segment({
+                "name": brief[:60] if brief else "A2A Segment",
+                "rules": rules,
+                "evaluated_members": evaluated_members,
+                "member_count": member_count,
+            })
+            _state.set_current("segment_id", segment["id"])
 
         summary_parts = []
         for section in ("inclusion", "exclusion"):
