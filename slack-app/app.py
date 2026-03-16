@@ -518,6 +518,27 @@ def health():
     })
 
 
+@flask_app.route("/debug/dc-values")
+def debug_dc_values():
+    """Temporary diagnostic: show actual DC field values."""
+    if not dc_client or not dc_client.connected:
+        return jsonify({"error": "DC not connected"})
+    stats = dc_client.get_population_stats()
+    cats = dc_client.query("SELECT DISTINCT Engagement_Category__c AS val FROM ssot__Individual__dlm WHERE Engagement_Category__c IS NOT NULL LIMIT 20")
+    scores = dc_client.query("SELECT MIN(Engagement_Score__c) AS mn, MAX(Engagement_Score__c) AS mx, AVG(Engagement_Score__c) AS avg FROM ssot__Individual__dlm")
+    countries = dc_client.query("SELECT DISTINCT ssot__ResidenceCountryName__c AS val FROM ssot__Individual__dlm WHERE ssot__ResidenceCountryName__c IS NOT NULL LIMIT 20")
+    genders = dc_client.query("SELECT DISTINCT ssot__GenderName__c AS val FROM ssot__Individual__dlm WHERE ssot__GenderName__c IS NOT NULL LIMIT 10")
+    incomes = dc_client.query("SELECT DISTINCT ssot__YearlyIncomeRangeId__c AS val FROM ssot__Individual__dlm WHERE ssot__YearlyIncomeRangeId__c IS NOT NULL LIMIT 20")
+    return jsonify({
+        "population_stats": stats,
+        "engagement_categories": [r["val"] for r in cats],
+        "engagement_score_range": scores[0] if scores else None,
+        "countries": [r["val"] for r in countries],
+        "genders": [r["val"] for r in genders],
+        "income_ranges": [r["val"] for r in incomes],
+    })
+
+
 # ===================================================================
 # FLASK ROUTES — Data Cloud Web UI
 # ===================================================================
