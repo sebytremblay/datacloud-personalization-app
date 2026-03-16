@@ -326,8 +326,10 @@ def segmentation():
             member_count = len(evaluated_members)
             logger.info("segmentation member_count source: synthetic", extra={"member_count": member_count})
 
-        # Write-only persistence: update segment if ID provided
+        # Write-only persistence: update segment if ID provided or current
         segment_id = structured.get("segment_id") if structured else None
+        if not segment_id and _state:
+            segment_id = _state.get_current("segment_id")
         if segment_id:
             segment = _state.get_segment(segment_id)
             if segment:

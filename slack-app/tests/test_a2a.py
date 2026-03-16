@@ -358,15 +358,15 @@ class TestSegmentation:
         assert saved["member_count"] == 2
         assert saved["rules"]["inclusion"][0]["field"] == "Churn Risk"
 
-    def test_plain_text_no_state_read(self, client, mock_agents, mock_state, monkeypatch):
-        """Plain text input uses text as brief — no state reads."""
+    def test_plain_text_persists_to_current_segment(self, client, mock_agents, mock_state, monkeypatch):
+        """Plain text input falls back to current segment for persistence."""
         monkeypatch.setattr("a2a.evaluate_profiles_against_rules", lambda rules: [])
-        mock_state.get_segment.reset_mock()
-        mock_state.find_segment_by_name.reset_mock()
-        mock_state.get_campaign.reset_mock()
+        mock_state.get_current.return_value = "seg-1"
+        mock_state.get_segment.return_value = {"id": "seg-1", "name": "Test"}
         resp = client.post("/a2a/segmentation-activation", json=_a2a_message("Win back customers"))
         assert resp.status_code == 200
-        mock_state.get_segment.assert_not_called()
+        mock_state.get_current.assert_called_with("segment_id")
+        mock_state.get_segment.assert_called_with("seg-1")
         mock_state.find_segment_by_name.assert_not_called()
         mock_state.get_campaign.assert_not_called()
 
