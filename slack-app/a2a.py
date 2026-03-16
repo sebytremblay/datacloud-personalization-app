@@ -320,9 +320,11 @@ def segmentation():
         if dc_count is not None:
             member_count = dc_count
             evaluated_members = []
+            logger.info("segmentation member_count source: Data Cloud", extra={"member_count": member_count})
         else:
             evaluated_members = evaluate_profiles_against_rules(rules)
             member_count = len(evaluated_members)
+            logger.info("segmentation member_count source: synthetic", extra={"member_count": member_count})
 
         # Write-only persistence: update segment if ID provided
         segment_id = structured.get("segment_id") if structured else None
@@ -501,6 +503,9 @@ def content():
                 pass
         if not contacts:
             contacts = build_enriched_member_list(3)
+            logger.info("content contacts source: synthetic", extra={"names": [c["name"] for c in contacts]})
+        else:
+            logger.info("content contacts source: Data Cloud", extra={"names": [c["name"] for c in contacts]})
         artifacts = []
         names = []
         for contact in contacts:

@@ -309,6 +309,8 @@ class MarketingStrategyAgent(BaseAgent):
                         if total > 0:
                             for seg in result:
                                 if seg["member_count"] > total:
+                                    logger.info("Capping segment '%s' member_count %d → %d (DC total)",
+                                                seg.get("name", "?"), seg["member_count"], total)
                                     seg["member_count"] = total
                     except Exception:
                         pass
